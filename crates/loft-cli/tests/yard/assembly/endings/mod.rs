@@ -22,6 +22,7 @@ use software_plant::{Clock, GitScenario};
 use super::{approve, commit, gated, moving, planned, prove, specified, specifying};
 use crate::common::EPOCH;
 use crate::common::served::{Served, log_of};
+use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, document, on_head};
 
 /// An Assembly whose spec the person approved, at Build.
@@ -90,6 +91,14 @@ pub const NOTE: &str = r#"[{"id":"pushed","kind":"note","stage":"ship","markdown
 pub fn published(yard: &Yard, branch: &str) {
     let (output, recorded) = publish(yard, branch);
     assert_eq!(output.status.code(), Some(0), "{recorded}");
+}
+
+/// Records a publish as [`published`] does, 4,000 seconds after the epoch the Assembly was made at,
+/// and gives the page's read of the Yard Log of `branch` after it.
+pub fn published_later(yard: &mut Yard, branch: &str) -> Value {
+    yard.clock = Clock::fixed(EPOCH + 4_000);
+    published(yard, branch);
+    page_read(yard, branch)
 }
 
 /// The branch `yard` is on.
@@ -197,6 +206,23 @@ pub fn says_shipped(refused: &Value) {
     assert_eq!(refused["errors"][0]["kind"], "closed", "{refused}");
     let message = refused["errors"][0]["message"].as_str().unwrap();
     assert!(message.contains("the Assembly is shipped"), "{message}");
+}
+
+/// Asserts that the Yard Log of `yard`, closed before ship approval, refuses a pull request in any
+/// state, changing no file, and names no later record that it would take.
+pub fn takes_no_pull_request(yard: &Yard) {
+    let before = snapshot(&yard.scratch.0);
+    let merge = ["--merge-commit", "m5m5m5m"];
+    for (state, extra) in [("open", &[][..]), ("closed", &[]), ("merged", &merge)] {
+        let (output, refused) = pr(yard, state, extra);
+        assert_eq!(output.status.code(), Some(1), "{state}");
+        assert_eq!(refused["errors"][0]["kind"], "closed", "{state}: {refused}");
+        let message = refused["errors"][0]["message"].as_str().unwrap();
+        assert!(message.contains("takes no pull request"), "{message}");
+        assert!(!message.contains("once it is merged"), "{message}");
+        let kept = snapshot(&yard.scratch.0) == before;
+        assert!(kept, "{state}: a file changed");
+    }
 }
 
 /// The last cycle of the Assembly a read gives.

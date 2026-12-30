@@ -5,7 +5,6 @@
 //! then their folders are brought into one tree on `main`, as merges bring them.
 
 use std::fs;
-use std::path::Path;
 use std::process::Output;
 
 use loftspec::change::publish::ReadTree;
@@ -17,8 +16,8 @@ use yardlog::assembly::labels::Labels;
 use yardlog::codec::labels::read_labels;
 
 use super::{approved_to_ship, branch_of, dropped, pr};
-use crate::common::snapshot::snapshot;
-use crate::common::yard::{Yard, cut_and_merged, root_key};
+use crate::common::snapshot::{copy_tree, snapshot};
+use crate::common::yard::{Yard, cut_and_merged};
 use crate::common::{EPOCH, stderr, stdout};
 use crate::yard::assembly::specify::SHARE;
 use crate::yard::assembly::{approve, assembly, specified, specifying, started_with};
@@ -28,20 +27,7 @@ const DAY: u64 = 86_400;
 
 /// Copies every file of `from`'s Yard Log of `branch` into the same folder of `to`'s tree.
 fn bring(from: &Yard, branch: &str, to: &Yard) {
-    copy(&from.folder(branch), &to.folder(branch));
-}
-
-fn copy(from: &Path, to: &Path) {
-    fs::create_dir_all(to).unwrap();
-    for entry in fs::read_dir(from).unwrap() {
-        let path = entry.unwrap().path();
-        let target = to.join(path.file_name().unwrap());
-        if path.is_dir() {
-            copy(&path, &target);
-        } else {
-            fs::copy(&path, &target).unwrap();
-        }
-    }
+    copy_tree(&from.folder(branch), &to.folder(branch));
 }
 
 /// `main`, whose commits hold the Yard Log of each of `held` as `yard`'s tree does, which reached
@@ -50,9 +36,8 @@ fn on_main(yard: &Yard, held: &[(&str, u64)]) -> GitScenario {
     held.iter().fold(
         GitScenario::clean_on("main").committed("tip", &[]),
         |scenario, (branch, at)| {
-            let (root, text) = yard.root_of(branch);
-            let (held, commit) = (yard.held_by(scenario, "HEAD", branch), ("2222222", *at));
-            held.bringing("main", &root, root_key(&text), commit)
+            let held = yard.held_by(scenario, "HEAD", branch);
+            yard.brought_by(held, "main", branch, ("2222222", *at))
         },
     )
 }
@@ -203,25 +188,16 @@ fn an_assembly_with_no_recorded_merge_takes_its_number_by_the_merge_of_its_own_b
         bring(&second, "feat/second", &tree);
         let git = on_main(&tree, &[(&branch, EPOCH)]);
         let git = only_with_another(git, &branch);
-        let (second_root, second_text) = tree.root_of("feat/second");
-        let git = tree.held_by(git, "HEAD", "feat/second").bringing(
-            "main",
-            &second_root,
-            root_key(&second_text),
-            ("4444444", EPOCH + DAY),
-        );
+        let git = tree.held_by(git, "HEAD", "feat/second");
+        let git = tree.brought_by(git, "main", "feat/second", ("4444444", EPOCH + DAY));
         let (root, text) = tree.root_of(&branch);
+        let merge = ("6e6e6e6", EPOCH + 2 * DAY);
         let git = match into {
             "main" => git
-                .descending("6e6e6e6", &["2222222", "a2a2a2a"])
-                .changing("6e6e6e6", EPOCH + 2 * DAY, &[&root])
-                .at_tip("main", "6e6e6e6"),
-            base => git.holding(base, &root, &text).bringing(
-                base,
-                &root,
-                root_key(&text),
-                ("6e6e6e6", EPOCH + 2 * DAY),
-            ),
+                .descending(merge.0, &["2222222", "a2a2a2a"])
+                .changing(merge.0, merge.1, &[&root])
+                .at_tip("main", merge.0),
+            base => tree.brought_by(git.holding(base, &root, &text), base, &branch, merge),
         };
         let output = publish(&tree, &git, &[]);
         assert_eq!(output.status.code(), Some(0), "{into}: {}", stderr(&output));

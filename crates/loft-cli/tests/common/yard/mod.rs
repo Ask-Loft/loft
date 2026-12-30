@@ -213,9 +213,21 @@ impl Yard {
     /// there by one commit, as a squash makes.
     pub fn held_by(&self, git: GitScenario, revision: &str, branch: &str) -> GitScenario {
         let (root, text) = self.root_of(branch);
-        let key = root_key(&text);
-        git.holding(revision, &root, &text)
-            .bringing(revision, &root, key, ("b0b0b0b", EPOCH))
+        let git = git.holding(revision, &root, &text);
+        self.brought_by(git, revision, branch, ("b0b0b0b", EPOCH))
+    }
+
+    /// `git` as it is once `commit`, made at the time beside it in seconds since the epoch, brought
+    /// to `revision` `branch`'s Yard Log as the tree holds it now.
+    pub fn brought_by(
+        &self,
+        git: GitScenario,
+        revision: &str,
+        branch: &str,
+        commit: (&str, u64),
+    ) -> GitScenario {
+        let (root, text) = self.root_of(branch);
+        git.bringing(revision, &root, root_key(&text), commit)
     }
 
     /// Makes `revision` hold the Yard Log of [`BRANCH`] as the tree holds it now.

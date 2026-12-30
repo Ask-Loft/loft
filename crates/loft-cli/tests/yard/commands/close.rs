@@ -5,9 +5,7 @@
 use serde_json::json;
 
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{
-    ASK, BRANCH, EPOCH_TEXT, Yard, block, cut_and_merged, document, root_key,
-};
+use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, cut_and_merged, document};
 
 const TWO: &str = r#"[
   {"id": "shape", "kind": "stage", "title": "Shape it", "status": "active"},
@@ -136,10 +134,9 @@ fn brought_with_another() -> Yard {
     let mut yard = Yard::new();
     yard.write("s1", ASK, &[]);
     yard.hold("develop");
-    let (root, text) = yard.root_of(BRANCH);
     let (tip, merge) = ("a2a2a2a", ("5e5e5e5", 1_000));
     let git = yard.git.clone().committed(tip, &[]);
-    let git = git.bringing("develop", &root, root_key(&text), merge);
+    let git = yard.brought_by(git, "develop", BRANCH, merge);
     yard.git = cut_and_merged(git, "develop", (BRANCH, tip), merge.0);
     yard
 }

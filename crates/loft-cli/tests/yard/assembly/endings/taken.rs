@@ -6,8 +6,8 @@
 use software_plant::Clock;
 
 use super::{
-    CUT, NOTE, approved_to_ship, fast_forwarded, last_cycle, merging, on_its_base, page_read,
-    paths, published, read_at, taken_over,
+    CUT, NOTE, approved_to_ship, fast_forwarded, last_cycle, merging, on_its_base, paths,
+    published_later, read_at, taken_over,
 };
 use crate::common::EPOCH;
 use crate::common::yard::on_head;
@@ -139,9 +139,7 @@ fn a_publish_from_the_base_branch_after_a_fast_forward_records_the_newest_commit
         .descending(later, &[took])
         .at_tip(&paths.base, later);
     commit(&mut yard, later, 1_767_229_000, "later work", "README.md");
-    yard.clock = Clock::fixed(EPOCH + 4_000);
-    published(&yard, &paths.branch);
-    let read = page_read(&yard, &paths.branch);
+    let read = published_later(&mut yard, &paths.branch);
     let merged = &read["yardLog"]["assembly"]["merged"];
     assert_eq!(merged["commit"], took, "{merged}");
     assert_eq!(merged["mergedAt"], "2026-01-01T00:10:00Z");
@@ -157,9 +155,7 @@ fn a_publish_after_the_assembly_s_branch_was_deleted_takes_the_head_its_cycle_re
     yard.git = taken_over(on_head(&paths.base), &paths, OWN, STARTED, STARTED);
     // The tree on the base branch has the commit it took over checked out.
     commit(&mut yard, STARTED, 1_700_000_000, "start", "README.md");
-    yard.clock = Clock::fixed(EPOCH + 4_000);
-    published(&yard, &paths.branch);
-    let read = page_read(&yard, &paths.branch);
+    let read = published_later(&mut yard, &paths.branch);
     let merged = &read["yardLog"]["assembly"]["merged"];
     assert_eq!(merged["commit"], STARTED, "{merged}");
 }
@@ -175,9 +171,7 @@ fn a_publish_in_a_clone_that_holds_neither_the_branch_nor_its_recorded_head_reco
     );
     // A clone made after the branch was deleted holds the squash on its base branch alone.
     on_its_base(&mut yard, &paths, "d5d5d5d", EPOCH + 700);
-    yard.clock = Clock::fixed(EPOCH + 4_000);
-    published(&yard, &paths.branch);
-    let read = page_read(&yard, &paths.branch);
+    let read = published_later(&mut yard, &paths.branch);
     let merged = &read["yardLog"]["assembly"]["merged"];
     assert_eq!(merged["commit"], "d5d5d5d", "{merged}");
     assert_eq!(merged["mergedAt"], "2026-01-01T00:11:40Z", "{merged}");
@@ -195,9 +189,7 @@ fn a_publish_takes_no_tag_named_as_the_assembly_s_deleted_branch_for_its_head() 
         .descending(tagged, &[STARTED])
         .descending(STARTED, &[OWN.0]);
     commit(&mut yard, STARTED, 1_700_000_000, "start", "README.md");
-    yard.clock = Clock::fixed(EPOCH + 4_000);
-    published(&yard, &paths.branch);
-    let read = page_read(&yard, &paths.branch);
+    let read = published_later(&mut yard, &paths.branch);
     let merged = &read["yardLog"]["assembly"]["merged"];
     assert_eq!(merged["commit"], STARTED, "{merged}");
 }

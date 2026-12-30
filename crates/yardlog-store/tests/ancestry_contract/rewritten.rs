@@ -7,10 +7,13 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use super::{Built, answer_alike, branch, bringing, graph, merged, root, tips};
-use crate::common::{ABSENT, OURS, Scratch, commits, initialized, root_file, simulated, unborn};
+use super::{Built, branch, bringing, graph, merged, root, tips};
+use crate::common::{
+    ABSENT, OURS, Scratch, answer_alike, commits, initialized, printed, root_file, simulated,
+    unborn,
+};
 use software_plant::GitScenario;
-use software_plant::real_git::{git_output, real_git};
+use software_plant::real_git::real_git;
 use yardlog_store::ancestry::{Arrival, PAST_TIPS, UNMATCHED};
 use yardlog_store::git::YardGit;
 
@@ -118,14 +121,13 @@ fn repository(dir: &Scratch) -> (PathBuf, BTreeMap<&'static str, Arrival>) {
 /// `scenario`, given the commits that were at the tip of each branch of the repository `repo` real
 /// git made, and the change each of its commits makes.
 fn rewrites(mut scenario: GitScenario, repo: &Path) -> GitScenario {
-    let printed = |args: &[&str]| String::from_utf8(git_output(repo, args).stdout).unwrap();
     for (branch, _) in tips(repo) {
-        let past = printed(&["reflog", "show", "--format=%H", &branch, "--"]);
+        let past = printed(repo, &["reflog", "show", "--format=%H", &branch, "--"]);
         let past: Vec<&str> = past.lines().collect();
         scenario = scenario.once_at(&branch, &past);
     }
     for Arrival { commit, .. } in commits(repo) {
-        scenario = scenario.patching(&commit, &printed(&["show", "--format=", &commit]));
+        scenario = scenario.patching(&commit, &printed(repo, &["show", "--format=", &commit]));
     }
     scenario
 }
@@ -168,8 +170,11 @@ fn calls(repo: &Path) -> Vec<Vec<String>> {
 #[test]
 fn the_simulator_answers_which_commits_a_branch_was_at_and_which_of_its_changes_another_lacks() {
     let (one, other) = (Scratch::new(), Scratch::new());
-    for repo in [repository(&one).0, merged(&other).0] {
-        answer_alike(&repo, &rewrites(graph(&repo), &repo), &calls(&repo));
+    for (case, repo) in [
+        ("rewritten", repository(&one).0),
+        ("merged", merged(&other).0),
+    ] {
+        answer_alike(case, &repo, &rewrites(graph(&repo), &repo), &calls(&repo));
     }
 }
 
@@ -178,8 +183,9 @@ fn where_there_is_no_commit_or_no_repository_the_simulator_tells_of_no_rewritten
     let calls = [past_tips_call("main"), unmatched_call("main", "main")];
     let (empty, outside) = (Scratch::new(), Scratch::new());
     let unborn_main = GitScenario::clean_on("main").orphan();
-    answer_alike(&unborn(&empty), &unborn_main, &calls);
-    answer_alike(&outside.0, &GitScenario::outside_repository(), &calls);
+    answer_alike("no commit yet", &unborn(&empty), &unborn_main, &calls);
+    let nowhere = GitScenario::outside_repository();
+    answer_alike("outside a repository", &outside.0, &nowhere, &calls);
 }
 
 #[test]

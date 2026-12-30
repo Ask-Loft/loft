@@ -8,14 +8,13 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use crate::common::{
-    ABSENT, OTHER, OURS, Scratch, commits, dated, descending, initialized, reply, root_file,
-    root_text, sign_tip, simulated, unborn,
+    ABSENT, OTHER, OURS, Scratch, answer_alike, commits, dated, descending, initialized, printed,
+    root_file, root_text, sign_tip, simulated, unborn,
 };
 use software_plant::GitScenario;
-use software_plant::real_git::{git, git_output, real_git};
+use software_plant::real_git::{git, real_git};
 use yardlog::Time;
 use yardlog_store::ancestry::{Arrival, BROUGHT};
 use yardlog_store::git::YardGit;
@@ -128,10 +127,7 @@ fn configured(dir: &Scratch) -> PathBuf {
 /// The id of each commit of `repo`, by its subject.
 fn ids(repo: &Path) -> BTreeMap<String, String> {
     let call = ["log", "--all", "--no-show-signature", "--format=%s%x09%H"];
-    let output = git_output(repo, &call);
-    let printed = String::from_utf8(output.stdout).unwrap();
-    printed
-        .lines()
+    (printed(repo, &call).lines())
         .filter_map(|line| line.split_once('\t'))
         .map(|(subject, id)| (subject.to_owned(), id.to_owned()))
         .collect()
@@ -228,26 +224,16 @@ fn the_simulator_answers_which_commit_of_a_revision_brought_a_text_as_real_git_d
     for (name, build, scenario, revisions) in CASES {
         let repository = Scratch::new();
         let dir = build(&repository);
-        let plant = Scratch::new();
-        let simulator = scenario(&dir).install(&plant.0);
+        let mut calls = Vec::new();
         for revision in revisions {
             for path in PATHS {
                 let path = format!(":/{path}");
-                let call: Vec<&str> = BROUGHT
-                    .into_iter()
-                    .chain([searched.as_str(), *revision, "--", path.as_str()])
-                    .collect();
-                let real = real_git().arg("-C").arg(&dir).args(&call).output().unwrap();
-                let simulated = simulator
-                    .apply(&mut Command::new("git"))
-                    .arg("-C")
-                    .arg(&dir)
-                    .args(&call)
-                    .output()
-                    .unwrap();
-                assert_eq!(reply(&simulated), reply(&real), "{name}: git {call:?}");
+                let asked = [searched.as_str(), *revision, "--", path.as_str()];
+                let call = BROUGHT.into_iter().chain(asked);
+                calls.push(call.map(str::to_owned).collect());
             }
         }
+        answer_alike::<String>(name, &dir, &scenario(&dir), &calls);
     }
 }
 

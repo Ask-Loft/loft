@@ -4,9 +4,8 @@
 //! byte, and give the store the same commits.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
-use crate::common::{Scratch, dated, initialized, reply, sign_tip, simulated, unborn};
+use crate::common::{Scratch, answer_alike, dated, initialized, sign_tip, simulated, unborn};
 use software_plant::GitScenario;
 use software_plant::git::{Changed, Made};
 use software_plant::real_git::{git, real_git};
@@ -149,8 +148,6 @@ fn the_simulator_answers_the_head_and_the_log_of_commits_as_real_git_does() {
     for (name, build, scenario) in CASES {
         let repository = Scratch::new();
         let dir = build(&repository);
-        let plant = Scratch::new();
-        let simulator = scenario().install(&plant.0);
         let mut calls = vec![HEAD_COMMIT.map(str::to_owned).to_vec()];
         for range in ranges() {
             calls.push(
@@ -161,17 +158,7 @@ fn the_simulator_answers_the_head_and_the_log_of_commits_as_real_git_does() {
                     .collect(),
             );
         }
-        for call in calls {
-            let real = real_git().arg("-C").arg(&dir).args(&call).output().unwrap();
-            let simulated = simulator
-                .apply(&mut Command::new("git"))
-                .arg("-C")
-                .arg(&dir)
-                .args(&call)
-                .output()
-                .unwrap();
-            assert_eq!(reply(&simulated), reply(&real), "{name}: git {call:?}");
-        }
+        answer_alike(name, &dir, &scenario(), &calls);
     }
 }
 

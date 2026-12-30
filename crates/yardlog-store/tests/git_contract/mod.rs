@@ -9,7 +9,7 @@ mod tips;
 use std::path::Path;
 use std::process::Command;
 
-use crate::common::{OTHER, OURS, Scratch, reply, root_file, simulated};
+use crate::common::{OTHER, OURS, Scratch, answer_alike, root_file, simulated};
 use cases::{ABSENT, CASES, MAIN, calls, committed};
 use software_plant::GitScenario;
 use software_plant::real_git::{git, real_git};
@@ -21,19 +21,7 @@ fn the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does() {
     for (name, build, scenario) in CASES {
         let repository = Scratch::new();
         let dir = build(&repository);
-        let plant = Scratch::new();
-        let simulator = scenario(&repository.0).install(&plant.0);
-        for call in calls() {
-            let real = real_git().arg("-C").arg(&dir).args(&call).output().unwrap();
-            let simulated = simulator
-                .apply(&mut Command::new("git"))
-                .arg("-C")
-                .arg(&dir)
-                .args(&call)
-                .output()
-                .unwrap();
-            assert_eq!(reply(&simulated), reply(&real), "{name}: git {call:?}");
-        }
+        answer_alike(name, &dir, &scenario(&repository.0), &calls());
     }
 }
 

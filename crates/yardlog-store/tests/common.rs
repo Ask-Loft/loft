@@ -3,6 +3,8 @@
 //! and a helper process that holds a lock.
 
 use std::collections::BTreeMap;
+use std::ffi::OsStr;
+use std::fmt::Debug;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -11,7 +13,7 @@ use std::{env, fs, process, thread};
 
 use serde_json::Value;
 use software_plant::GitScenario;
-use software_plant::real_git::{git, git_output, setup_git};
+use software_plant::real_git::{git, git_output, real_git, setup_git};
 use yardlog::YardLog;
 use yardlog::actor::act::{Agent, Time};
 use yardlog::input::read_batch;
@@ -112,7 +114,7 @@ pub fn root_file(path: &str, key: &str) -> RootFile {
 }
 
 /// What one call of git printed and how it exited; the error message only where git exits 128.
-pub fn reply(output: &Output) -> (Option<i32>, Vec<u8>, String) {
+fn reply(output: &Output) -> (Option<i32>, Vec<u8>, String) {
     let code = output.status.code();
     let stderr = if code == Some(128) {
         String::from_utf8_lossy(&output.stderr).into_owned()
@@ -120,6 +122,29 @@ pub fn reply(output: &Output) -> (Option<i32>, Vec<u8>, String) {
         String::new()
     };
     (code, output.stdout.clone(), stderr)
+}
+
+/// Asserts that real git in `dir` and the simulator, as `scenario` scripts it, answer each of
+/// `calls` alike, byte for byte; a failure names `case`.
+pub fn answer_alike<S: AsRef<OsStr> + Debug>(
+    case: &str,
+    dir: &Path,
+    scenario: &GitScenario,
+    calls: &[Vec<S>],
+) {
+    let plant = Scratch::new();
+    let simulator = scenario.install(&plant.0);
+    for call in calls {
+        let asked = |git: &mut Command| git.arg("-C").arg(dir).args(call).output().unwrap();
+        let simulated = asked(simulator.apply(&mut Command::new("git")));
+        let real = asked(&mut real_git());
+        assert_eq!(reply(&simulated), reply(&real), "{case}: git {call:?}");
+    }
+}
+
+/// What real git prints in `repo` as it answers `args`.
+pub fn printed(repo: &Path, args: &[&str]) -> String {
+    String::from_utf8(git_output(repo, args).stdout).unwrap()
 }
 
 /// The repository `name` of `dir`, on `main` with no commit yet, beside whatever files it holds.
@@ -153,8 +178,7 @@ pub fn dated(repo: &Path, at: u64, args: &[&str]) {
 /// its parents.
 pub fn commits(repo: &Path) -> Vec<Arrival> {
     let format = "--format=%H%x09%ct%x09%P";
-    let output = git_output(repo, &["log", "--all", "--no-show-signature", format]);
-    let printed = String::from_utf8(output.stdout).unwrap();
+    let printed = printed(repo, &["log", "--all", "--no-show-signature", format]);
     let commit = |line: &str| {
         let fields: Vec<&str> = line.split('\t').collect();
         Arrival {
@@ -181,15 +205,14 @@ pub fn descending(scenario: GitScenario, repo: &Path) -> GitScenario {
 /// that prints among the log's lines: git itself, which prints its usage when it is run as one.
 /// Gives the tip's id.
 pub fn sign_tip(dir: &Scratch, repo: &Path) -> String {
-    let tip = git_output(repo, &["cat-file", "commit", "HEAD"]).stdout;
-    let tip = String::from_utf8(tip).unwrap();
+    let tip = printed(repo, &["cat-file", "commit", "HEAD"]);
     let (headers, message) = tip.split_once("\n\n").unwrap();
     let signature = "-----BEGIN PGP SIGNATURE-----\n \n c2ln\n -----END PGP SIGNATURE-----";
     let signed = format!("{headers}\ngpgsig {signature}\n\n{message}");
     dir.put("signed", &signed);
     let object = dir.0.join("signed").display().to_string();
-    let written = git_output(repo, &["hash-object", "-t", "commit", "-w", &object]).stdout;
-    let written = String::from_utf8(written).unwrap().trim().to_owned();
+    let written = printed(repo, &["hash-object", "-t", "commit", "-w", &object]);
+    let written = written.trim().to_owned();
     git(repo, &["update-ref", "refs/heads/main", &written]);
     git(repo, &["config", "log.showSignature", "true"]);
     git(repo, &["config", "gpg.program", "git"]);

@@ -10,7 +10,7 @@ use software_plant::Clock;
 
 use super::{
     approved_to_ship, at_qa, dropped, fast_forwarded, last_cycle, merged_by, merged_into_base, pr,
-    read_at, recorded, says_shipped,
+    read_at, recorded, says_shipped, takes_no_pull_request,
 };
 use crate::common::EPOCH;
 use crate::common::snapshot::snapshot;
@@ -63,23 +63,7 @@ fn a_pull_request_recorded_before_the_ship_request_is_approved_is_refused_and_ch
     assert_eq!(refused["errors"][0]["kind"], "gate", "{refused}");
     assert!(snapshot(&yard.scratch.0) == before, "a file changed");
     assert!(yard.run(&["close", "--session", "s1"]).status.success());
-    let before = snapshot(&yard.scratch.0);
-    let merge = ["--merge-commit", "m5m5m5m"];
-    for (state, extra) in [("open", &[][..]), ("closed", &[]), ("merged", &merge)] {
-        let (output, refused) = pr(&yard, state, extra);
-        assert_eq!(output.status.code(), Some(1), "{state}");
-        assert_eq!(refused["errors"][0]["kind"], "closed", "{state}: {refused}");
-        let message = refused["errors"][0]["message"].as_str().unwrap();
-        assert!(
-            message.contains("takes no pull request"),
-            "{state}: {message}"
-        );
-        assert!(!message.contains("once it is merged"), "{state}: {message}");
-        assert!(
-            snapshot(&yard.scratch.0) == before,
-            "{state}: a file changed"
-        );
-    }
+    takes_no_pull_request(&yard);
 }
 
 #[test]

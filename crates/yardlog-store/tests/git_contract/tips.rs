@@ -3,11 +3,10 @@
 //! branch of the same name and a local branch before a remote's.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
-use crate::common::{Scratch, dated, initialized, reply, simulated, unborn};
+use crate::common::{Scratch, answer_alike, dated, initialized, printed, simulated, unborn};
 use software_plant::GitScenario;
-use software_plant::real_git::{git, git_output, real_git};
+use software_plant::real_git::{git, real_git};
 use yardlog_store::git::YardGit;
 use yardlog_store::tips::TIPS;
 
@@ -43,8 +42,7 @@ fn branched(dir: &Scratch) -> PathBuf {
 
 /// The object `name` stands for in `repo`, as git finds it; none where it finds none.
 fn found(repo: &Path, name: &str) -> Option<String> {
-    let output = git_output(repo, &["rev-parse", "--verify", "--quiet", name]);
-    let printed = String::from_utf8(output.stdout).unwrap();
+    let printed = printed(repo, &["rev-parse", "--verify", "--quiet", name]);
     let id = printed.trim_end();
     (!id.is_empty()).then(|| id.to_owned())
 }
@@ -62,25 +60,14 @@ fn scripted(repo: &Path) -> GitScenario {
         })
 }
 
-/// Asserts that real git in `dir` and the simulator, as `scenario` scripts it, print the tips alike,
-/// and gives what they printed.
-fn printed_alike(dir: &Path, scenario: &GitScenario) -> String {
-    let plant = Scratch::new();
-    let simulator = scenario.install(&plant.0);
-    let asked = |mut git: Command| git.arg("-C").arg(dir).args(TIPS).output().unwrap();
-    let mut command = Command::new("git");
-    simulator.apply(&mut command);
-    let real = asked(real_git());
-    assert_eq!(reply(&asked(command)), reply(&real));
-    String::from_utf8(real.stdout).unwrap()
-}
-
 #[test]
 fn the_simulator_prints_the_tip_of_each_branch_by_its_full_name_as_real_git_does() {
+    let calls = [TIPS.to_vec()];
     let dir = Scratch::new();
     let repo = branched(&dir);
-    let printed = printed_alike(&repo, &scripted(&repo));
-    let names: Vec<&str> = (printed.lines())
+    answer_alike("branches", &repo, &scripted(&repo), &calls);
+    let tips = printed(&repo, &TIPS);
+    let names: Vec<&str> = (tips.lines())
         .filter_map(|line| line.split(' ').next())
         .collect();
     let expected = [
@@ -92,8 +79,11 @@ fn the_simulator_prints_the_tip_of_each_branch_by_its_full_name_as_real_git_does
     assert_eq!(names, expected);
     let (empty, outside) = (Scratch::new(), Scratch::new());
     let unborn_main = GitScenario::clean_on("main").orphan();
-    assert_eq!(printed_alike(&unborn(&empty), &unborn_main), "");
-    printed_alike(&outside.0, &GitScenario::outside_repository());
+    let empty = unborn(&empty);
+    answer_alike("no commit yet", &empty, &unborn_main, &calls);
+    assert_eq!(printed(&empty, &TIPS), "");
+    let nowhere = GitScenario::outside_repository();
+    answer_alike("outside a repository", &outside.0, &nowhere, &calls);
 }
 
 #[test]

@@ -11,14 +11,13 @@ mod took_over;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use crate::common::{
-    ABSENT, OURS, Scratch, commits, dated, descending, initialized, reply, root_file, root_text,
-    simulated, unborn,
+    ABSENT, OURS, Scratch, answer_alike, commits, dated, descending, initialized, printed,
+    root_file, root_text, simulated, unborn,
 };
 use software_plant::GitScenario;
-use software_plant::real_git::{git, git_output, real_git};
+use software_plant::real_git::{git, real_git};
 use yardlog_store::ancestry::{Arrival, CHAIN, CHANGED, COMMON_COMMIT};
 use yardlog_store::git::YardGit;
 
@@ -83,8 +82,8 @@ fn root(name: &str) -> String {
 
 /// The id of the commit `revision` names in `repo`.
 fn id(repo: &Path, revision: &str) -> String {
-    let printed = git_output(repo, &["rev-parse", revision]).stdout;
-    String::from_utf8(printed).unwrap().trim_end().to_owned()
+    let printed = printed(repo, &["rev-parse", revision]);
+    printed.trim_end().to_owned()
 }
 
 /// The repository being built, on whichever branch the last step left checked out.
@@ -260,9 +259,7 @@ fn merged(dir: &Scratch) -> (PathBuf, BTreeMap<&'static str, Arrival>) {
 /// Each branch of `repo`, and the commit at its tip.
 fn tips(repo: &Path) -> Vec<(String, String)> {
     let format = "--format=%(refname:short) %(objectname)";
-    let output = git_output(repo, &["for-each-ref", format, "refs/heads"]);
-    let printed = String::from_utf8(output.stdout).unwrap();
-    (printed.lines())
+    (printed(repo, &["for-each-ref", format, "refs/heads"]).lines())
         .filter_map(|line| line.split_once(' '))
         .map(|(branch, tip)| (branch.to_owned(), tip.to_owned()))
         .collect()
@@ -272,11 +269,10 @@ fn tips(repo: &Path) -> Vec<(String, String)> {
 fn changes(repo: &Path, commit: &Arrival) -> Vec<String> {
     let id = commit.commit.as_str();
     let changed = match commit.parents.first() {
-        Some(first) => git_output(repo, &["diff", "--name-only", first, id]),
-        None => git_output(repo, &["ls-tree", "-r", "--name-only", id]),
+        Some(first) => printed(repo, &["diff", "--name-only", first, id]),
+        None => printed(repo, &["ls-tree", "-r", "--name-only", id]),
     };
-    let printed = String::from_utf8(changed.stdout).unwrap();
-    printed.lines().map(str::to_owned).collect()
+    changed.lines().map(str::to_owned).collect()
 }
 
 /// The simulator on `main`, given the commits and the tips of the repository `repo` real git made.
@@ -316,24 +312,6 @@ fn scripted(repo: &Path) -> GitScenario {
     logs.fold(graph(repo), |scenario, name| {
         bringing(scenario, repo, "main", name)
     })
-}
-
-/// Asserts that real git in `dir` and the simulator, as `scenario` scripts it, answer each of
-/// `calls` alike.
-fn answer_alike(dir: &Path, scenario: &GitScenario, calls: &[Vec<String>]) {
-    let plant = Scratch::new();
-    let simulator = scenario.install(&plant.0);
-    for call in calls {
-        let real = real_git().arg("-C").arg(dir).args(call).output().unwrap();
-        let simulated = simulator
-            .apply(&mut Command::new("git"))
-            .arg("-C")
-            .arg(dir)
-            .args(call)
-            .output()
-            .unwrap();
-        assert_eq!(reply(&simulated), reply(&real), "git {call:?}");
-    }
 }
 
 fn chain_call(other: &str, revision: &str) -> Vec<String> {
@@ -387,7 +365,7 @@ fn the_simulator_answers_which_commit_two_revisions_both_hold_as_real_git_does()
         calls.push(common_commit_call(&commit, "main"));
         calls.push(common_commit_call(&commit, &branch("both")));
     }
-    answer_alike(&dir, &scripted(&dir), &calls);
+    answer_alike("merged", &dir, &scripted(&dir), &calls);
 }
 
 #[test]
@@ -436,7 +414,7 @@ fn the_simulator_answers_how_commits_descend_from_each_other_as_real_git_does() 
         calls.push(changed_call(LONE, "main", name));
         calls.push(changed_call(LONE, &own, name));
     }
-    answer_alike(&dir, &scripted(&dir), &calls);
+    answer_alike("merged", &dir, &scripted(&dir), &calls);
 }
 
 #[test]
@@ -449,7 +427,7 @@ fn before_the_first_commit_the_simulator_and_real_git_find_no_commit_to_start_fr
         common_commit_call("main", "main"),
         common_commit_call("refs/heads/main", "HEAD"),
     ];
-    answer_alike(&unborn(&repository), &scenario, &calls);
+    answer_alike("no commit yet", &unborn(&repository), &scenario, &calls);
 }
 
 #[test]
@@ -459,11 +437,8 @@ fn outside_a_repository_the_simulator_and_real_git_tell_nothing_of_how_commits_d
         changed_call("main", "main", "own"),
         common_commit_call("main", "main"),
     ];
-    answer_alike(
-        &Scratch::new().0,
-        &GitScenario::outside_repository(),
-        &calls,
-    );
+    let (dir, outside) = (Scratch::new(), GitScenario::outside_repository());
+    answer_alike("outside a repository", &dir.0, &outside, &calls);
 }
 
 /// Asserts that real git and the simulator each tell the store that `main`, which holds the Yard

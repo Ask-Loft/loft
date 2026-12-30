@@ -9,7 +9,7 @@ use software_plant::{Clock, GitScenario};
 
 use super::{
     NOTE, approved_to_ship, at_qa, last_cycle, merged_by, merging, on_its_base, page_read, paths,
-    pr, publish, published, read_at,
+    pr, publish, published, published_later, read_at, takes_no_pull_request,
 };
 use crate::common::EPOCH;
 use crate::common::snapshot::snapshot;
@@ -265,22 +265,7 @@ fn a_pull_request_in_any_state_recorded_in_yard_log_closed_before_ship_approval_
     let read = read_at(&mut yard, 2_000);
     let merged = &read["yardLog"]["assembly"]["merged"];
     assert_eq!(merged["source"], "base", "{read}");
-    let before = snapshot(&yard.scratch.0);
-    let merge = ["--merge-commit", "m5m5m5m"];
-    for (state, extra) in [("open", &[][..]), ("closed", &[]), ("merged", &merge)] {
-        let (output, refused) = pr(&yard, state, extra);
-        assert_eq!(output.status.code(), Some(1), "{state}");
-        assert_eq!(refused["errors"][0]["kind"], "closed", "{state}: {refused}");
-        let message = refused["errors"][0]["message"].as_str().unwrap();
-        assert!(
-            message.contains("takes no pull request"),
-            "{state}: {message}"
-        );
-        assert!(
-            snapshot(&yard.scratch.0) == before,
-            "{state}: a file changed"
-        );
-    }
+    takes_no_pull_request(&yard);
 }
 
 #[test]
@@ -313,9 +298,7 @@ fn a_publish_on_the_local_branch_that_stands_for_a_remote_base_records_the_merge
         .with_config("remote.origin.url", "https://example.com/shelf.git")
         .tracking("develop", "origin/develop");
     yard.git = merging(develop, &paths, "4e4e4e4", EPOCH + 700);
-    yard.clock = Clock::fixed(EPOCH + 4_000);
-    published(&yard, &paths.branch);
-    let read = page_read(&yard, &paths.branch);
+    let read = published_later(&mut yard, &paths.branch);
     let assembly = &read["yardLog"]["assembly"];
     assert_eq!(assembly["published"], true, "{assembly}");
     assert_eq!(assembly["merged"]["commit"], "4e4e4e4", "{assembly}");
@@ -337,9 +320,7 @@ fn a_publish_on_the_base_branch_along_the_stack_records_the_merge() {
     assert!(output.status.success(), "{started}");
     let paths = paths(&yard);
     yard.git = merging(on_head("develop"), &paths, "4e4e4e4", EPOCH + 700);
-    yard.clock = Clock::fixed(EPOCH + 4_000);
-    published(&yard, &paths.branch);
-    let read = page_read(&yard, &paths.branch);
+    let read = published_later(&mut yard, &paths.branch);
     let assembly = &read["yardLog"]["assembly"];
     assert_eq!(assembly["published"], true, "{assembly}");
     assert_eq!(assembly["merged"]["commit"], "4e4e4e4", "{assembly}");
@@ -351,9 +332,7 @@ fn a_publish_recorded_from_the_base_branch_records_the_merge_first() {
     let paths = paths(&yard);
     // The tree on the base branch has the merge checked out.
     on_its_base(&mut yard, &paths, "4e4e4e4", EPOCH + 700);
-    yard.clock = Clock::fixed(EPOCH + 4_000);
-    published(&yard, &paths.branch);
-    let read = page_read(&yard, &paths.branch);
+    let read = published_later(&mut yard, &paths.branch);
     let merged = &read["yardLog"]["assembly"]["merged"];
     assert_eq!(merged["commit"], "4e4e4e4", "{merged}");
     assert_eq!(merged["act"]["by"]["session"], "s2", "{merged}");
