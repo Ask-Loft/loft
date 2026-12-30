@@ -30,7 +30,7 @@ pub(crate) use files::{keyed_records, read_file, write_files};
 pub(crate) use held::write_and_read;
 pub use own_record::{OwnRecord, own_record, own_record_digest, own_records};
 pub use record::{ConflictRec, Mode, Rec, Val};
-pub(crate) use record::{holder_path, variant_holds};
+pub(crate) use record::{has_variants, holder_path, variant_holds};
 pub(crate) use records::records;
 pub use resolve::resolve;
 pub(crate) use settle_field::{FieldRefusal, settle_field};

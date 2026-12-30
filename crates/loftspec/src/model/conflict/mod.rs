@@ -13,7 +13,7 @@ use crate::base::content::ext::Ext;
 use crate::canonical::{Digest, Domain, digest};
 use crate::identity::Key;
 use crate::ids::{CategoryId, ConsequenceId, DriverId, ElementId, OptionId, TagId, TermId};
-use crate::kind::RecordKind;
+use crate::kind::{NodeKind, RecordKind};
 use crate::paths::{LABELS, MANIFEST, SpecPath};
 
 /// The record that holds a conflict: a node, a decision or a part of one with its own key, a
@@ -70,6 +70,24 @@ impl ConflictOwner {
         })
     }
 
+    /// The name that a conflict over `recordKind` gives the kind of the record that holds the
+    /// conflict, such as `quality_attribute` or `driver`; none for the manifest and the bindings,
+    /// whose kind no merge changes.
+    #[must_use]
+    pub const fn kind_name(self) -> Option<&'static str> {
+        Some(match self {
+            Self::Element(ElementId::Node(node)) => node.kind().as_str(),
+            Self::Element(ElementId::Decision(_)) => DECISION,
+            Self::Option(_) => OPTION,
+            Self::Driver(_) => DRIVER,
+            Self::Consequence(_) => CONSEQUENCE,
+            Self::Tag(_) => TAG,
+            Self::Category(_) => CATEGORY,
+            Self::Term(_) => TERM,
+            Self::Manifest | Self::Labels => return None,
+        })
+    }
+
     /// The holder a conflict's identifier names: the key of the record whose `conflicts` list
     /// holds it, `spec/loftspec.yaml` for the manifest and `spec/labels.yaml` for the bindings.
     #[must_use]
@@ -101,8 +119,25 @@ impl fmt::Display for ConflictOwner {
     }
 }
 
+const DECISION: &str = "decision";
+const OPTION: &str = "option";
+const DRIVER: &str = "driver";
+const CONSEQUENCE: &str = "consequence";
+const TAG: &str = "tag";
+const CATEGORY: &str = "category";
+const TERM: &str = "term";
+
+/// The names of the kinds of record, other than a node's, that hold conflicts under a key.
+const PART_KINDS: [&str; 7] = [DECISION, OPTION, DRIVER, CONSEQUENCE, TAG, CATEGORY, TERM];
+
+/// Whether `text` is a name that [`ConflictOwner::kind_name`] gives.
+pub(crate) fn names_kind(text: &str) -> bool {
+    text.parse::<NodeKind>().is_ok() || PART_KINDS.contains(&text)
+}
+
 /// The field a conflict names, from the record that holds it: a field name, a path dotted
-/// through the unkeyed records inside it (`statement.shall`), `position`, `parent` or `record`.
+/// through the unkeyed records inside it (`statement.shall`), `position`, `parent`, `record` or
+/// `recordKind`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct FieldPath(String);
 

@@ -1,10 +1,10 @@
-//! Settling a conflict over `record`, `parent` or `position` of a document held in memory
-//! (Settling a conflict): a record kept or deleted, moved under another parent, or moved within
-//! its list, each by a side only.
+//! Settling a conflict over `record`, `parent`, `position` or `recordKind` of a document held in
+//! memory (Settling a conflict): a record kept or deleted, moved under another parent, moved
+//! within its list, or kept as the kind it has, each by a side only.
 
 use loftspec::change::merge::Input;
 use loftspec::change::settle::{SettleError, Settlement, settle};
-use loftspec::ids::{ElementId, RequirementId};
+use loftspec::ids::{ConstraintId, ElementId, QualityAttributeId, RequirementId};
 use loftspec::model::bindings::LabelChange;
 use loftspec::model::conflict::{Conflict, ConflictValue};
 use loftspec::model::document::Document;
@@ -12,8 +12,8 @@ use loftspec::model::document::Document;
 use crate::common::merge::settle::{
     SECOND, THIRD, merge, over, refusal, settled, three_requirements, with_requirements,
 };
-use crate::common::merge::tree::{moved, requirements, three_features, two_features};
-use crate::common::{key, key_number, label, requirement, small_document};
+use crate::common::merge::tree::{features, moved, requirements, three_features, two_features};
+use crate::common::{component, key, key_number, label, requirement, small_document};
 
 /// The keys of the Requirements of the group's Feature at `at`.
 fn keys_at(document: &Document, at: usize) -> Vec<u32> {
@@ -182,13 +182,65 @@ fn settling_a_position_conflict_by_a_side_that_holds_first_puts_the_record_first
     assert_eq!(keys_at(&ours, 0), [THIRD, 4, SECOND]);
 }
 
+/// A conflict over the kind of the Constraint keyed 60, which ours turned into a Quality
+/// Attribute and theirs into a Component; it stays a Constraint. Where not `held`, base lacks
+/// the record, which then is the Quality Attribute that ours added.
+fn kind_conflict(held: bool) -> Document {
+    let [mut base, mut ours, mut theirs] = [(); 3].map(|()| small_document());
+    let mut quality = features(&mut ours)[0].quality_attributes[0].clone();
+    quality.id = Some(QualityAttributeId::new(key(SECOND)));
+    let [before, left, right] =
+        [&mut base, &mut ours, &mut theirs].map(|each| &mut each.components[0].component);
+    if held {
+        let mut constraint = before.constraints[0].clone();
+        constraint.id = Some(ConstraintId::new(key(SECOND)));
+        before.constraints.push(constraint);
+    }
+    left.quality_attributes.push(quality);
+    right.components.push(component(key(SECOND), "Parser"));
+    merge(&base, &ours, &theirs)
+}
+
 #[test]
-fn a_value_for_a_conflict_over_record_parent_or_position_is_refused_naming_its_field() {
+fn settling_a_kind_conflict_by_the_side_that_names_the_records_kind_keeps_the_record() {
+    for (held, side) in [(true, Settlement::Base), (false, Settlement::Ours)] {
+        let document = kind_conflict(held);
+        let settled = settled(&document, "recordKind", &side);
+        let mut expected = document.clone();
+        expected
+            .conflicts
+            .retain(|each| each.field.as_str() != "recordKind");
+        assert_eq!(settled, expected);
+    }
+}
+
+#[test]
+fn a_side_that_names_another_kind_than_the_record_has_is_refused_naming_that_kind() {
+    let document = kind_conflict(true);
+    let owner = over(&document, "recordKind").owner;
+    for (side, kind) in [
+        (Settlement::Ours, "quality_attribute"),
+        (Settlement::Theirs, "component"),
+    ] {
+        let refused = refusal(&document, "recordKind", &side);
+        let message = format!(
+            "{owner} is no `{kind}` in the document: give it that kind first, or take a side that \
+             names its present kind"
+        );
+        assert_eq!(refused.to_string(), message);
+        let kind = kind.to_owned();
+        assert_eq!(refused, SettleError::OtherKind { owner, kind });
+    }
+}
+
+#[test]
+fn a_value_for_a_conflict_over_a_records_place_or_kind_is_refused_naming_its_field() {
     let value = || Settlement::Value(ConflictValue::Scalar(key(4).to_string()));
     for (document, field) in [
         (record_conflict(false), "record"),
         (parent_conflict(), "parent"),
         (position_conflict(), "position"),
+        (kind_conflict(true), "recordKind"),
     ] {
         let refused = settle(&document, over(&document, field).id(), &value());
         let path = loftspec::model::conflict::FieldPath::new(field);
@@ -197,21 +249,24 @@ fn a_value_for_a_conflict_over_record_parent_or_position_is_refused_naming_its_f
 }
 
 #[test]
-fn a_side_that_holds_nothing_for_a_conflict_over_a_records_place_is_refused_naming_the_side() {
+fn a_side_that_holds_nothing_for_a_conflict_over_a_records_place_or_kind_is_refused_naming_it() {
     let base = two_features();
     let added = || requirement(key(SECOND), "The writer shall add.", Vec::new());
     let mut ours = base.clone();
     requirements(&mut ours, 0).push(added());
     let mut theirs = base.clone();
     requirements(&mut theirs, 1).push(added());
-    let document = merge(&base, &ours, &theirs);
-    let refused = settle(&document, over(&document, "parent").id(), &Settlement::Base);
-    let field = loftspec::model::conflict::FieldPath::new("parent");
-    let expected = SettleError::NoSide {
-        side: Input::Base,
-        field,
-    };
-    assert_eq!(refused, Err(expected));
+    let placed_apart = merge(&base, &ours, &theirs);
+    for (document, field) in [
+        (placed_apart, "parent"),
+        (kind_conflict(false), "recordKind"),
+    ] {
+        let expected = SettleError::NoSide {
+            side: Input::Base,
+            field: loftspec::model::conflict::FieldPath::new(field),
+        };
+        assert_eq!(refusal(&document, field, &Settlement::Base), expected);
+    }
 }
 
 #[test]
