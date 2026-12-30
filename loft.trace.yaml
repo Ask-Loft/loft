@@ -10308,6 +10308,12 @@ links:
       - file: "crates/loftspec/tests/codec/conflicts.rs"
         name: "a_conflict_record_outside_a_conflicts_list_is_an_error_naming_the_file_line_and_column"
         body: 39313bbf0b710327c05dd575f1fe5a0373e6b65e1fc23f3f94e3024ede137c1a
+  - node: 01a2c619-b0e1-7497-a73a-f9686a4a35bc
+    reviewed: 1e1fca90b8f5a5824e78af2c06247b5c758efb63f2dd00cb80715ad7cf5f3460
+    tests:
+      - file: "crates/loftspec/tests/codec/conflicts.rs"
+        name: "a_record_without_a_key_refuses_a_conflict_over_its_deletion_its_place_or_its_kind"
+        body: f2824932320566be6781d3ca0f61ec387efe0ff62ffce1b61391f86a58e7868c
   - node: 01a13070-322e-74de-b959-5a930eec987c
     reviewed: a92c695e69238718077b7cf573372799ec55ad7597fe9cc8edf6d0e7c78dd142
     tests:

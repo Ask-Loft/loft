@@ -9,7 +9,7 @@ use loftspec::codec::{Files, Problem, field, schema};
 use loftspec::kind::NodeKind;
 
 use crate::common::text::{
-    AFTER_CRITERIA, DECISION, FEATURE, SHALL_CONFLICT, edited, on_requirement, path, text,
+    AFTER_CRITERIA, DECISION, FEATURE, SHALL_CONFLICT, edited, files, on_requirement, path, text,
 };
 
 /// The one read error a tree gives.
@@ -229,6 +229,32 @@ fn the_manifest_and_the_bindings_record_hold_conflicts_too() {
             .into_bytes(),
     );
     assert!(codec::read(&files).is_ok());
+}
+
+#[test]
+fn a_record_without_a_key_refuses_a_conflict_over_its_deletion_its_place_or_its_kind() {
+    let node = "00000000-0000-7000-8000-000000000004";
+    for file in ["loftspec.yaml", "labels.yaml"] {
+        for (field, side) in [
+            ("record", node),
+            ("parent", node),
+            ("position", "first"),
+            ("recordKind", "driver"),
+        ] {
+            let mut files = files();
+            let held = text(&files, file);
+            let conflict = format!("conflicts:\n  - field: {field}\n    ours: {side}\n");
+            files.insert(path(file), format!("{held}{conflict}").into_bytes());
+            let (problem, location) = refused(&files);
+            assert!(
+                matches!(&problem, Problem::Invalid { value, .. } if value == field),
+                "{file}: {problem:?}"
+            );
+            let line = held.lines().count() + 2;
+            let at = Location::At(Position::new(line, 12));
+            assert_eq!(location, Some(at), "{file}: {field}");
+        }
+    }
 }
 
 #[test]

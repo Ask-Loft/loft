@@ -20,17 +20,20 @@ pub enum SideShape {
 }
 
 /// What each side of a conflict that `host` holds over `path` holds: `position`, `record`,
-/// `parent`, `recordKind`, or a field of `host`, dotted through the unkeyed records inside it
-/// (`statement.shall`). None for a path that names no such field, or a field whose value holds
-/// keyed records.
+/// `parent` or `recordKind`, which only a keyed record has, or a field of `host`, dotted through
+/// the unkeyed records inside it (`statement.shall`). None for a path that names no such field,
+/// or a field whose value holds keyed records.
 #[must_use]
 pub fn side_shape(host: Kind, path: &str) -> Option<SideShape> {
-    match path {
-        field::POSITION => return Some(SideShape::Position),
-        field::RECORD => return Some(SideShape::Record),
-        field::PARENT => return Some(SideShape::Parent),
-        field::RECORD_KIND => return Some(SideShape::RecordKind),
-        _ => {}
+    let structural = match path {
+        field::POSITION => Some(SideShape::Position),
+        field::RECORD => Some(SideShape::Record),
+        field::PARENT => Some(SideShape::Parent),
+        field::RECORD_KIND => Some(SideShape::RecordKind),
+        _ => None,
+    };
+    if structural.is_some() {
+        return structural.filter(|_| is_keyed(host));
     }
     let mut kind = host;
     let mut segments = path.split('.').peekable();
