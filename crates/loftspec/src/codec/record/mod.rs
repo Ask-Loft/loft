@@ -344,6 +344,11 @@ fn split(path: &str) -> (&str, Option<&str>) {
     }
 }
 
+/// Whether the fields a record of `kind` takes depend on one of their values.
+pub(crate) const fn has_variants(kind: Kind) -> bool {
+    variants::discriminant(kind).is_some()
+}
+
 /// Whether a record holds exactly the fields its variant takes (RQ-220's variants).
 pub(crate) fn variant_holds(record: &Rec) -> bool {
     variants::check(record).is_ok()

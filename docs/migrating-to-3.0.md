@@ -67,6 +67,9 @@ follows.
 - `loftspec`: `SideShape` and `side_shape` are in `loftspec::codec::schema`, no longer
   `loftspec::codec`; `CopyError` and `copy_of` stay in `loftspec::codec`. The labels' own
   settling, `loftspec::change::publish::settle`, is private to the publisher.
+- `loftspec`: `SettleError` gains `OtherKind` and `SideShape` gains `RecordKind`, for a conflict
+  over a record's kind, and both are `#[non_exhaustive]`: add a wildcard arm where you match on
+  either.
 - `loftspec`: `Boundaries::conflicts` gives an iterator rather than a slice.
 - `loftspec`: the texts of `spec/lint.yaml` and `spec/berth.yaml` go together, as one
   `loftspec::model::document::Companions`, wherever the lint configuration went alone:

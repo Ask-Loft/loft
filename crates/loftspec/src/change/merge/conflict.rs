@@ -4,8 +4,9 @@
 use super::order::{Anchor, PositionConflict};
 use super::same::same_dispute;
 use crate::codec::schema::field;
-use crate::codec::{ConflictRec, Rec, Val};
+use crate::codec::{ConflictRec, Rec, Val, conflict_owner};
 use crate::identity::Key;
+use crate::model::conflict::ConflictOwner;
 
 /// Where the conflicts of the record being merged go, and the path from that record to the
 /// unkeyed record whose fields are being merged.
@@ -84,6 +85,25 @@ pub(super) fn record_conflict(record: &Rec, deleter: Side) -> ConflictRec {
 /// where it lacks the record.
 pub(super) fn parent_conflict(sides: [Option<Val>; 3]) -> ConflictRec {
     ConflictRec::new(field::PARENT, sides)
+}
+
+/// A conflict over `recordKind` on `record`, where a side gave it another kind than base did and
+/// `record` is not of that side's kind: each version names its own kind, and base none where it
+/// lacks the record. None where the record is of every kind a side gave it.
+pub(super) fn kind_conflict(
+    record: &Rec,
+    base: Option<&Rec>,
+    ours: &Rec,
+    theirs: &Rec,
+) -> Option<ConflictRec> {
+    let name = |version: &Rec| conflict_owner(version).and_then(ConflictOwner::kind_name);
+    let held = name(record);
+    let [base, ours, theirs] = [base.and_then(name), name(ours), name(theirs)];
+    let lost = |side| side != base && side != held;
+    (lost(ours) || lost(theirs)).then(|| {
+        let sides = [base, ours, theirs].map(|side| side.map(Val::scalar));
+        ConflictRec::new(field::RECORD_KIND, sides)
+    })
 }
 
 /// A conflict over where a record goes: each side names the record it follows, by its key, or

@@ -170,6 +170,22 @@ or beneath which the merge keeps a record, as the other branch wrote it, with th
 changed in the other is written in both files, the old copy with a `record` conflict, and
 `loft check` reports its key carried twice; keep one copy.
 
+A conflict over `recordKind` marks a record that a branch turned into another kind, such as a
+Driver into an Option, where the merged record is not of that kind. Each side names the record's
+kind there. The merged record holds what both branches changed in the fields that the kinds share,
+and lacks the fields that only another kind has. To keep its kind, remove the conflict record. To
+give it a side's kind instead, edit the merged record. Never replace it with that side's copy,
+which lacks what the other branch changed:
+
+1. Read the record as that side wrote it, in the file where that side holds it:
+   `git show :2:./<file>` for `ours`, `:3:` for `theirs`. `loft pull` runs no git merge: after one,
+   read `ours` from your last commit, `git show HEAD:./<file>`, and ask the user for `theirs`.
+2. Move the merged record, under its key, to the list of the new kind. Add each field that only
+   the new kind has, as that side wrote it, and remove each field that the new kind lacks, with
+   the conflict record over it. Never remove a record beneath it that way: where the new kind
+   cannot hold one, ask the user where it goes, and move it there first.
+3. Settle the conflict records that remain on the record, and remove this one.
+
 ## Settle two publishes that meet
 
 Two clones that publish apart can give one label to two nodes. When one pulls the other and git

@@ -77,6 +77,8 @@ pub const RATIONALE: &str = "rationale";
 pub const REALIZES: &str = "realizes";
 /// The pseudo-field a conflict over a record that one side deleted names.
 pub const RECORD: &str = "record";
+/// The pseudo-field a conflict over the kind that a side gave a record names.
+pub const RECORD_KIND: &str = "recordKind";
 pub const REMOTE: &str = "remote";
 pub const STATE_ROOT: &str = "stateRoot";
 pub const REQUIRED_VALUE: &str = "requiredValue";
