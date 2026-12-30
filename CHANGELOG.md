@@ -12,17 +12,29 @@ for each change, until a release gathers it here with `scripts/changelog.sh`.
 The fourth prerelease of 3.0.0, a cumulative release of what was added and fixed since alpha.3:
 `npm install @ask-loft/loft@alpha`, or
 `cargo install --locked loft-cli --version 3.0.0-alpha.4`. New to try are the Loft plugin for
-GitHub Copilot, in the Copilot CLI and Visual Studio Code, a monitoring declaration in
-`spec/berth.yaml`, and each cycle's own tasks, plan and checks at an Assembly's Build. Among the
-fixes, an Assembly merged without a recorded pull request ships and stops counting time, a merge
-no longer drops a change of a record's kind without a word, `loft pull` no longer overwrites a
-changed `spec/lint.yaml`, and `loft reconcile` no longer runs out of stack on Windows.
+GitHub Copilot, in the Copilot CLI and Visual Studio Code (`docs/yard.md` says how to install it;
+on Windows it brings the skills alone), a monitoring declaration in `spec/berth.yaml`, and each
+cycle's own tasks, plan and checks at an Assembly's Build. Among the fixes, an Assembly merged
+without a recorded pull request ships and stops counting time where the repository commits
+`.yard/`, a merge no longer drops a change of a record's kind without a word,
+`loft pull --sequence` and `--branch` no longer overwrite a `spec/lint.yaml` you changed, and
+`loft reconcile` no longer runs out of stack on Windows.
 
-Before you upgrade, delete each tab after a field's colon or an entry's dash in the YAML files
-`loft` keeps, or put the value in double quotes, and publish: this version refuses such a tab, in
-earlier commits and published states too. With the version you still have, run `loft pull` in each
-clone of a connected document. Yard Log is now written in `yardlog/4`, which an older `loft`
-refuses to write, so update the command line and every plugin together.
+Before you upgrade:
+
+- Delete each tab after a field's colon or an entry's dash in the YAML files `loft` keeps, or put
+  the value in double quotes, and publish: this version refuses such a tab, in earlier commits and
+  published states too.
+- With the version you still have, run `loft pull` in each clone of a connected document, and
+  `loft remote set` for a document you mean to connect whose history holds such a tab.
+- Update the command line and every plugin together, for everyone who shares a branch: Yard Log is
+  now written in `yardlog/4`, which an older `loft` refuses to write, and an older `loft` refuses a
+  tree that holds `spec/berth.yaml`.
+- A tool that reads the JSON of `loft yard` meets new schema versions: `loft-yard-hook/2`,
+  `loft-yard-protocol/6`, `loft-yard-read/6`, `loft-yard-wait/3` and `loft-yard-write/4`.
+- Code built on the libraries follows `docs/migrating-to-3.0.md`.
+- From 2.4.4, follow the entries of alpha.1 to alpha.3 too, and set `LOFT_REMOTE_ENDPOINT`
+  wherever you set `LOFT_REMOTE_TOKEN`.
 
 ## 3.0.0-alpha.3 (2026-12-22)
 
