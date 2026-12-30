@@ -6,9 +6,10 @@ use loftspec::change::fmt::format;
 use loftspec::codec;
 use loftspec::codec::schema::Kind;
 use loftspec::codec::{Files, Problem, field, schema};
+use loftspec::kind::NodeKind;
 
 use crate::common::text::{
-    AFTER_CRITERIA, DECISION, FEATURE, SHALL_CONFLICT, edited, on_requirement, path, text,
+    AFTER_CRITERIA, DECISION, FEATURE, SHALL_CONFLICT, edited, files, on_requirement, path, text,
 };
 
 /// The one read error a tree gives.
@@ -157,6 +158,41 @@ fn a_record_side_that_is_neither_a_key_nor_null_is_refused() {
     assert!(matches!(problem, Problem::Invalid { .. }), "{problem:?}");
 }
 
+/// The tree with a conflict over the kind of its Requirement, which ours names `kind`.
+fn kind_conflict(kind: &str) -> Files {
+    on_requirement(&format!(
+        "    conflicts:\n      - field: recordKind\n        base: requirement\n        ours: {kind}\n"
+    ))
+}
+
+#[test]
+fn a_record_kind_side_holds_the_name_of_any_kind_of_record_that_holds_conflicts_under_a_key() {
+    let parts = [
+        "decision",
+        "option",
+        "driver",
+        "consequence",
+        "tag",
+        "category",
+        "term",
+    ];
+    let nodes = NodeKind::ALL.map(NodeKind::as_str);
+    for kind in nodes.into_iter().chain(parts) {
+        let files = kind_conflict(kind);
+        assert!(codec::read(&files).is_ok(), "{kind}");
+        assert_eq!(reformatted(&files), Files::new(), "{kind}");
+    }
+}
+
+#[test]
+fn a_record_kind_side_that_names_no_such_kind_is_refused_where_it_stands() {
+    for kind in ["manifest", "statement", "Requirement", "null"] {
+        let (problem, location) = refused(&kind_conflict(kind));
+        assert!(matches!(problem, Problem::Invalid { .. }), "{problem:?}");
+        assert_eq!(location, Some(Location::At(Position::new(21, 15))));
+    }
+}
+
 #[test]
 fn a_field_path_that_names_no_field_of_the_record_is_refused_at_the_path() {
     let files = on_requirement("    conflicts:\n      - field: statement.nope\n");
@@ -196,6 +232,32 @@ fn the_manifest_and_the_bindings_record_hold_conflicts_too() {
 }
 
 #[test]
+fn a_record_without_a_key_refuses_a_conflict_over_its_deletion_its_place_or_its_kind() {
+    let node = "00000000-0000-7000-8000-000000000004";
+    for file in ["loftspec.yaml", "labels.yaml"] {
+        for (field, side) in [
+            ("record", node),
+            ("parent", node),
+            ("position", "first"),
+            ("recordKind", "driver"),
+        ] {
+            let mut files = files();
+            let held = text(&files, file);
+            let conflict = format!("conflicts:\n  - field: {field}\n    ours: {side}\n");
+            files.insert(path(file), format!("{held}{conflict}").into_bytes());
+            let (problem, location) = refused(&files);
+            assert!(
+                matches!(&problem, Problem::Invalid { value, .. } if value == field),
+                "{file}: {problem:?}"
+            );
+            let line = held.lines().count() + 2;
+            let at = Location::At(Position::new(line, 12));
+            assert_eq!(location, Some(at), "{file}: {field}");
+        }
+    }
+}
+
+#[test]
 fn a_driver_holds_conflicts_whatever_its_kind() {
     for (after, conflict) in [
         (
@@ -229,12 +291,13 @@ fn a_record_that_holds_no_conflicts_refuses_a_conflicts_list_as_an_unknown_field
 }
 
 #[test]
-fn the_names_conflicts_parent_position_and_record_are_reserved_for_conflict_records() {
+fn the_names_that_conflict_records_use_are_reserved_for_them() {
     let reserved = [
         field::CONFLICTS,
         field::PARENT,
         field::POSITION,
         field::RECORD,
+        field::RECORD_KIND,
     ];
     for kind in Kind::ALL {
         for each in schema::fields_of(kind) {

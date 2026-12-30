@@ -77,8 +77,9 @@ fn side_out(value: &Val, shape: SideShape) -> Out {
     match (shape, value) {
         (_, Val::Null { .. }) => Out::Null,
         (SideShape::Field(shape), _) => value_out(value, shape),
-        (SideShape::Position | SideShape::Record | SideShape::Parent, _) => {
-            Out::Token(value.text().unwrap_or_default().to_owned())
-        }
+        (
+            SideShape::Position | SideShape::Record | SideShape::Parent | SideShape::RecordKind,
+            _,
+        ) => Out::Token(value.text().unwrap_or_default().to_owned()),
     }
 }

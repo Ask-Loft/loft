@@ -10,6 +10,7 @@ use crate::canonical::Digest;
 use crate::codec::error::{Located, Problem};
 use crate::codec::schema::{self, Field, Item, Kind, Scalar, Shape, SideShape, field, side_shape};
 use crate::identity::{Key, Label};
+use crate::model::conflict::names_kind;
 use crate::slug::Slug;
 
 /// Checks a node as a record of `kind`.
@@ -214,8 +215,24 @@ fn check_side(node: &yaml::Node, shape: SideShape, mode: Mode) -> Result<Val, Lo
             position: node.position,
         }),
         SideShape::Record | SideShape::Parent => check_scalar(node, Scalar::Key),
+        SideShape::RecordKind => check_kind_name(node),
         SideShape::Field(shape) => check_shape(node, shape, mode),
     }
+}
+
+fn check_kind_name(node: &yaml::Node) -> Result<Val, Located> {
+    let name = check_scalar(node, Scalar::Identifier)?;
+    let text = name.text().unwrap_or_default();
+    if names_kind(text) {
+        return Ok(name);
+    }
+    Err(Located::new(
+        node.position,
+        Problem::Invalid {
+            value: text.to_owned(),
+            expected: "the name of a kind of record that holds conflicts under a key",
+        },
+    ))
 }
 
 /// Whether a node is YAML's plain `null`; a quoted `"null"` is text.

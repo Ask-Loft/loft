@@ -387,7 +387,7 @@ fn a_field_both_kinds_define_alike_takes_the_other_side_s_change() {
 }
 
 #[test]
-fn a_record_the_sides_turn_into_two_different_kinds_keeps_its_base_kind() {
+fn a_record_the_sides_turn_into_two_different_kinds_keeps_its_base_kind_with_a_conflict_over_it() {
     let base = text(&files(), COMPONENT);
     let ours = as_quality(&base);
     let component = "  - key: 00000000-0000-7000-8000-000000000007
@@ -400,15 +400,21 @@ fn a_record_the_sides_turn_into_two_different_kinds_keeps_its_base_kind() {
     );
     let (text, conflicts) = merged_at(COMPONENT, &base, &ours, &theirs);
     read_back(COMPONENT, &text);
-    assert_eq!(conflicts, 0, "{text}");
+    assert_eq!(conflicts, 1, "{text}");
     // Still a Constraint, with theirs' body and ours' fate, which a Constraint defines as each
     // side's kind does.
-    let kept = CONSTRAINT
+    let mut kept = CONSTRAINT
         .replace(
             "    constraintBinding:",
             "    body: \"A part of the document model.\"\n    constraintBinding:",
         )
         .replace("verificationFate: proved", "verificationFate: sampled");
+    kept += "    conflicts:
+      - field: recordKind
+        base: constraint
+        ours: quality_attribute
+        theirs: component
+";
     assert!(text.contains(&format!("constraints:\n{kept}")), "{text}");
     assert!(!text.contains("components:"), "{text}");
     assert!(!text.contains("read.wall-time"), "{text}");
@@ -449,8 +455,18 @@ fn a_record_whose_new_kind_cannot_hold_a_record_kept_beneath_it_keeps_a_kind_tha
             ),
         ],
     );
-    let (text, _) = merged_at(COMPONENT, &base, &ours, &theirs);
+    let (text, conflicts) = merged_at(COMPONENT, &base, &ours, &theirs);
     read_back(COMPONENT, &text);
-    assert!(text.contains(&sub_component(held)), "{text}");
+    // Theirs' change of kind is not in the result, so the record says that theirs made it.
+    let kept = format!(
+        "{held}    conflicts:
+      - field: recordKind
+        base: component
+        ours: component
+        theirs: constraint
+"
+    );
+    assert!(text.contains(&sub_component(&kept)), "{text}");
+    assert_eq!(conflicts, 1, "{text}");
     assert_eq!(text.matches("0000000000c1").count(), 1, "{text}");
 }
