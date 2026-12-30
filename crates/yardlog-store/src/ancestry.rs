@@ -116,9 +116,9 @@ impl YardGit {
     /// commit that merged a commit of `branch`'s own, or a commit with one parent that changed Yard
     /// Log, as a squash, a rebase or a fast-forward leaves. A branch's own commits are those of its
     /// first-parent chain and, as it may have been amended or moved since, each that its reflog says
-    /// its tip once was. Where none shows it, though `base` holds all the work of `branch`
-    /// ([`Self::holds_work`]) or `branch` is no local branch, git does not tell whose commits came,
-    /// and it is the last that changed Yard Log.
+    /// its tip once was. Where none shows it, though `base` holds all the work of `branch` or
+    /// `branch` is no local branch, git does not tell whose commits came, and it is the last that
+    /// changed Yard Log.
     ///
     /// # Errors
     ///
