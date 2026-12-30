@@ -11,6 +11,7 @@ use crate::common::merge::with;
 use crate::common::text::DECLARATION;
 
 const LIST: &str = "expected a list of at least one entry";
+const RECORD: &str = "expected a mapping";
 const ONE_LINE: &str = "expected a scalar on one line";
 const FREE_TEXT: &str = "`true` without quotes; where the events carry no free text, leave \
                          `text` out";
@@ -196,7 +197,7 @@ fn an_event_source_an_event_kind_and_a_measure_without_a_name_are_errors() {
         ("      - name: results_count\n", "      -"),
     ] {
         let blank = example_with(named, &format!("{start}^\n"));
-        refused(&blank, "expected a mapping");
+        refused(&blank, RECORD);
         let other = example_with(named, &format!("{start} ^label: a\n"));
         refused(&other, undefined);
     }
@@ -256,20 +257,57 @@ fn a_list_written_with_no_entry_is_an_error_wherever_the_format_defines_a_list()
 }
 
 #[test]
-fn a_scalar_where_the_format_defines_a_list_or_a_record_is_an_error() {
+fn a_scalar_where_the_format_defines_a_list_is_an_error() {
     refused("sources: ^api\nevents:\n  - name: search\n", LIST);
     refused("sources:\n  - name: api\nevents: ^search\n", LIST);
-    refused(
-        "sources:\n  - ^api\nevents:\n  - name: search\n",
-        "expected a mapping",
-    );
+    refused(&format!("{DECLARED}bindings: ^none\n"), LIST);
+}
+
+#[test]
+fn a_scalar_where_the_format_defines_a_record_is_an_error() {
     refused("^declaration\n", "`declaration` is not a field name");
-    refused("^- sources\n", "expected a mapping");
+    refused("sources:\n  - ^api\nevents:\n  - name: search\n", RECORD);
     refused(
         &example_with("      - name: results_count\n", "      - ^results_count\n"),
-        "expected a mapping",
+        RECORD,
     );
-    refused(&format!("{DECLARED}bindings: ^none\n"), LIST);
+}
+
+#[test]
+fn a_record_where_the_format_defines_a_list_is_an_error() {
+    // As where the dash of a list's one entry is left out.
+    refused("sources:\n  ^name: api\nevents:\n  - name: search\n", LIST);
+    refused("sources:\n  - name: api\nevents:\n  ^name: search\n", LIST);
+    refused(
+        &example_with(
+            "      - name: results_count\n",
+            "      ^name: results_count\n",
+        ),
+        LIST,
+    );
+    refused(
+        &example_with(
+            "      - dimension: country\n",
+            "        ^dimension: country\n",
+        ),
+        LIST,
+    );
+}
+
+#[test]
+fn a_list_where_the_format_defines_a_record_is_an_error() {
+    refused("^- sources\n", RECORD);
+    refused(
+        "sources:\n  -\n    ^- name: api\nevents:\n  - name: search\n",
+        RECORD,
+    );
+    refused(
+        &example_with(
+            "      - name: results_count\n",
+            "      -\n        ^- name: results_count\n",
+        ),
+        RECORD,
+    );
 }
 
 #[test]
@@ -364,6 +402,14 @@ fn of_two_faults_the_one_that_comes_first_in_the_file_is_reported() {
         "sources:\n  - name: api\nevents:\n  - text: ^false\n    name: Search\n",
         &format!("`false` is not {FREE_TEXT}"),
     );
+    // An entry holds one of `is` and `not`, and both are read where it holds both.
+    for lists in [
+        "        is:\n          - ^|\n            a\n        not:\n          - b\n",
+        "        is:\n          - a\n        not:\n          - ^|\n            b\n",
+    ] {
+        let entry = format!("bindings:\n  - reads:\n      - dimension: route\n{lists}");
+        refused(&format!("{DECLARED}{entry}"), ONE_LINE);
+    }
     // What a record lacks shows once it is read to its end.
     refused(
         "sources:\n  - ^host: api\n    port: 1\n",

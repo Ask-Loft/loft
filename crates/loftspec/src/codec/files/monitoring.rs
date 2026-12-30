@@ -261,9 +261,11 @@ impl Reader {
     fn choice(&mut self, node: &Node) -> Option<Choice> {
         let fields = self.fields(node, Choice::FIELDS);
         let dimension = self.needed(node, fields, "dimension", NAME, DimensionName::parse);
-        let values = match (fields.get("is"), fields.get("not")) {
-            (Some(is), None) => Values::Is(self.listed_values(is)),
-            (None, Some(not)) => Values::Not(self.listed_values(not)),
+        let is = fields.get("is").map(|is| self.listed_values(is));
+        let not = fields.get("not").map(|not| self.listed_values(not));
+        let values = match (is, not) {
+            (Some(is), None) => Values::Is(is),
+            (None, Some(not)) => Values::Not(not),
             (is, _) => {
                 let shape = if is.is_some() {
                     "an entry holds both `is` and `not`"

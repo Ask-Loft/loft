@@ -14234,19 +14234,19 @@ links:
     tests:
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "an_event_source_an_event_kind_and_a_measure_without_a_name_are_errors"
-        body: 1a9fe377768961b19e7a5b47d863eec8f7d4e2b49272c8c4aadd8689e27451e7
+        body: 8b6cb985f38a74261cdb4959381be697fe8a83f6d9a00d20ab950819737f693b
   - node: 01a2bbfb-9528-7097-a868-3d2abd1ac4dc
     reviewed: 4da93291d316de59f3bd0ba02b43dda934121314ab1e3429bb9ca69102a542b9
     tests:
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "an_event_source_an_event_kind_and_a_measure_without_a_name_are_errors"
-        body: 1a9fe377768961b19e7a5b47d863eec8f7d4e2b49272c8c4aadd8689e27451e7
+        body: 8b6cb985f38a74261cdb4959381be697fe8a83f6d9a00d20ab950819737f693b
   - node: 01a2bbfb-9528-7097-a868-3d2bb46b02e8
     reviewed: fc8e2ef1da321480ef15182807456a53754f1650b7098b9d8388a7a0c57c08b7
     tests:
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "an_event_source_an_event_kind_and_a_measure_without_a_name_are_errors"
-        body: 1a9fe377768961b19e7a5b47d863eec8f7d4e2b49272c8c4aadd8689e27451e7
+        body: 8b6cb985f38a74261cdb4959381be697fe8a83f6d9a00d20ab950819737f693b
   - node: 01a2bbfa-c1d6-73ab-811b-53a3eed1e3f0
     reviewed: b695b18c8afb7b0fd59445ddcff3b0a0a5d1f4ba779296dfa08a0394ce8992d5
     tests:
@@ -14254,11 +14254,29 @@ links:
         name: "a_list_written_with_no_entry_is_an_error_wherever_the_format_defines_a_list"
         body: 5276b927b7c34adfb84c35d590b3fb571552b2f36e64d6e4fa4b6a2ffcc28674
   - node: 01a2bbfa-c1d6-73ab-811b-53a48c4a5797
-    reviewed: 8914a106b72be42443c05b31340339a6eed40a43182614086fe0e07ff35c7fd5
+    reviewed: 3a4dcfc3b7a6f300f2f30c9da53d61d6e904de673c6845f3b11a4346eb9d8796
     tests:
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
-        name: "a_scalar_where_the_format_defines_a_list_or_a_record_is_an_error"
-        body: 4f9eba64e9703083f9d010ac7cecec5385d22d315f87192132cb35d9840c03ad
+        name: "a_scalar_where_the_format_defines_a_list_is_an_error"
+        body: cf039e8fdba4e0bfd26042ddf87f3a68aee99741bdff33b4811d3dc17851e844
+  - node: 01a2c611-de73-743f-ab74-fda52d08ce3b
+    reviewed: 33074bedf2663d2e9daf0a67a4ad136c4eaa4d92eddf83de58717cdf29649759
+    tests:
+      - file: "crates/loftspec/tests/monitoring/declaration.rs"
+        name: "a_scalar_where_the_format_defines_a_record_is_an_error"
+        body: 2c6327354d66dc7d88d0c277e0db6d88955c21cbcb4cb8ce0524c3f9c6d19516
+  - node: 01a2c611-de73-743f-ab74-fda6ce37cab7
+    reviewed: a9f708d6e6bba60f5852fc01dad15bbe0d91e657f8c3dc864ca67cd477e13001
+    tests:
+      - file: "crates/loftspec/tests/monitoring/declaration.rs"
+        name: "a_record_where_the_format_defines_a_list_is_an_error"
+        body: de3af385a68525207593a21f6ec2fd860a9fe9430cda93a99c282547fa75e844
+  - node: 01a2c611-de73-743f-ab74-fda743e2c561
+    reviewed: e6a5e9665d5799efb0d5c36c4aa789b02197938440b29782cfd7dc20596c9dbe
+    tests:
+      - file: "crates/loftspec/tests/monitoring/declaration.rs"
+        name: "a_list_where_the_format_defines_a_record_is_an_error"
+        body: 4532ac8d6ca521fe4e7f19b00db924998bd48670636ea29d197b257071e3c262
   - node: 01a2bbfb-9528-7097-a868-3d2cad7f27e7
     reviewed: 16fa0175b69bca103a79a5ab72a62c557ab68786001ac99047b7029eafb9145b
     tests:
@@ -19643,7 +19661,7 @@ links:
         body: d71b26f2667f4a68d96d4b92ee4d62f38a6720e5ae11fd1e73d7b8dad33caca5
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "of_two_faults_the_one_that_comes_first_in_the_file_is_reported"
-        body: f36dc03db7f7402996d40a7b640a64ab440e39e20274c93a73dfe6b7de4df86d
+        body: 84e693e97b9d791e832a8a40cae96cbd3a05271959ef6bc8ff96a5bc53bdf2e0
       - file: "crates/loftspec/tests/monitoring/tree.rs"
         name: "a_faulty_declaration_is_reported_beside_the_error_of_another_file"
         body: ea9dc8d242f732c820daebffc3bce4ac3d40b58493162ae5e5c9e105c8ac2451
