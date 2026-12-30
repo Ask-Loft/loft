@@ -15,7 +15,7 @@ use software_plant::{Clock, GitScenario};
 use yardlog::assembly::labels::Labels;
 use yardlog::codec::labels::read_labels;
 
-use super::{approved_to_ship, branch_of, dropped, pr};
+use super::{NOTE, Paths, approved_to_ship, branch_of, dropped, paths, pr, taken_over};
 use crate::common::snapshot::{copy_tree, snapshot};
 use crate::common::yard::{Yard, cut_and_merged};
 use crate::common::{EPOCH, stderr, stdout};
@@ -205,6 +205,30 @@ fn an_assembly_with_no_recorded_merge_takes_its_number_by_the_merge_of_its_own_b
         assert_eq!(label("feat/second"), "A-1", "{into}");
         assert_eq!(label(&branch), "A-2", "{into}");
     }
+}
+
+#[test]
+fn an_assembly_whose_branch_was_taken_over_unchanged_takes_its_number_by_its_last_change() {
+    let mut tree = approved_to_ship();
+    tree.clock = Clock::fixed(EPOCH + 2 * DAY);
+    assert_eq!(tree.write("s1", NOTE, &[])["outcome"], "written");
+    let second = started_with(Yard::on("feat/second"));
+    bring(&second, "feat/second", &tree);
+    let taken = Paths {
+        base: "main".to_owned(),
+        ..paths(&tree)
+    };
+    // The first commit of its branch brought its Yard Log on the 1st, and the publish branch took
+    // the branch over once it held its last change, on the 3rd; another was merged on the 2nd.
+    let git = on_main(&tree, &[("feat/second", EPOCH + DAY)]);
+    let git = tree.held_by(git, "HEAD", &taken.branch);
+    let git = git.with_branch(&taken.branch);
+    let git = taken_over(git, &taken, ("a0a0a0a", EPOCH), &taken.branch, "c1c1c1c");
+    let output = publish(&tree, &git, &[]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let label = |branch: &str| labels_of(&tree, branch).unwrap().label.to_string();
+    assert_eq!(label("feat/second"), "A-1");
+    assert_eq!(label(&taken.branch), "A-2");
 }
 
 #[test]

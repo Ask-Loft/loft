@@ -38479,7 +38479,7 @@ links:
         name: "labels_follow_the_highest_held_in_the_order_the_assemblies_were_merged"
         body: 4c65e22b171d0fb957391e819888cd2bb6d8c3a0c0a5c604683fdea6665eebbe
   - node: 01a23be9-04b6-7011-83c3-f7b57233f987
-    reviewed: 3531c8df08a383e2563e3584b86b6f468cb78d973a6c85c2717a0e5b7aa83e5d
+    reviewed: 920b53ae0a827b67e5d60f445253955a19544565957a39f2c522e5daad2be662
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
         name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_were_merged"
@@ -38493,6 +38493,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
         name: "an_assembly_with_no_recorded_merge_takes_its_number_by_the_merge_of_its_own_branch"
         body: e38a2c46bbb2ab4cf0b76e41f1e4adab36cdc840fd2a465a40362125c226eedf
+      - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
+        name: "an_assembly_whose_branch_was_taken_over_unchanged_takes_its_number_by_its_last_change"
+        body: 312c5dc3f3e2d7d84480eda698a90c955d2495eb0ababc5ee1c896759eff6bd5
   - node: 01a2c546-167b-7497-9b17-44194fd92f98
     reviewed: d502b81af84a661d3441c2a60aedbeda09053e608e66dae130bb5b71a1565220
     tests:

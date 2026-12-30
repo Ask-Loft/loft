@@ -14,11 +14,15 @@ use yardlog::assembly::figures::merged_at;
 use yardlog::assembly::labels::{AssemblyLabel, Bound, Labels, Unlabeled, allocate};
 use yardlog::codec::labels::LABELS;
 use yardlog::record::keys::Key;
+use yardlog::write::ship::merge_from_base;
 use yardlog::{Time, YardLog};
-use yardlog_store::git::{RootFile, YardGit};
+use yardlog_store::git::YardGit;
 use yardlog_store::session::branches;
-use yardlog_store::{Held, Place, YARD, YardStore, YardStoreError};
+use yardlog_store::{Held, Place, YARD, YardStore};
 
+use crate::yard::args::{Beyond, DEFAULT_PORT};
+use crate::yard::branch::Branch;
+use crate::yard::failure::Failure;
 use crate::yard::page::render_spec_diff::approved_nodes;
 
 /// An Assembly the publish is to label: its store, its Yard Log and its label.
@@ -53,43 +57,43 @@ pub fn plan(root: &Path) -> Result<Option<Plan>, String> {
     if !root.join(YARD).is_dir() {
         return Ok(None);
     }
-    learn(root).map_err(|error| error.to_string())
+    learn(root).map_err(Failure::message)
 }
 
-fn learn(root: &Path) -> Result<Option<Plan>, YardStoreError> {
-    let git = YardGit::default();
-    let place = Place::locate(&git, root)?;
+fn learn(root: &Path) -> Result<Option<Plan>, Failure> {
+    let place = Place::locate(&YardGit::default(), root)?;
     let mut held = Vec::new();
     let mut unlabeled = Vec::new();
-    for branch in branches(&place.tree)? {
-        let store = YardStore::new(place.on(&branch))?;
-        if let Some(labels) = store.labels()? {
+    for name in branches(&place.tree)? {
+        let beyond = Beyond { port: DEFAULT_PORT };
+        let branch = Branch::at(YardGit::default(), place.on(&name), beyond)?;
+        if let Some(labels) = branch.store.labels()? {
             held.push(labels.label);
             continue;
         }
         // The branch's own Yard Log is the work at hand, not one it shipped.
-        if place.branch.as_deref() == Some(branch.as_str()) {
+        if place.branch.as_ref() == Some(&name) {
             continue;
         }
-        let Held::Log(log) = store.read()? else {
+        let Held::Log(log) = branch.store.read()? else {
             continue;
         };
         let Some(assembly) = log.assembly() else {
             continue;
         };
-        let file = store.root_file(log.root.key);
-        if assembly.dropped.is_some() || !git.holds(&place.tree, "HEAD", &file)? {
+        let key = log.root.key;
+        let file = branch.store.root_file(key);
+        if assembly.dropped.is_some() || !branch.git.holds(&place.tree, "HEAD", &file)? {
             continue;
         }
         let merged = match merged_at(assembly) {
-            None => own_merge(&git, &place.tree, &branch, &log.root.base, &file)?,
+            None => own_merge(&branch, &log)?,
             recorded => recorded,
         };
         let Some(merged) = merged else {
             continue;
         };
-        let key = log.root.key;
-        unlabeled.push((Unlabeled { key, merged }, store, *log));
+        unlabeled.push((Unlabeled { key, merged }, branch.store, *log));
     }
     if unlabeled.is_empty() {
         return Ok(None);
@@ -105,21 +109,15 @@ fn learn(root: &Path) -> Result<Option<Plan>, YardStoreError> {
     Ok(Some(Plan(labeling)))
 }
 
-/// When `branch`, whose Yard Log has the root `root`, which the commits of the branch checked out
-/// in `tree` hold, was merged into that branch, or else into its base branch `base`; none where
-/// only another branch, such as one cut from it, brought its Yard Log.
-fn own_merge(
-    git: &YardGit,
-    tree: &Path,
-    branch: &str,
-    base: &str,
-    root: &RootFile,
-) -> Result<Option<Time>, YardStoreError> {
-    let merge = match git.own_merge(tree, "HEAD", branch, root)? {
-        None => git.own_merge(tree, base, branch, root)?,
-        merge => merge,
+/// When `branch`, whose Yard Log is `log`, which the commits checked out hold, was merged into the
+/// branch checked out, or else into its base branch, dated as the record of that merge would be;
+/// none where only another branch, such as one cut from it, brought its Yard Log.
+fn own_merge(branch: &Branch, log: &YardLog) -> Result<Option<Time>, Failure> {
+    let shown = match branch.shown(log, "HEAD", true)? {
+        None => branch.shown(log, &log.root.base, true)?,
+        shown => shown,
     };
-    Ok(merge.map(|merge| merge.at))
+    Ok(shown.map(|shown| merge_from_base(log, shown).1))
 }
 
 impl Plan {

@@ -90,13 +90,14 @@ fn attempt(dir: &Path, args: PrArgs) -> Result<(&'static str, Value), Failure> {
     let held = branch.open(at, || Ok(Actor::Agent(settler)))?;
     let state = PullState::given(&args.state).expect("clap checks it");
     let by_hand = |log: &&YardLog| state != PullState::Merged && may_be_merged(log);
+    let shown = |log: &YardLog| branch.shown(log, &log.root.base, false);
     let record = Pull {
         url: args.url,
         number: args.number,
         state,
         commit: args.commit,
         merge: args.merge_commit.map(|commit| (commit, args.merged_at)),
-        shown: (log_of(&held).filter(by_hand)).map_or(Ok(None), |log| branch.shown(log, false))?,
+        shown: (log_of(&held).filter(by_hand)).map_or(Ok(None), shown)?,
         at,
         agent: agent.clone(),
     };
