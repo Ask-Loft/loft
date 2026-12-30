@@ -178,7 +178,7 @@ requirements:
       - key: 01a27981-1093-74cb-9895-9391a3cf5be2
         name: "The time of a Yard Log with a running session runs to now, and grows while the page is open without the sidebar being drawn again."
       - key: 01a27981-1093-74cb-9895-9392e9377e91
-        name: "The time of a Yard Log with no running session runs to when one of its sessions was last heard or last wrote it, that of a paused Assembly to its pause, and that of a closed Yard Log to its close."
+        name: "The time of a Yard Log with no running session runs to when one of its sessions was last heard or last wrote it, that of a paused Assembly to its pause, and that of a closed Yard Log to its close, or to the merge its Assembly records where that came first."
       - key: 01a27981-1093-74cb-9895-93936400f35a
         name: "A length of a day or more is given in days and hours, such as `3 d 4 h`."
       - key: 01a27981-1093-74cb-9895-9394f0e80532

@@ -104,7 +104,7 @@ pub fn record(
         // The cycle sent back ends with the commits made in it.
         let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
         let (key, revision) = yardlog::write::back::back(&mut log, &back, &facts)
-            .map_err(|unreturned| Unapplied::Refused(refusal(&unreturned)))?;
+            .map_err(|unreturned| Unapplied::Refused(refusal(&log, &unreturned)))?;
         let fields = returned(&log, key);
         Ok((log, (revision, fields)))
     })?;
@@ -132,9 +132,10 @@ fn returned(log: &YardLog, key: yardlog::record::keys::ReturnKey) -> Value {
     })
 }
 
-fn refusal(unreturned: &Unreturned) -> Value {
+/// The error a return refused to the Yard Log `log` reports.
+fn refusal(log: &YardLog, unreturned: &Unreturned) -> Value {
     let kind = match unreturned {
-        Unreturned::Closed => "closed",
+        Unreturned::Closed => return branch::closed(Some(log), &unreturned.to_string()),
         Unreturned::Plain => "plain",
         Unreturned::NoReason => "reason",
         Unreturned::First { .. } | Unreturned::NotBefore { .. } => "station",

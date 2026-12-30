@@ -204,12 +204,17 @@ pub struct Dropped {
     pub head: Option<String>,
 }
 
-/// The merge of an Assembly's pull request, as the agent learned it from the forge.
+/// The merge of an Assembly, as the agent learned it from the forge or Yard Client from the base
+/// branch.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Merged {
+    /// The Act that first recorded the merge. A pull request recorded as merged after the merge
+    /// the base branch showed gives the merge its commit and time, not its Act, which the close
+    /// that record made shares.
     pub act: Act,
     pub commit: String,
-    /// When the forge merged it.
+    /// When it was merged: as the forge gives it, or as git gives the merge commit, or for a
+    /// fast-forward the last change Yard Log held.
     pub at: Option<Time>,
 }
 
@@ -252,7 +257,7 @@ impl Assembly {
     }
 
     /// The pause not yet lifted, where the person paused the Assembly: an interruption is
-    /// recorded only once it ended.
+    /// recorded only once it ended, as an agent carried on or as the Assembly was merged.
     #[must_use]
     pub fn open_pause(&self) -> Option<&Pause> {
         self.pauses.iter().find(|pause| pause.resumed.is_none())

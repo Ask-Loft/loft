@@ -7,10 +7,14 @@ use yardlog::record::assembly::{Commit, FileChange};
 /// git's log of the commits a range gives, oldest first, each as a NUL-ended line of
 /// `commit`, its id, its time in seconds, its author's name and email and its subject, separated
 /// by tabs, followed, where it changed a file, by a newline and the lines it added and removed
-/// and the path of each file, NUL-ended; completed by the range.
-pub const COMMITS: [&str; 6] = [
+/// and the path of each file, NUL-ended; completed by the range. No setting of git's log changes
+/// the answer: `--root` gives the files of the first commit whatever `log.showRoot` says, and
+/// `--no-show-signature` keeps the check of a signature out of the lines.
+pub const COMMITS: [&str; 8] = [
     "log",
     "--reverse",
+    "--root",
+    "--no-show-signature",
     "--no-renames",
     "--numstat",
     "-z",

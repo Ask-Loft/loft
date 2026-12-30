@@ -1,13 +1,18 @@
 //! What a read derives of an Assembly's cycles: each cycle's time paused, waiting on the person
-//! and at work, its revisions, its people, and its decisions by who took them.
+//! and at work, a cycle the merge ended counted to when the Assembly was merged, its revisions,
+//! its people, and its decisions by who took them.
 
 use serde_json::{Value, json};
-use yardlog::YardLog;
 use yardlog::actor::act::Channel;
-use yardlog::assembly::figures::{Decided, figures};
+use yardlog::assembly::figures::{Decided, counted_to, figures, last_change};
+use yardlog::assembly::standing::standing;
 use yardlog::record::body::Verdict;
+use yardlog::write::Facts;
 use yardlog::write::pause::{Hold, pause, resume};
+use yardlog::write::ship::{pull, seen};
+use yardlog::{Actor, YardLog};
 
+use super::endings::{answered_apart, approved, merged_pull};
 use super::{decide, facts, gated, send, started, write};
 use crate::common::{answer, at, context, main_agent, person};
 
@@ -76,6 +81,31 @@ fn a_cycle_s_time_waiting_is_the_time_outside_a_pause_that_a_submission_was_open
 }
 
 #[test]
+fn a_submission_answered_in_part_in_each_of_two_joined_copies_waited_until_the_last_answer() {
+    let log = answered_apart();
+    let ship = figures(&log, at(1_000), None).pop().unwrap();
+    assert_eq!(ship.waiting, 300 - 20);
+    assert_eq!(ship.at_work, (20 - 12) + (1_000 - 300), "Ship began at 12");
+}
+
+#[test]
+fn an_interruption_starts_no_earlier_than_the_last_of_the_answers_given_in_two_joined_copies() {
+    let mut log = answered_apart();
+    let read = standing(&log, false).unwrap();
+    let read = read.heard(&[Some(at(25))], at(1_000));
+    assert_eq!(read.interrupted, Some(at(300)));
+    let heard = Facts {
+        heard: [("session-a".to_owned(), vec![(at(25), None)])].into(),
+        ..facts()
+    };
+    let reader = Actor::Agent(main_agent());
+    let merge = ("m1".to_owned(), at(1_000));
+    seen(&mut log, merge, (reader, at(2_000)), &heard).unwrap();
+    let ship = figures(&log, at(5_000), None).pop().unwrap();
+    assert_eq!((ship.waiting, ship.paused), (300 - 20, 1_000 - 300));
+}
+
+#[test]
 fn a_cycle_s_time_at_work_is_the_rest_of_its_time() {
     let log = ordered();
     let cycles = figures(&log, at(150), None);
@@ -106,6 +136,66 @@ fn an_interruption_the_read_derives_counts_as_paused_until_now() {
     let log = started();
     let cycles = figures(&log, at(100), Some(at(40)));
     assert_eq!((cycles[0].paused, cycles[0].at_work), (60, 40));
+}
+
+/// The seconds the Ship cycle of `log`, at work alone, ran: figures read long after the merge.
+fn shipping(log: &YardLog) -> (u64, u64) {
+    let started = log.assembly().unwrap().current().unwrap().act.at;
+    let cycles = figures(log, at(5_000), None);
+    let ship = cycles.last().unwrap();
+    assert_eq!(ship.cycle.station.as_str(), "ship");
+    assert_eq!((ship.waiting, ship.paused), (0, 0));
+    let since = started.unix_seconds() - at(0).unix_seconds();
+    (since, ship.at_work)
+}
+
+#[test]
+fn a_cycle_the_merge_ended_runs_to_when_the_assembly_was_merged() {
+    let mut forged = approved();
+    pull(&mut forged, &merged_pull(21, Some(at(20))), &facts()).unwrap();
+    let (started, at_work) = shipping(&forged);
+    assert_eq!(at_work, 20 - started);
+    let mut based = approved();
+    let reader = Actor::Agent(main_agent());
+    seen(
+        &mut based,
+        ("m1".to_owned(), at(30)),
+        (reader, at(400)),
+        &facts(),
+    )
+    .unwrap();
+    let (started, at_work) = shipping(&based);
+    assert_eq!(
+        at_work,
+        30 - started,
+        "a merge seen later runs to its commit's time"
+    );
+}
+
+#[test]
+fn a_cycle_the_merge_ended_with_no_time_of_merge_runs_to_the_act_that_recorded_it() {
+    let mut log = approved();
+    pull(&mut log, &merged_pull(21, None), &facts()).unwrap();
+    let (started, at_work) = shipping(&log);
+    assert_eq!(at_work, 21 - started);
+}
+
+#[test]
+fn a_shipped_assembly_whose_merge_is_not_recorded_counts_to_the_last_change_of_its_yard_log() {
+    let mut log = approved();
+    let last = last_change(&log);
+    let on_base = standing(&log, true).unwrap();
+    assert_eq!(counted_to(&log, &on_base, at(5_000)), last);
+    assert_eq!(counted_to(&log, &on_base, at(1)), at(1), "never after now");
+    let at_work = standing(&log, false).unwrap();
+    assert_eq!(counted_to(&log, &at_work, at(5_000)), at(5_000));
+    pull(&mut log, &merged_pull(21, None), &facts()).unwrap();
+    let merged = standing(&log, true).unwrap();
+    assert_eq!(
+        counted_to(&log, &merged, at(5_000)),
+        at(5_000),
+        "a recorded merge ends the cycle itself"
+    );
 }
 
 #[test]

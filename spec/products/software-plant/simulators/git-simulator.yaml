@@ -200,15 +200,60 @@ requirements:
       - key: 01a164cf-8fd5-7533-a02e-c0521d4db6c6
         name: "`config --get <name>` prints the value of a name the scenario sets, and exits 1 and prints nothing for one it does not set."
       - key: 01a164cf-8fd5-7533-a02e-c053f8d7d124
-        name: "`rev-parse -q --verify <revision>:<path>` prints the object id the scenario gives the path at the revision, and exits 1 and prints nothing where it gives none."
+        name: "`grep -q -F -e <text> <revision> -- <path>` prints nothing and exits 0 where what the scenario gives the path at the revision holds the text, 1 where it does not or gives the path nothing, and 128 for a revision that names no commit, with git's `unable to parse object` message for a full commit id and its `unable to resolve revision` message for any other."
       - key: 01a169c2-313f-70fe-a064-ad6feaedaefb
         name: "`reflog show --format=%gs refs/heads/<branch> --` prints the subject of each entry the scenario gives the branch's reflog, newest first, and exits 128 with git's `bad revision` message for a branch whose reflog it does not give."
       - key: 01a169c2-313f-70fe-a064-ad708e34e9fc
         name: "`show-ref --verify -q refs/heads/<branch>` exits 0 and prints nothing for a local branch the scenario names, and exits 1 for any other."
       - key: 01a27ee1-3165-75e3-a64d-246927ec889a
         name: "`for-each-ref --format=%(upstream:short) refs/heads/<branch>` prints the upstream the scenario gives a local branch, an empty line for a local branch it gives none, and nothing for a branch that is not local."
+      - key: 01a2c049-eab1-75ef-b349-930511a1a2ac
+        name: "`-c log.diffMerges=separate log -1 --first-parent -m --root --no-follow --no-show-signature --no-textconv --diff-filter=AM --format=%H %ct %P -S<text> <revision> -- <path>` prints the id, the committer time in seconds and the parents of the latest commit that the scenario gives the revision's first-parent chain as bringing the text into the path."
+      - key: 01a2c049-eab1-75ef-b349-930631e365c4
+        name: "That `log` exits 128 with git's `bad revision` message for a revision that names no commit and is no full commit id, as `HEAD` and the branch checked out do before the first commit."
+      - key: 01a2c1c6-bf9c-74a2-8b0c-2f85a67aeafa
+        name: "That `log` exits 0 and prints nothing for a revision that names a commit, a remote-tracking branch included, whose first-parent chain never brought the text into the path."
+      - key: 01a2c2ae-a3fc-716d-a322-ccefffa77879
+        name: "`rev-list --first-parent --parents --timestamp <revision>..<revision> --` prints, newest first, each commit of the second revision's first-parent chain that the scenario gives and the first does not reach, each on a line after its committer time in seconds and before its parents, separated by spaces."
+      - key: 01a2c333-7e09-710a-87ea-6b3d681cdd14
+        name: "`rev-list --first-parent <revision>..<revision> -- <path>` prints, newest first, the id of each of those commits that the scenario gives as changing the path."
+      - key: 01a2c546-167a-77f2-8a56-f05d9f68bf2e
+        name: "`rev-list -g refs/heads/<branch> --` prints, newest first, the id of each commit that the scenario gives the local branch's reflog, and nothing where it gives the reflog none."
+      - key: 01a2c547-f675-7540-a588-bd1492668694
+        name: "That `rev-list -g` exits 128 with git's `bad revision` message where the repository holds no such branch."
+      - key: 01a2c546-167a-77f2-8a56-f05ece7a4a87
+        name: "`rev-list --count --cherry-pick --right-only --no-merges <revision>...<revision> --` prints the number of commits, merges aside, that the second revision reaches and the first does not, less each that makes the same change as a commit only the first reaches."
+      - key: 01a2c546-167a-77f2-8a56-f05f7585caac
+        name: "`for-each-ref --format=%(refname) %(objectname)` prints, sorted by name, the full name of each branch the scenario gives a tip and the id of the commit there, separated by a space."
+      - key: 01a2c2ae-a3fc-716d-a322-ccf0693338e0
+        name: "Each `rev-list` exits 128 with git's `bad revision` message where either revision names no commit and is no full commit id."
+      - key: 01a2c113-f7eb-76f5-956f-1c91325c51d2
+        name: "`merge-base <revision> <revision>` prints, in either order, the newest commit that both revisions reach through the commits and the tips the scenario gives."
+      - key: 01a2c113-f7eb-76f5-956f-1c92c2c66cf1
+        name: "`merge-base <revision> <revision>` exits 1 and prints nothing for two revisions that name commits and reach none in common through the commits and the tips the scenario gives."
+      - key: 01a2c113-f7eb-76f5-956f-1c93c9868fa3
+        name: "`merge-base <revision> <revision>` exits 128 with git's `Not a valid object name` message where the first of its revisions that names no commit is no full commit id."
+      - key: 01a2c16e-bfa3-72f3-8dd6-5b69a7819ebd
+        name: "`grep`, `merge-base`, that `log` and each `rev-list` read a revision `refs/heads/<branch>` as the local branch it names, and as one that names no commit where the repository holds no such branch."
       - key: 01a164cf-8fd5-7533-a02e-c054dfca0a97
         name: "Each of these calls run outside a repository exits 128 with git's message, except `config --get`, which exits 1."
+  - key: 01a2c545-8b32-707b-bedc-15fbdcb12856
+    statement:
+      form: unwanted
+      if: "a call with which `yardlog-store` reads how commits descend names, by a full commit id of 40 hexadecimal digits, a commit that the scenario does not give"
+      system: "the git simulator"
+      shall: "answer with the message that git gives for an object it does not hold."
+    criteria:
+      - key: 01a2c545-8b32-707b-bedc-15fce3bbc60b
+        name: "The `log` that finds the latest commit to bring a text into a path exits 128 with git's `bad object` message."
+      - key: 01a2c545-8b32-707b-bedc-15fdf30e6024
+        name: "`merge-base <revision> <revision>` exits 128 with git's `Not a valid commit name` message where that id is the first of its revisions that names no commit."
+      - key: 01a2c545-8b32-707b-bedc-15fe783dfc54
+        name: "Each `rev-list` of a `..` range exits 128 with git's `Invalid revision range` message where its other revision names a commit or is a full commit id too."
+      - key: 01a2c5a3-13eb-7606-9e81-9412df954322
+        name: "The `rev-list` of a `...` range exits 128 with git's `Invalid symmetric difference expression` message where its other revision names a commit or is a full commit id too."
+      - key: 01a2c545-8b32-707b-bedc-15ffe59b5aed
+        name: "A full commit id is read in either case, and a shorter one as a name."
   - key: 01a25769-5c33-70f3-947d-62935c16c7b0
     statement:
       form: event_driven

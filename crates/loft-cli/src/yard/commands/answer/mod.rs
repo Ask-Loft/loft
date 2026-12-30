@@ -67,7 +67,7 @@ pub fn person(branch: &Branch) -> Result<(String, String), Failure> {
     match (person.name, person.email) {
         (Some(name), Some(email)) => Ok((name, email)),
         _ => Err(Failure::one(
-            "person",
+            Failure::NO_PERSON,
             "git gives no `user.name` and `user.email` for the repository, which name the person",
         )),
     }
@@ -118,11 +118,13 @@ pub fn record(branch: &Branch, named: &[Named], channel: Channel) -> Result<Reco
             email,
             channel,
         };
-        let replies = replies(&log, named).map_err(Unapplied::Refused)?;
+        // The merge that shipped an Assembly withdrew what it still asked.
+        let refused = |error| branch::shipped_by_record(&log).unwrap_or(error);
+        let replies = replies(&log, named).map_err(|e| Unapplied::Refused(refused(e)))?;
         // An approval that passes a gate ends the cycle with the commits made in it.
         let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
         let answered = yardlog::write::respond::answer_with(&mut log, &replies, &who, &facts)
-            .map_err(|refused| Unapplied::Refused(refusal(&refused)))?;
+            .map_err(|refused| Unapplied::Refused(refusal(&log, &refused)))?;
         let (fields, errors) = answered_fields(&log, &answered);
         let plan_ends = plan_end::events(
             &log,

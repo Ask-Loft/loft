@@ -189,8 +189,7 @@ fn a_closed_yard_log_counts_no_request() {
 #[test]
 fn a_yard_log_that_a_merge_into_its_base_branch_closed_counts_no_request() {
     let mut yard = reviewing();
-    let root = format!(".yard/{BRANCH}/yardlog.yaml");
-    yard.git = yard.git.clone().holding("develop", &root, "2222222");
+    yard.hold("develop");
     refused(&yard, &one("r1"), "closed", "the merge closed it");
 }
 

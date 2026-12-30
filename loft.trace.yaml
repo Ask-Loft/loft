@@ -26042,73 +26042,244 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 51f7f01961bc9188594986a22b0021901c63aebf3ec2cd80eaa92c8d7e6b3f90
   - node: 01a164cf-8fd5-7533-a02e-c04f57f25aa8
     reviewed: 985f8f1d3834315defd14094c73e00913a7c9ad39ccc6782d92c77e24afb9f30
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 51f7f01961bc9188594986a22b0021901c63aebf3ec2cd80eaa92c8d7e6b3f90
   - node: 01a164cf-8fd5-7533-a02e-c0500b520607
     reviewed: 6c19f3a2451d1926a47ccedd97bb7742701e459b19b5fa9a00b1dd8efb1016fc
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 51f7f01961bc9188594986a22b0021901c63aebf3ec2cd80eaa92c8d7e6b3f90
   - node: 01a16642-fc1b-745e-ae1d-4291a49f064f
     reviewed: d51c7cf989ca0da515ebd19239ccd0147d39c033d490a606111562ca02165ef4
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 51f7f01961bc9188594986a22b0021901c63aebf3ec2cd80eaa92c8d7e6b3f90
   - node: 01a164cf-8fd5-7533-a02e-c051c6c67714
     reviewed: 10fcc32eaf94e24c7dfb872b54cc7687974c371fa148763ffa7216a410c16282
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 51f7f01961bc9188594986a22b0021901c63aebf3ec2cd80eaa92c8d7e6b3f90
   - node: 01a164cf-8fd5-7533-a02e-c0521d4db6c6
     reviewed: fe6cdddfa20bd4bc2c868a1a0c68c514a9fc2bff6dbdd91f73c9d65f87a7f235
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 51f7f01961bc9188594986a22b0021901c63aebf3ec2cd80eaa92c8d7e6b3f90
   - node: 01a164cf-8fd5-7533-a02e-c053f8d7d124
-    reviewed: 9266829e50e59ff0a159f4c36fd96f1e57620eefe784f9500d8eb217b67fea19
+    reviewed: 0c335e5e873f9f2c04119f291eea8f41ce0f717ba41c157f7f12afa9b82ae3f1
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 51f7f01961bc9188594986a22b0021901c63aebf3ec2cd80eaa92c8d7e6b3f90
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
-        name: "a_revision_that_names_nothing_holds_no_path"
-        body: 34966e7fa20dbd32aa38d49d5ee0cb8241b83bff765586065c09aad30381b507
+        name: "a_revision_holds_the_yard_log_with_the_key_its_root_gives_and_one_that_names_nothing_none"
+        body: 221ec2798c7d2e56a4de813fb600cf012bd6cd5367f068036a7b3e5eb5a8b7bf
   - node: 01a169c2-313f-70fe-a064-ad6feaedaefb
     reviewed: 1ea6143ad2e5951dc03801a3ef1bde17d9532aab7871c260b97221ab1cb71d0e
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 51f7f01961bc9188594986a22b0021901c63aebf3ec2cd80eaa92c8d7e6b3f90
   - node: 01a169c2-313f-70fe-a064-ad708e34e9fc
     reviewed: c10fce656549970bfc1e3ef13209d55834aab0a76ad2a676faea2dede7a441e5
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 51f7f01961bc9188594986a22b0021901c63aebf3ec2cd80eaa92c8d7e6b3f90
   - node: 01a27ee1-3165-75e3-a64d-246927ec889a
     reviewed: 85dc06ffb2ab5be4443751adea6eb6a6a5b9702cd1ece2657edf6f83231f3aaf
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 51f7f01961bc9188594986a22b0021901c63aebf3ec2cd80eaa92c8d7e6b3f90
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "a_branch_tracks_the_upstream_git_s_configuration_names_and_none_otherwise"
         body: a3b3ead1d483fa265a54c55204880da6d19297e6347bd3512cd8c630488a7c41
-  - node: 01a164cf-8fd5-7533-a02e-c054dfca0a97
-    reviewed: 1d4ae9bd14566f60d682d8e65ea2a2103014cfbc1652933ed01c5c86eadd5c7f
+  - node: 01a2c049-eab1-75ef-b349-930511a1a2ac
+    reviewed: a29c0fba4d02bd1dae4984fffc999d190322f1d17ffaa08f6bae904adf6e875f
+    tests:
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "the_simulator_answers_which_commit_of_a_revision_brought_a_text_as_real_git_does"
+        body: 44e75f17d620323285b13fafd038b1ebd313eacfce699e2c5746c848a17a436c
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "the_store_learns_the_same_commit_from_the_simulator_and_real_git"
+        body: 3283681bf4a4e95f03d50933558471f27f8d39f113e7062b72e843fe6148639b
+  - node: 01a2c049-eab1-75ef-b349-930631e365c4
+    reviewed: 9d4e76ae047bebe5fa5a5c53f388a387f01f5bdb34c28bd10dc98926f55f51fd
+    tests:
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "the_simulator_answers_which_commit_of_a_revision_brought_a_text_as_real_git_does"
+        body: 44e75f17d620323285b13fafd038b1ebd313eacfce699e2c5746c848a17a436c
+  - node: 01a2c1c6-bf9c-74a2-8b0c-2f85a67aeafa
+    reviewed: 9f92da1e0e1dc600a30e37fda32a2d6561f2bbca3efdc582134d785e7efa0192
+    tests:
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "the_simulator_answers_which_commit_of_a_revision_brought_a_text_as_real_git_does"
+        body: 44e75f17d620323285b13fafd038b1ebd313eacfce699e2c5746c848a17a436c
+  - node: 01a2c2ae-a3fc-716d-a322-ccefffa77879
+    reviewed: d0089018d24f76f62ee62c96f9d3c8fe2dfc42045399ea60358b46f5e548541f
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_simulator_answers_how_commits_descend_from_each_other_as_real_git_does"
+        body: 38bd60c1ae936479f22c37a833377e52d8b782b9d8d383815ba61c814eb28c17
+  - node: 01a2c333-7e09-710a-87ea-6b3d681cdd14
+    reviewed: f59264daad2617ccf969f3d22f8f5de89527d1403bd21d4a6590d11a37b91d69
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_simulator_answers_how_commits_descend_from_each_other_as_real_git_does"
+        body: 38bd60c1ae936479f22c37a833377e52d8b782b9d8d383815ba61c814eb28c17
+  - node: 01a2c546-167a-77f2-8a56-f05d9f68bf2e
+    reviewed: 3eed1c713c52d3156cbee4d06919a2b6489531c652d557473dbfae191fceafa1
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/rewritten.rs"
+        name: "the_simulator_answers_which_commits_a_branch_was_at_and_which_of_its_changes_another_lacks"
+        body: 92ac5ef318a77df8e674b83cd66d46ef7bd7311cffdeda46598e50fdf054221a
+  - node: 01a2c547-f675-7540-a588-bd1492668694
+    reviewed: 62841a3a4979707624ad3672100af30df55bae9a86e2ed59d57902f79db9cd57
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/rewritten.rs"
+        name: "the_simulator_answers_which_commits_a_branch_was_at_and_which_of_its_changes_another_lacks"
+        body: 92ac5ef318a77df8e674b83cd66d46ef7bd7311cffdeda46598e50fdf054221a
+      - file: "crates/yardlog-store/tests/ancestry_contract/rewritten.rs"
+        name: "where_there_is_no_commit_or_no_repository_the_simulator_tells_of_no_rewritten_one"
+        body: f58ec8d00918c544582abb0e17db5e86d5515f017683f8840ea61c244cb6d5f9
+  - node: 01a2c546-167a-77f2-8a56-f05ece7a4a87
+    reviewed: 403fa3b9f4ac028025a31a19d0352bd18f321c338d2e68272a00bd9b3b01932b
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/rewritten.rs"
+        name: "the_simulator_answers_which_commits_a_branch_was_at_and_which_of_its_changes_another_lacks"
+        body: 92ac5ef318a77df8e674b83cd66d46ef7bd7311cffdeda46598e50fdf054221a
+  - node: 01a2c546-167a-77f2-8a56-f05f7585caac
+    reviewed: 15f4c192b8dee532f195bcaea6cb14dc69d511d930e6d8af8fb1d59cbc6267cb
+    tests:
+      - file: "crates/yardlog-store/tests/git_contract/tips.rs"
+        name: "the_simulator_prints_the_tip_of_each_branch_by_its_full_name_as_real_git_does"
+        body: 2340de1254b505a836c0efe5cad4b77de98ef082d6bf7ffe204beb6cb7a7e4b0
+      - file: "crates/yardlog-store/tests/git_contract/tips.rs"
+        name: "the_store_finds_the_tip_a_name_stands_for_as_git_itself_does"
+        body: 53806b35ceafda30ff41643200f30f0c7d8b05ca9b1020bb9dd64369ec356fc7
+  - node: 01a2c2ae-a3fc-716d-a322-ccf0693338e0
+    reviewed: 29db658bb041066d8bbeb9613101c03503cf0ec79ae3ea682ea21b1d45fcc51f
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_simulator_answers_how_commits_descend_from_each_other_as_real_git_does"
+        body: 38bd60c1ae936479f22c37a833377e52d8b782b9d8d383815ba61c814eb28c17
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "before_the_first_commit_the_simulator_and_real_git_find_no_commit_to_start_from"
+        body: 6f610408692b993efd9b59e2f3edd956c95ab69f1154220216739819338f102a
+      - file: "crates/yardlog-store/tests/ancestry_contract/rewritten.rs"
+        name: "the_simulator_answers_which_commits_a_branch_was_at_and_which_of_its_changes_another_lacks"
+        body: 92ac5ef318a77df8e674b83cd66d46ef7bd7311cffdeda46598e50fdf054221a
+  - node: 01a2c113-f7eb-76f5-956f-1c91325c51d2
+    reviewed: db65976218156ddd095189c1b29b0cc06ca90a242b6ec1485b829f1f9666a054
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_simulator_answers_which_commit_two_revisions_both_hold_as_real_git_does"
+        body: 7393ee1add4a5d0075db507c6281c4b4cf59111ff2325ed09f3f459824bbed33
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_store_learns_the_same_common_commits_from_the_simulator_and_real_git"
+        body: 53291520065243f54222bcc1c155f74ee6fc7e51c4be8275c0d7dbfda411d1c0
+  - node: 01a2c113-f7eb-76f5-956f-1c92c2c66cf1
+    reviewed: 402480ce792cebc1567aa38917ce7d7235b68e6dfbfa1d116bb47900e2d6e222
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_simulator_answers_which_commit_two_revisions_both_hold_as_real_git_does"
+        body: 7393ee1add4a5d0075db507c6281c4b4cf59111ff2325ed09f3f459824bbed33
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_store_learns_the_same_common_commits_from_the_simulator_and_real_git"
+        body: 53291520065243f54222bcc1c155f74ee6fc7e51c4be8275c0d7dbfda411d1c0
+  - node: 01a2c113-f7eb-76f5-956f-1c93c9868fa3
+    reviewed: 6dff3a0df0edfb761662754d97c5f73279dcc4c81a8cf4e6ee6d44ca6ef06d55
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_simulator_answers_which_commit_two_revisions_both_hold_as_real_git_does"
+        body: 7393ee1add4a5d0075db507c6281c4b4cf59111ff2325ed09f3f459824bbed33
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "before_the_first_commit_the_simulator_and_real_git_find_no_commit_to_start_from"
+        body: 6f610408692b993efd9b59e2f3edd956c95ab69f1154220216739819338f102a
+  - node: 01a2c16e-bfa3-72f3-8dd6-5b69a7819ebd
+    reviewed: de7f2b489be46b497b5db950f8a58acb8b8fdc052d30de1a03e50b384ee552b1
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 51f7f01961bc9188594986a22b0021901c63aebf3ec2cd80eaa92c8d7e6b3f90
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "the_simulator_answers_which_commit_of_a_revision_brought_a_text_as_real_git_does"
+        body: 44e75f17d620323285b13fafd038b1ebd313eacfce699e2c5746c848a17a436c
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_simulator_answers_which_commit_two_revisions_both_hold_as_real_git_does"
+        body: 7393ee1add4a5d0075db507c6281c4b4cf59111ff2325ed09f3f459824bbed33
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_simulator_answers_how_commits_descend_from_each_other_as_real_git_does"
+        body: 38bd60c1ae936479f22c37a833377e52d8b782b9d8d383815ba61c814eb28c17
+  - node: 01a164cf-8fd5-7533-a02e-c054dfca0a97
+    reviewed: 1d4ae9bd14566f60d682d8e65ea2a2103014cfbc1652933ed01c5c86eadd5c7f
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "outside_a_repository_the_simulator_and_real_git_tell_nothing_of_how_commits_descend"
+        body: d2f092409fb6d779f7f8b02a7515dffb3bd01d0727b4ff67c18623fd778790d7
+      - file: "crates/yardlog-store/tests/ancestry_contract/rewritten.rs"
+        name: "where_there_is_no_commit_or_no_repository_the_simulator_tells_of_no_rewritten_one"
+        body: f58ec8d00918c544582abb0e17db5e86d5515f017683f8840ea61c244cb6d5f9
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
+        name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
+        body: 51f7f01961bc9188594986a22b0021901c63aebf3ec2cd80eaa92c8d7e6b3f90
+  - node: 01a2c545-8b32-707b-bedc-15fce3bbc60b
+    reviewed: b87758dc88073178f4872cb1eaa9f1ede323dab4c1769a64c428738a373a4d77
+    tests:
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "the_simulator_answers_which_commit_of_a_revision_brought_a_text_as_real_git_does"
+        body: 44e75f17d620323285b13fafd038b1ebd313eacfce699e2c5746c848a17a436c
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "the_store_learns_the_same_commit_from_the_simulator_and_real_git"
+        body: 3283681bf4a4e95f03d50933558471f27f8d39f113e7062b72e843fe6148639b
+      - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
+        name: "a_head_that_names_a_commit_the_repository_does_not_hold_stands_for_no_head"
+        body: 96e40da51f03b6fb84339696cc054e59d599f242a3365e230d49f9cd251c5c11
+  - node: 01a2c545-8b32-707b-bedc-15fdf30e6024
+    reviewed: 29ce7c5079c65d1ef89519449d523bd0cec26291d8e5d61df3b5151cdf195fd1
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_simulator_answers_which_commit_two_revisions_both_hold_as_real_git_does"
+        body: 7393ee1add4a5d0075db507c6281c4b4cf59111ff2325ed09f3f459824bbed33
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_store_learns_the_same_common_commits_from_the_simulator_and_real_git"
+        body: 53291520065243f54222bcc1c155f74ee6fc7e51c4be8275c0d7dbfda411d1c0
+      - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
+        name: "a_head_that_names_a_commit_the_repository_does_not_hold_stands_for_no_head"
+        body: 96e40da51f03b6fb84339696cc054e59d599f242a3365e230d49f9cd251c5c11
+  - node: 01a2c545-8b32-707b-bedc-15fe783dfc54
+    reviewed: 4fa8c95b818c053e204a534f60600c2815256560d9b4b05b4296a10c884d9d61
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_simulator_answers_how_commits_descend_from_each_other_as_real_git_does"
+        body: 38bd60c1ae936479f22c37a833377e52d8b782b9d8d383815ba61c814eb28c17
+  - node: 01a2c5a3-13eb-7606-9e81-9412df954322
+    reviewed: 6c92a11427991485ccbd4cbb99cb2e3e61c1a0fec3f8a49b483b595edc7cb9a3
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/rewritten.rs"
+        name: "the_simulator_answers_which_commits_a_branch_was_at_and_which_of_its_changes_another_lacks"
+        body: 92ac5ef318a77df8e674b83cd66d46ef7bd7311cffdeda46598e50fdf054221a
+  - node: 01a2c545-8b32-707b-bedc-15ffe59b5aed
+    reviewed: 1afb189a0b6b690991ddd52b0630fcab074b4a84033e9558cd96ce0dbbe7a4a3
+    tests:
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "the_simulator_answers_which_commit_of_a_revision_brought_a_text_as_real_git_does"
+        body: 44e75f17d620323285b13fafd038b1ebd313eacfce699e2c5746c848a17a436c
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_simulator_answers_which_commit_two_revisions_both_hold_as_real_git_does"
+        body: 7393ee1add4a5d0075db507c6281c4b4cf59111ff2325ed09f3f459824bbed33
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_simulator_answers_how_commits_descend_from_each_other_as_real_git_does"
+        body: 38bd60c1ae936479f22c37a833377e52d8b782b9d8d383815ba61c814eb28c17
   - node: 01a25769-5c33-70f3-947d-6294617aa41d
     reviewed: 85477d1c3cd0027509faa25735f9fd2e5d38282abb9fdca148670faa061bdfb3
     tests:
@@ -26123,7 +26294,7 @@ links:
         body: 3cf0c8eb69073c380cd50a4d03a631dc80f4536172dbfb9372ee2cd221fbcb0b
       - file: "crates/plant-branch-rules/tests/history.rs"
         name: "the_history_is_the_branch_s_commits_their_parents_their_paths_and_each_changelog_change"
-        body: a3b41269bf0414da722972e8cc0bb993a7e4ae9a8f223582e2e866c8eab96944
+        body: f12c0740ff0d9df1200bcb9008d867a29e5e4bf3f13586beaaa26757c4128dbb
   - node: 01a25769-5c33-70f3-947d-629603786d2b
     reviewed: da86c4598b99ac6161a6bc9527af786a90742ecab03251c91f2e1ce8907ac8ac
     tests:
@@ -26132,7 +26303,7 @@ links:
         body: 3cf0c8eb69073c380cd50a4d03a631dc80f4536172dbfb9372ee2cd221fbcb0b
       - file: "crates/plant-branch-rules/tests/history.rs"
         name: "a_changelog_the_first_parent_lacks_reads_as_empty"
-        body: 28633670ccd49b95bff625c0b1fe3557253d843a9d94112c9e26abcbc63282fb
+        body: c69388bec96de9d1944e9b33f4641c89ff610a0d439181f205bdf9da2f89469a
   - node: 01a12ff0-f5e5-7095-8fa8-24dd2eb01c49
     reviewed: f242e11af895fe661c626344f19b35f1a330d1c3ce1931da8fa14b1878d5343c
     tests:
@@ -36542,7 +36713,7 @@ links:
         body: 870387f0856fc20623be5e3f6a6f0246d259cb74c3e9bdfb6071bc1299433df2
       - file: "crates/loft-cli/tests/yard/assembly/endings/drop.rs"
         name: "a_drop_withdraws_every_open_submission_and_keeps_the_reason_the_head_and_the_station"
-        body: 71b1cbfaebef1b6912474dd1a9dee215c2f0d6dbe6de89a537cfaa4c6bc34597
+        body: 624065c7efd7d26a1f2949a33c792d0761b27da7371005ccb321408df78e9aae
   - node: 01a23be9-04b6-7011-83c3-f79ede5034b0
     reviewed: ed5d1404cedea50f61bda453e9cf7bec763d9ca0389b995ed3fb892c082529ff
     tests:
@@ -36551,7 +36722,7 @@ links:
         body: 870387f0856fc20623be5e3f6a6f0246d259cb74c3e9bdfb6071bc1299433df2
       - file: "crates/loft-cli/tests/yard/assembly/endings/drop.rs"
         name: "a_drop_withdraws_every_open_submission_and_keeps_the_reason_the_head_and_the_station"
-        body: 71b1cbfaebef1b6912474dd1a9dee215c2f0d6dbe6de89a537cfaa4c6bc34597
+        body: 624065c7efd7d26a1f2949a33c792d0761b27da7371005ccb321408df78e9aae
   - node: 01a23be9-04b6-7011-83c3-f79ff735fbfb
     reviewed: fa4d9bc4abee9c52dec108ad67b105f8f6d4da283259c5174390e9c39011a526
     tests:
@@ -36560,7 +36731,7 @@ links:
         body: 870387f0856fc20623be5e3f6a6f0246d259cb74c3e9bdfb6071bc1299433df2
       - file: "crates/loft-cli/tests/yard/assembly/endings/drop.rs"
         name: "a_drop_withdraws_every_open_submission_and_keeps_the_reason_the_head_and_the_station"
-        body: 71b1cbfaebef1b6912474dd1a9dee215c2f0d6dbe6de89a537cfaa4c6bc34597
+        body: 624065c7efd7d26a1f2949a33c792d0761b27da7371005ccb321408df78e9aae
   - node: 01a23be9-04b6-7011-83c3-f7a1cff9a756
     reviewed: 9a2d40d264d473fce7ba6c720435511249fa20feea1ae31f75b0ca7c588e6893
     tests:
@@ -37219,14 +37390,95 @@ links:
         name: "a_read_gives_the_pull_request_and_a_later_record_replaces_its_state_keeping_the_earlier"
         body: 17d3cb30c28a5c883a995031b5660fdd24c6bca47f6b007e9443dd647da03a55
   - node: 01a23be9-04b6-7011-83c3-f800c6a66e8c
-    reviewed: a8dc75ab64eb5dd238aa9193eb90dab588a14f06037acdf3b5d405cf2a436309
+    reviewed: 4f9d5ce856f2d5d2f98f58b7004102cb4dee124193e3d9f96f465d91875a5f15
     tests:
       - file: "crates/yardlog/tests/assembly/endings/ship.rs"
         name: "a_pull_request_recorded_before_the_ship_request_is_approved_is_refused_and_nothing_changes"
         body: b13f74461e7127f23b1d4d727db358a9f08fd06dc77c8feeb518813832d767dc
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "a_pull_request_recorded_before_the_ship_request_is_approved_is_refused_and_changes_nothing"
-        body: c2e5e2df5f93926717bfe1192bb9a03681489050ebf2b3d3551db1fe69048961
+        body: 5469f9f5741a155cc82aabe233d8b2b233a1d80caab5b593d1b0474d6a4937fd
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "a_sent_back_assembly_takes_no_pull_request_but_the_end_of_the_one_recorded_as_open"
+        body: b3a1cb5e2e8c5949211a2879f5ad39a5b92b112efb5daca9d10a92dd04f23700
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "a_pull_request_in_any_state_recorded_in_yard_log_closed_while_ship_approval_had_not_passed_is_refused_and_nothing_changes"
+        body: de140858304d23ebfe23ee0dc57220e4652d9391f6ab9b72c8354640c87f7d2b
+  - node: 01a2c1c2-e2bf-76f8-9f1c-7a89f751b770
+    reviewed: ba5808db45ce104f6bf15e10ee4743f5fbe1744c48b0118bc15003db795d0b11
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "a_pull_request_recorded_after_the_merge_of_a_sent_back_assembly_is_refused_as_a_shipped_one_s"
+        body: 344fcdf1c20088649e883d067bc700a4ef7b5990332e71fd3670c4f1ec9787b4
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "a_pull_request_in_any_state_recorded_in_yard_log_closed_while_ship_approval_had_not_passed_is_refused_and_nothing_changes"
+        body: de140858304d23ebfe23ee0dc57220e4652d9391f6ab9b72c8354640c87f7d2b
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "a_pull_request_recorded_before_the_ship_request_is_approved_is_refused_and_changes_nothing"
+        body: 5469f9f5741a155cc82aabe233d8b2b233a1d80caab5b593d1b0474d6a4937fd
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "a_pull_request_in_any_state_recorded_in_yard_log_closed_while_ship_approval_had_not_passed_is_refused_once_the_base_branch_s_merge_is_recorded"
+        body: 93fda7eff433c74d4a14a8c9b239ce9a47d53b29d561e862a5e1adc94b31404c
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_pull_request_in_any_state_recorded_in_yard_log_closed_before_ship_approval_is_refused_once_the_base_holds_it"
+        body: 3507674ceaa7c50bc0d4d44aec584c0342b8858f3bf870fe2f111a335a354dc0
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "yard_log_closed_after_a_send_back_takes_the_merge_of_the_pull_request_recorded_as_open_alone"
+        body: 89f1413c19cd9de6d5b5258404b64b522d77e5e52fb1f6e540c1e46239f45e28
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "the_end_of_an_open_pull_request_is_taken_after_a_send_back_and_the_merge_the_base_branch_showed"
+        body: f50e7dcce66b8401116b5bd1174f8e9ea437bff6e6a15361e1dd93c3964489c4
+  - node: 01a2c6f9-c319-708f-a787-14841f55248a
+    reviewed: 17656fc1269909f258049c9c1b27c2b292c728ad8a315f36799f25a77fcc1452
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "a_pull_request_recorded_after_the_merge_of_a_sent_back_assembly_is_refused_as_a_shipped_one_s"
+        body: 344fcdf1c20088649e883d067bc700a4ef7b5990332e71fd3670c4f1ec9787b4
+      - file: "crates/loft-cli/tests/yard/assembly/endings/back.rs"
+        name: "an_assembly_sent_back_with_its_pull_request_open_ships_once_the_forge_merged_it"
+        body: 0d8cb3999679ea38a50e12ff408fd2a106c7db618da00c3c751a93b498f5aff5
+  - node: 01a2c546-167b-7497-9b17-441ae92a231a
+    reviewed: 8b48b1b13401e65c44cb0d7e554af90592df3f36bdaf8efe797f33db523b299a
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "an_open_pull_request_s_end_is_taken_once_the_assembly_was_sent_back_with_its_ship_request"
+        body: 9e8b7debbd621c3d0e1f0fe09d8e2489f636ec8d20e0aec5dfe5d74b4fcaa3a4
+      - file: "crates/loft-cli/tests/yard/assembly/endings/back.rs"
+        name: "an_assembly_sent_back_with_its_pull_request_open_ships_once_the_forge_merged_it"
+        body: 0d8cb3999679ea38a50e12ff408fd2a106c7db618da00c3c751a93b498f5aff5
+  - node: 01a2c546-167b-7497-9b17-441b16f794a6
+    reviewed: 50e1242d9e76bf45f3781fa3cee0780a46e0cce8eecb8f0c9c8a58fb7f084ff5
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "an_open_pull_request_s_end_is_taken_once_the_assembly_was_sent_back_with_its_ship_request"
+        body: 9e8b7debbd621c3d0e1f0fe09d8e2489f636ec8d20e0aec5dfe5d74b4fcaa3a4
+      - file: "crates/loft-cli/tests/yard/assembly/endings/back.rs"
+        name: "an_assembly_sent_back_with_its_pull_request_open_ships_once_the_forge_merged_it"
+        body: 0d8cb3999679ea38a50e12ff408fd2a106c7db618da00c3c751a93b498f5aff5
+  - node: 01a2c1f6-8497-730c-9e5b-e3f573b31bff
+    reviewed: 55f243776e299def59a97fcc983e0bfc0d40f4f379f27c652cd0ce7945c5c1fa
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "closing_the_pull_request_of_an_assembly_merged_by_hand_records_the_merge_the_base_branch_shows"
+        body: 1d50dfd1d05ea172ea55d3e3109c972c0ec455fc94d7f77b52a5ecd2f6bdcf4b
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "closing_a_pull_request_after_a_fast_forward_dates_the_merge_by_the_change_before_the_closing"
+        body: 111d7500b9a7a276945cdf79a8c4068065efad500dc77f4f4a400207ffdb76c4
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "a_merge_the_forge_gave_leaves_only_another_open_pull_request_to_close"
+        body: 487ac3cf8e951208a3386ef59225ce9a54435b8e7a1997a01856bd66ea09523f
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "a_merge_the_base_branch_shows_as_a_pull_request_is_recorded_leaves_only_an_open_one_to_close"
+        body: 7da112c856151ee6de80212393078330f94434cf98fee19364ada46dcded7f9d
+  - node: 01a2c1f6-8497-730c-9e5b-e3f66ff61ac0
+    reviewed: 0fdcf3534144ff4ac4f37af8ce027fe1b4abf2abb3d6d1a72f66cd9c99462564
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "an_open_pull_request_can_be_closed_once_after_the_merge_the_base_branch_showed_which_stays"
+        body: 21bba232f421fb168040ecb5d07d47614e523678611ff49bfd7bc4f1c0050c2a
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "a_pull_request_closed_after_the_merge_was_recorded_leaves_that_merge_as_it_was"
+        body: 640db2e3801758c9ffaf73a1c02b26b7ea2a440729b41e5114aab446d08fb6c1
   - node: 01a278f2-4c35-7293-b39e-09a55bd50b3b
     reviewed: 425355bf9cb6a8f3daec1efbf748062f4268e1852301ed70cef1f985065c75f2
     tests:
@@ -37270,14 +37522,17 @@ links:
         name: "a_pull_request_recorded_without_what_its_state_needs_is_refused_naming_it_and_changes_nothing"
         body: 684346cca34cf0490ed7473c424b1829c9d0b4446c449eb042e249ec6ddcf69e
   - node: 01a23be9-04b6-7011-83c3-f802f6a06cc8
-    reviewed: 28b35d01c195a93e918fec4ddf6fb48be5193bdc49d8796592d587f46a4896ba
+    reviewed: 1b503396fc760ce2fcc17dbefbcbd5e61181e184b1dbc6c12d7692d2e6519d7b
     tests:
       - file: "crates/yardlog/tests/assembly/endings/ship.rs"
         name: "an_assembly_the_base_branch_holds_reads_as_shipped_and_one_it_does_not_stays_at_its_station"
         body: 9283cd08d3b8b9f04c7ccc68783fe919074a91321bbada38bf2257332f6d8b18
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "an_assembly_its_base_branch_holds_reads_as_shipped_and_not_yet_published"
-        body: f8e8ebaf1ba4c093fc680c676849fcd54ddae76c3c3ca6c2173bdef3f50442cf
+        body: 8eccd08577087cfc5266a010842d3b9ce274ddc121ea1cb78aa6f3f62d9e08d8
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_branch_cut_from_the_assembly_s_and_merged_first_does_not_ship_it"
+        body: c9635ab1ce56d34c99ff011ba60c04fa68e7e8419486f5262ee9fb39cf0050b2
   - node: 01a23be9-04b6-7011-83c3-f80377f91001
     reviewed: b633bc5de7243f7acf041d48b13fc27b97ed1bccaeb48191d9f042b7df237092
     tests:
@@ -37287,45 +37542,501 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "a_read_gives_the_pull_request_and_a_later_record_replaces_its_state_keeping_the_earlier"
         body: 17d3cb30c28a5c883a995031b5660fdd24c6bca47f6b007e9443dd647da03a55
+  - node: 01a2c049-eab2-7572-a70c-a2220ef018e2
+    reviewed: 445e53919c10fccd2540b6320c2a00d25aea86a982d7ae4fc5db87127c9bd46d
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "an_assembly_whose_agent_closed_yard_log_before_the_merge_reads_as_shipped_keeping_the_close"
+        body: ed89c2101da6e7c10a6d93c6c55411a3d200ee57af6c0b9b04603b535ae49247
+      - file: "crates/loft-cli/tests/yard/assembly/listed.rs"
+        name: "an_assembly_its_agent_closed_before_the_merge_is_listed_as_shipped"
+        body: 9e7b22d3764b9d953b660f54514443855a907397808dfa6e7a31fb1a11c327b3
+  - node: 01a2c1f6-8497-730c-9e5b-e3f7458c0ace
+    reviewed: e91d434ac239198ee274e9a3666234a4e319050f8c6b1df37f41e3b48d41e46e
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "another_yard_log_that_the_base_branch_holds_at_the_assembly_s_path_does_not_ship_it"
+        body: db8363252ca103a5e1b7c806e82e93ecaa81728299655b89095e27e0bebb0188
+  - node: 01a2c2ae-a3fd-7666-9538-e924afa175a6
+    reviewed: 98ca6bc3f8f7de71bb20e9428d642bbbacd4d5ab912f4c7c68915f64d8647d2e
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_branch_cut_from_the_assembly_s_and_merged_first_does_not_ship_it"
+        body: c9635ab1ce56d34c99ff011ba60c04fa68e7e8419486f5262ee9fb39cf0050b2
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "a_branch_was_not_merged_where_another_brought_its_yard_log_and_its_own_holds_more"
+        body: 36776397f2ac3c7b2eb2b213f7378767f177deb76e1f4be2c2fa6b4b8e5f54c4
+      - file: "crates/yardlog-store/tests/ancestry_contract/rewritten.rs"
+        name: "a_branch_rewritten_since_was_merged_with_the_commit_its_reflog_or_the_same_changes_tell"
+        body: 69680074533630974f31e36bc0fa6bd7b4825eff9b7c0fdaeb18dc305863392a
+  - node: 01a2c049-eab2-7572-a70c-a2246bc07492
+    reviewed: b39ca422e31fe627d56d57c22c3de9ed1f10a857ea481661bc40729dd8610f8f
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch"
+        body: 27fb6b8605f979f55c75bfd7215b1f8cb9e75692869d92505a9e0bbacbdd81dd
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "the_page_s_read_from_the_assembly_s_own_worktree_records_the_merge"
+        body: eba8d4d8c0d2c0b787ee22434a127aeed53bc5f1bd9c87819ae3eba8de17bc33
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_publish_recorded_from_the_base_branch_records_the_merge_first"
+        body: 15018148d50b80e2f09e3f8ecaf872d6c0a63295ea73213f8a0c83b60a2d7d1e
+      - file: "crates/loft-cli/tests/yard/assembly/endings/refused.rs"
+        name: "a_write_that_meets_the_merge_first_records_the_merge_and_nothing_of_its_batch"
+        body: f859cd3fa728995412b88651681a8f7484942e70400bdeba7c7820a2eba2bab4
+      - file: "crates/loft-cli/tests/yard/assembly/endings/runs.rs"
+        name: "the_start_of_a_run_that_meets_the_merge_first_records_the_merge_and_no_run"
+        body: 8674dc0cf1a1ab6f19066c346a8f0cf0f94147329a27ed716b5988f3684262d5
+      - file: "crates/loft-cli/tests/yard/assembly/endings/runs.rs"
+        name: "the_end_of_a_run_that_meets_the_merge_first_records_the_merge_and_is_refused_as_shipped"
+        body: c1924b4a846337b81f3234f74ea81151bdefea586f8d52cea62751d05e243c5c
+      - file: "crates/loft-cli/tests/yard/assembly/endings/runs.rs"
+        name: "an_adapter_s_hooks_that_meet_the_merge_first_record_the_merge_and_neither_end_of_a_run"
+        body: c5e87b23a509445d5ecfeec161c5a5635e7866003d879ee5a6c0a900148744f1
+      - file: "crates/loft-cli/tests/yard/assembly/endings/runs.rs"
+        name: "a_run_that_ends_once_its_worktree_is_on_the_base_branch_leaves_the_merge_to_its_own"
+        body: 858d5584abd9b96757043cda309a321c9677005227109786daf40a4558155c18
+  - node: 01a2c049-eab2-7572-a70c-a2253f434433
+    reviewed: 2eb7c8c3f899dff1df0893487cd5ecb6d03b1fb332bea18478194fff333df056
+    tests:
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "a_yard_log_reached_the_branch_with_the_latest_commit_of_its_first_parent_chain_that_brought_it"
+        body: 6177b75f10eb7db284a542c04d0063892d98346d9a2d8cecf810c638d8c6e2f3
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch"
+        body: 27fb6b8605f979f55c75bfd7215b1f8cb9e75692869d92505a9e0bbacbdd81dd
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "a_merge_or_a_squash_is_its_merge_commit_at_its_committer_time_whenever_it_was_made"
+        body: 3582540a0286be98fdcbd1356fa2b14bf70b7dd1b866087d8dd72268c6254f59
+      - file: "crates/yardlog-store/tests/ancestry_contract/rewritten.rs"
+        name: "a_branch_rewritten_since_was_merged_with_the_commit_its_reflog_or_the_same_changes_tell"
+        body: 69680074533630974f31e36bc0fa6bd7b4825eff9b7c0fdaeb18dc305863392a
+  - node: 01a2c333-7e0a-7495-b52a-3638b04cd9d3
+    reviewed: 4bc571e70f10cc2ccd0771e7ff723b9860019971bbf6a9fe2c6246ba06ee917d
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "the_merge_of_the_assembly_s_own_branch_is_recorded_where_one_cut_from_it_was_merged_first"
+        body: 3e367f284afb1e0f46f0276ea9f478fafa6e761a9f61cf2f587d438b26705926
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "a_branch_was_merged_with_the_first_commit_that_merged_one_of_its_own_or_changed_its_yard_log"
+        body: b8922e469f96fd6d909f4cac738a3f4b8fb3e1bc63522ea07c1bdf82d97e9788
+  - node: 01a2c5e4-9b75-73f0-9757-f3a2f89a8e5e
+    reviewed: 209b90d1bb9a84cd0e3b62bfb5c02fc1131bd24075506d1170c9dff0b1212990
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/rewritten.rs"
+        name: "a_branch_rewritten_since_was_merged_with_the_commit_its_reflog_or_the_same_changes_tell"
+        body: 69680074533630974f31e36bc0fa6bd7b4825eff9b7c0fdaeb18dc305863392a
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "a_branch_was_merged_with_the_first_commit_that_merged_one_of_its_own_or_changed_its_yard_log"
+        body: b8922e469f96fd6d909f4cac738a3f4b8fb3e1bc63522ea07c1bdf82d97e9788
+  - node: 01a2c546-167b-7497-9b17-441c2c7ed81a
+    reviewed: 325d702fde39650db5bc38edf09386eb57d0eeb364cb6673b71d140cc337c7bf
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/rewritten.rs"
+        name: "a_branch_rewritten_since_was_merged_with_the_commit_its_reflog_or_the_same_changes_tell"
+        body: 69680074533630974f31e36bc0fa6bd7b4825eff9b7c0fdaeb18dc305863392a
+      - file: "crates/yardlog-store/tests/ancestry_contract/released.rs"
+        name: "a_branch_moved_since_or_merged_through_a_pull_was_merged_with_the_commit_that_merged_it"
+        body: cb5319c38f779f3b1f98ba7ad2325710b05b86fadd1974bf42cb60eaa6402896
+  - node: 01a2c6f9-c319-708f-a787-1485295b6c85
+    reviewed: 8b52dd8b12bcd8037ab287c15a90ea38349a43a6f33c960093c395985f8a3c39
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/stood_on.rs"
+        name: "a_release_that_merged_commits_a_branch_only_stands_on_did_not_merge_that_branch"
+        body: 920c93445967f82f4f40775c7c0cb5cf55741dd54e2600b4b6c88d3bc8ab11e5
+      - file: "crates/yardlog-store/tests/ancestry_contract/stood_on.rs"
+        name: "a_branch_rebased_onto_its_base_or_deleted_for_a_later_one_of_its_name_was_merged_all_the_same"
+        body: 087c1cc0d0df6f28c97a7457dfb9f4e2748efbb103809ab316fae5953d1fb577
+      - file: "crates/yardlog-store/tests/ancestry_contract/released.rs"
+        name: "a_release_that_merged_the_merge_of_a_branch_shows_the_merge_of_that_branch"
+        body: eb4bbf0d46bef8bcf530238b16ba7e26a40b5a07b81ae72b11d1f45cc26b213e
+  - node: 01a2c6f9-c319-708f-a787-148627209563
+    reviewed: a2cbb4da1dc3b896529004696da5b236d5a15e186aca68e123e2193c5c8a1a91
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/stood_on.rs"
+        name: "a_branch_rebased_onto_its_base_or_deleted_for_a_later_one_of_its_name_was_merged_all_the_same"
+        body: 087c1cc0d0df6f28c97a7457dfb9f4e2748efbb103809ab316fae5953d1fb577
+      - file: "crates/yardlog-store/tests/ancestry_contract/stood_on.rs"
+        name: "a_later_branch_of_the_name_of_a_merged_one_is_no_head_the_base_took_over"
+        body: fd0a151b61470d41ad092e41f59f703f4ad3d18edc364f7e5d94bca3babbfb1f
+      - file: "crates/yardlog-store/tests/ancestry_contract/made_again.rs"
+        name: "a_branch_made_again_at_a_commit_the_base_took_over_gives_way_to_the_head_its_cycle_recorded"
+        body: 99784d313a6b44cfbd440e70e397be584a00bbc98a57d3a6268648e21edd8035
+      - file: "crates/yardlog-store/tests/ancestry_contract/released.rs"
+        name: "a_release_that_merged_the_merge_of_a_branch_shows_the_merge_of_that_branch"
+        body: eb4bbf0d46bef8bcf530238b16ba7e26a40b5a07b81ae72b11d1f45cc26b213e
+  - node: 01a2c6fa-1908-74d0-ace6-85bf7173655c
+    reviewed: 2a453e602c45071d68ec9fd528c1cca59aa0ceb2dade66a6e563fef831cbc86f
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/stood_on.rs"
+        name: "a_branch_made_again_from_the_remote_s_copy_of_it_is_the_head_its_base_took_over"
+        body: 5a40a4285bf85c895c669f91a67410a8ca85c897a82c97b367c36d8a527bfed5
+      - file: "crates/yardlog-store/tests/ancestry_contract/made_again.rs"
+        name: "a_branch_made_again_to_go_on_with_its_work_was_not_merged_with_one_cut_from_it"
+        body: 00535a921f5e0fe6da609957e3591715dfed849afffae470d182490b24b33290
+      - file: "crates/yardlog-store/tests/ancestry_contract/made_again.rs"
+        name: "a_branch_made_again_at_a_commit_the_base_took_over_gives_way_to_the_head_its_cycle_recorded"
+        body: 99784d313a6b44cfbd440e70e397be584a00bbc98a57d3a6268648e21edd8035
+  - node: 01a2c333-7e0a-7495-b52a-3639c3c80982
+    reviewed: e1827e96592151b659f682ff2d7d6ea57ea7bb1dbbe8ce26d5a23dac25c95edf
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/stood_on.rs"
+        name: "a_branch_rebased_onto_its_base_or_deleted_for_a_later_one_of_its_name_was_merged_all_the_same"
+        body: 087c1cc0d0df6f28c97a7457dfb9f4e2748efbb103809ab316fae5953d1fb577
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "a_branch_was_merged_with_the_first_commit_that_merged_one_of_its_own_or_changed_its_yard_log"
+        body: b8922e469f96fd6d909f4cac738a3f4b8fb3e1bc63522ea07c1bdf82d97e9788
+      - file: "crates/yardlog-store/tests/ancestry_contract/rewritten.rs"
+        name: "a_branch_rewritten_since_was_merged_with_the_commit_its_reflog_or_the_same_changes_tell"
+        body: 69680074533630974f31e36bc0fa6bd7b4825eff9b7c0fdaeb18dc305863392a
+      - file: "crates/yardlog-store/tests/ancestry_contract/released.rs"
+        name: "a_branch_moved_since_or_merged_through_a_pull_was_merged_with_the_commit_that_merged_it"
+        body: cb5319c38f779f3b1f98ba7ad2325710b05b86fadd1974bf42cb60eaa6402896
+  - node: 01a2c546-167b-7497-9b17-441d794ded18
+    reviewed: f7322b242f8f9bec3293fb41f6b4d4cb2624d8b78ca2c646ade2ed69854b3de1
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/rewritten.rs"
+        name: "a_branch_rewritten_since_was_merged_with_the_commit_its_reflog_or_the_same_changes_tell"
+        body: 69680074533630974f31e36bc0fa6bd7b4825eff9b7c0fdaeb18dc305863392a
+  - node: 01a2c049-eab2-7572-a70c-a226a7bd6e24
+    reviewed: 3056cf5f70aca1eb0d02f1a933128fa61899f0671d279d44178a3ca5c789fc56
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "a_merge_or_a_squash_is_its_merge_commit_at_its_committer_time_whenever_it_was_made"
+        body: 3582540a0286be98fdcbd1356fa2b14bf70b7dd1b866087d8dd72268c6254f59
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch"
+        body: 27fb6b8605f979f55c75bfd7215b1f8cb9e75692869d92505a9e0bbacbdd81dd
+  - node: 01a2c1c6-bf9d-7743-90cd-da849d8e9013
+    reviewed: fe6a0f682d5b6a5df9853e40fe7a99c798a60166fc90cb5476f67e14fae02794
+    tests:
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "no_setting_of_git_s_log_changes_the_commit_a_yard_log_reached_the_branch_with_or_its_time"
+        body: 7588d1a5c597a5365454bbb5dff763a0336c4e97366be23506a08c122ed1ca30
+  - node: 01a2c049-eab2-7572-a70c-a2279a9f9815
+    reviewed: 93e4e0bfeeb6f238fb42bcc6d8aa50dc9796bc6b2bd09a29d6353f2c7d289784
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
+        name: "the_base_took_over_a_branch_where_one_commit_of_both_chains_shows_the_merge"
+        body: 4feb1fc8b713e70fca5c0853dd48dc0f053665e123ec800c9943407634101ddb
+      - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
+        name: "the_base_took_over_a_branch_that_went_on_from_the_merge_of_one_cut_from_it"
+        body: 852a3780dba405cc41d697f91f66c7dd8be5f9fdd4426755608dfd54dda12ade
+      - file: "crates/loft-cli/tests/yard/assembly/endings/taken.rs"
+        name: "a_branch_the_base_took_over_unchanged_records_the_newest_commit_both_hold_at_the_last_change"
+        body: f5c31bcbbfa02388813459257ce5041b6bbfb289de2087d9b2a4835cb0e6a9cb
+      - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
+        name: "a_merge_commit_the_branch_took_in_unchanged_is_no_commit_the_base_took_over"
+        body: ee7d67045152e30261cae9104662e8eb5552a14cae65bca178f3aeeb18830145
+      - file: "crates/loft-cli/tests/yard/assembly/endings/taken.rs"
+        name: "a_merge_commit_the_branch_took_over_unchanged_stays_the_merge"
+        body: b80659a41eab83de58d99556f2c77b27cedbfae679d51091370c9be618603577
+      - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
+        name: "a_branch_that_pulled_yard_log_in_with_a_merge_before_the_cycle_is_one_the_base_took_over"
+        body: 0de35981fb08363aca771ade04e86ed6305c642c70cad587b2dbbf05885b6015
+      - file: "crates/loft-cli/tests/yard/assembly/endings/taken.rs"
+        name: "a_branch_that_pulled_yard_log_in_with_a_merge_before_the_cycle_is_one_the_base_took_over"
+        body: 8974e053381f3593960585cd3f98015e85746e68276b5c1ec65fd64f77aca01c
+  - node: 01a2c113-f7ec-7518-9df6-64c26fb94e74
+    reviewed: 58bfbe98c026d7e801f659507b207a0ee46c6cb966381d27df14488bffeb0984
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "a_branch_the_base_took_over_records_the_commit_both_hold_at_the_last_change"
+        body: 818ae42b404b473f7b2c354eaa3fdcfe83686d703b63b9785d4e5a31caccb576
+      - file: "crates/loft-cli/tests/yard/assembly/endings/taken.rs"
+        name: "a_branch_rebased_in_the_cycle_under_way_then_taken_over_unchanged_records_no_merge_commit"
+        body: eaa5c1662e57a71da87dba0c44e232a65e10a4b78c366a6473e510b6828c98d9
+  - node: 01a2c113-f7ec-7518-9df6-64c3d70006fb
+    reviewed: ede8aaa000a074d734af691089b12489a797e193e973461ce4a0991ca0b9c43b
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
+        name: "the_base_took_over_a_branch_where_one_commit_of_both_chains_shows_the_merge"
+        body: 4feb1fc8b713e70fca5c0853dd48dc0f053665e123ec800c9943407634101ddb
+      - file: "crates/loft-cli/tests/yard/assembly/endings/taken.rs"
+        name: "a_merge_commit_the_branch_reaches_after_the_base_was_merged_back_stays_the_merge"
+        body: 9e73e4ba7303155a259c7bdc30a5ac1918939dd4d6d86b46431ae0b0041f2dfd
+      - file: "crates/loft-cli/tests/yard/assembly/endings/taken.rs"
+        name: "a_merge_commit_the_branch_took_over_unchanged_stays_the_merge"
+        body: b80659a41eab83de58d99556f2c77b27cedbfae679d51091370c9be618603577
+      - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
+        name: "a_merge_commit_the_branch_took_in_unchanged_is_no_commit_the_base_took_over"
+        body: ee7d67045152e30261cae9104662e8eb5552a14cae65bca178f3aeeb18830145
+      - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
+        name: "a_branch_that_pulled_yard_log_in_with_a_merge_before_the_cycle_is_one_the_base_took_over"
+        body: 0de35981fb08363aca771ade04e86ed6305c642c70cad587b2dbbf05885b6015
+  - node: 01a2c113-f7ec-7518-9df6-64c473f5690f
+    reviewed: cf7f830893f440edcb74c7bac62ef92631f02a05388a67cfc80e79d48aae7b4d
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
+        name: "the_base_took_over_a_branch_where_one_commit_of_both_chains_shows_the_merge"
+        body: 4feb1fc8b713e70fca5c0853dd48dc0f053665e123ec800c9943407634101ddb
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "a_branch_the_base_took_over_records_the_commit_both_hold_at_the_last_change"
+        body: 818ae42b404b473f7b2c354eaa3fdcfe83686d703b63b9785d4e5a31caccb576
+      - file: "crates/loft-cli/tests/yard/assembly/endings/taken.rs"
+        name: "a_commit_made_on_the_branch_after_the_base_took_it_over_is_not_the_merge"
+        body: 4cb41d49427d95b52b4cc63a5c2697370e9d6e7f75f6cb39b953f6f561ee3d6e
+      - file: "crates/loft-cli/tests/yard/assembly/endings/taken.rs"
+        name: "a_publish_from_the_base_branch_after_a_fast_forward_records_the_newest_commit_both_hold"
+        body: ae26675c52fcbafe657f42198cb40a46b8751bcc9c92471627aa403b3ad676c8
+      - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
+        name: "a_branch_that_took_over_a_later_commit_of_the_base_before_the_merge_was_recorded_records_it"
+        body: 1068bd57211a04f49e8c7894c3b653f26fe2b13922b964d4f03a0ff12ad0ed9d
+  - node: 01a2c113-f7ec-7518-9df6-64c535e0c62d
+    reviewed: f3b26cb02cdec3a90d463e75372df9055472baccda31d649e200e6bb1152b5ff
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/taken.rs"
+        name: "a_branch_the_base_took_over_unchanged_records_the_newest_commit_both_hold_at_the_last_change"
+        body: f5c31bcbbfa02388813459257ce5041b6bbfb289de2087d9b2a4835cb0e6a9cb
+      - file: "crates/loft-cli/tests/yard/assembly/endings/taken.rs"
+        name: "a_commit_made_on_the_branch_after_the_base_took_it_over_is_not_the_merge"
+        body: 4cb41d49427d95b52b4cc63a5c2697370e9d6e7f75f6cb39b953f6f561ee3d6e
+  - node: 01a2c0de-19c4-77d7-b505-65120523643a
+    reviewed: a16030145ff5aa582459d965bed1f5f6aecbc290a8771d4e24cedfd9df2433a1
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/taken.rs"
+        name: "a_publish_from_the_base_branch_after_a_fast_forward_records_the_newest_commit_both_hold"
+        body: ae26675c52fcbafe657f42198cb40a46b8751bcc9c92471627aa403b3ad676c8
+      - file: "crates/loft-cli/tests/yard/assembly/endings/taken.rs"
+        name: "a_publish_after_the_assembly_s_branch_was_deleted_takes_the_head_its_cycle_recorded"
+        body: dafc93935ed71ca288c9d497035372ee19c3973ca33fdd5bea28ac806e34d672
+      - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
+        name: "the_base_took_over_a_branch_where_one_commit_of_both_chains_shows_the_merge"
+        body: 4feb1fc8b713e70fca5c0853dd48dc0f053665e123ec800c9943407634101ddb
+      - file: "crates/loft-cli/tests/yard/assembly/endings/taken.rs"
+        name: "a_publish_takes_no_tag_named_as_the_assembly_s_deleted_branch_for_its_head"
+        body: ede38a7da2b45f93ac12523f1e92739842a17b375b7b98b0cc9b1330a6870b70
+      - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
+        name: "a_branch_named_in_full_is_the_branch_beside_a_tag_of_its_name"
+        body: f4e2e65bc938e8552bebdc8ff4dd67cb95a51e038ccfea43374f0f7edbc6cdbb
+      - file: "crates/yardlog-store/tests/ancestry_contract/made_again.rs"
+        name: "a_branch_made_again_at_a_commit_the_base_took_over_gives_way_to_the_head_its_cycle_recorded"
+        body: 99784d313a6b44cfbd440e70e397be584a00bbc98a57d3a6268648e21edd8035
+  - node: 01a2c545-8b33-740d-8261-ccdf290901c0
+    reviewed: a25d2ff743a0b15ee9e501284bdc44105770a19cec1a1d68124a2ab8174dc802
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/taken.rs"
+        name: "a_publish_in_a_clone_that_holds_neither_the_branch_nor_its_recorded_head_records_the_merge"
+        body: 0f136812bbf578591557a11d1624e70bb8a38e64973cd65878e4d5e465e01355
+      - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
+        name: "a_head_that_names_a_commit_the_repository_does_not_hold_stands_for_no_head"
+        body: 96e40da51f03b6fb84339696cc054e59d599f242a3365e230d49f9cd251c5c11
+  - node: 01a2c049-eab2-7572-a70c-a2280b5138d6
+    reviewed: 482dd748323dd7752a5881082a96f60d7a9830cbb28111ad4303195e13122bc0
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "a_branch_the_base_took_over_records_the_commit_both_hold_at_the_last_change"
+        body: 818ae42b404b473f7b2c354eaa3fdcfe83686d703b63b9785d4e5a31caccb576
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "the_last_change_leaves_out_a_publish_recorded_on_another_branch"
+        body: 2d308dd3247e337261d1b67c9dc5f2cb2cef38a34d4e4c2b98b2def2f825222d
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "the_last_change_leaves_out_the_settling_of_a_merge_git_made"
+        body: 4e75fe1537c5b7d34622bcd4b01cdaf75f24cb2cf0944bc548102b031595667a
+      - file: "crates/loft-cli/tests/yard/assembly/endings/taken.rs"
+        name: "a_branch_the_base_took_over_unchanged_records_the_newest_commit_both_hold_at_the_last_change"
+        body: f5c31bcbbfa02388813459257ce5041b6bbfb289de2087d9b2a4835cb0e6a9cb
+  - node: 01a2c049-eab2-7572-a70c-a229c606f674
+    reviewed: a24a6bcecadb6c066610fcbad14fcd1865358b1674a45f33d7a3a2493d1c8b2c
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch"
+        body: 27fb6b8605f979f55c75bfd7215b1f8cb9e75692869d92505a9e0bbacbdd81dd
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_publish_recorded_from_the_base_branch_records_the_merge_first"
+        body: 15018148d50b80e2f09e3f8ecaf872d6c0a63295ea73213f8a0c83b60a2d7d1e
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "the_cycle_a_seen_merge_ends_records_the_head_and_the_commits_made_in_it"
+        body: 8490ed9e8c5b6d02c54e532ad3d92675eb6eb60afffae664efbb256fc3e90d2b
+  - node: 01a2c049-eab2-7572-a70c-a22ade57d74e
+    reviewed: 2d276612c5513d0959f0fa0e5b32a051c10ae7d3efc33896549d766d4d8b5d93
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "a_merge_seen_on_the_base_branch_ends_the_cycle_as_merged_and_closes_yard_log"
+        body: 445bed22f8eb5f7a6b4e1082cfb8cacd5c6fd462744d3abf0d64b80cbe332036
+  - node: 01a2c049-eab2-7572-a70c-a22b9a185f90
+    reviewed: c3e848a0226f9b237c1b17d617fa320d54030eed2af1905ccfae70fc39313ebd
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "yard_log_the_agent_closed_before_the_merge_keeps_the_agent_s_close"
+        body: 94686ecc91bb6797f71b353060970640da847595519743e91719d1c1245ba8c9
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "an_assembly_whose_agent_closed_yard_log_before_the_merge_reads_as_shipped_keeping_the_close"
+        body: ed89c2101da6e7c10a6d93c6c55411a3d200ee57af6c0b9b04603b535ae49247
+  - node: 01a2c049-eab2-7572-a70c-a22cf44d063e
+    reviewed: 18edd0bf22a62c487c45f75fe70830291ef995815216c4e5bb2051bad82599c5
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch"
+        body: 27fb6b8605f979f55c75bfd7215b1f8cb9e75692869d92505a9e0bbacbdd81dd
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "a_merged_pull_request_ships_the_assembly_at_no_station_with_every_gate_passed"
+        body: 1f8628e4cae311be7d399dcfe374328f1f208edd15d563817a0a045c21b0639d
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "a_dropped_or_merged_assembly_and_a_plain_yard_log_await_no_merge"
+        body: 78f7253946c6e21ac9f5fff89d4478a8e1265b4a582c9c426d60e1c2650ef7a6
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a merge Yard Client saw on the base branch says that Yard Client learned of it there"
+        body: 8d467f58e35c471b2be7197a391ae5f4e487544ee82d01b8d5fc744f612e15d8
+  - node: 01a2c049-eab2-7572-a70c-a22df5f31503
+    reviewed: f45616d902352854e53cd925a0b9c9be73be1ca925fa7690046ad053042b0fd4
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch"
+        body: 27fb6b8605f979f55c75bfd7215b1f8cb9e75692869d92505a9e0bbacbdd81dd
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "the_page_s_read_from_the_assembly_s_own_worktree_records_the_merge"
+        body: eba8d4d8c0d2c0b787ee22434a127aeed53bc5f1bd9c87819ae3eba8de17bc33
+  - node: 01a2c049-eab2-7572-a70c-a22e620ede71
+    reviewed: ed7152164d41d3fdc84daac056eea7337412d6286d4e8cd5854f8ad810002a90
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "the_page_s_read_from_a_tree_on_neither_branch_records_no_merge"
+        body: 8d452f496861ffa0370add14676ad84e4f54c820eef1b1a6bc209a111c056122
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "the_page_s_read_from_a_tree_on_the_base_branch_records_no_merge_and_needs_no_person"
+        body: 556c2fb364d3c797713920ff8929fc23b41d70dc5af0eddb0aaf5be0561f03ee
+  - node: 01a2c0b6-2f7b-763b-a020-a08eb7b8e578
+    reviewed: fb590d0ab2e94f629d4384ee38151ddd9fbdd3a93c027c63eb74ed034e7c7f66
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_publish_recorded_from_the_base_branch_records_the_merge_first"
+        body: 15018148d50b80e2f09e3f8ecaf872d6c0a63295ea73213f8a0c83b60a2d7d1e
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_publish_on_the_local_branch_that_stands_for_a_remote_base_records_the_merge"
+        body: ddd725eac89bef4b02b7f11bd3ad2353a25e917e91387245f2668e8ea6e67c57
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_publish_on_the_base_branch_along_the_stack_records_the_merge"
+        body: b9ad5144b727d02d218ca7dc6799b862abcf88b02f87e44fc8e8ecbf0b2b4e91
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_refused_publish_records_no_merge_either"
+        body: 1ba22c1162bde0eba29d57da6aea372c50f67053349d926ffe52aa64aecc262d
+  - node: 01a2c0de-19c4-77d7-b505-65132cb0a617
+    reviewed: 61314ed32156bf7f125017ff10062ff443bd5cbcb49c139679685843ee25b9a7
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "the_page_s_read_from_the_assembly_s_own_worktree_where_git_names_no_person_leaves_the_merge_for_later"
+        body: 9557d505f8c53740e0b20fd469fb20ecf8828aa56b09f419352b7b51b73c8545
+      - file: "crates/loft-cli/src/yard/branch.rs"
+        name: "a_merge_no_one_can_be_named_to_record_is_left_for_later_and_any_other_failure_stops"
+        body: 8ce80ebf55565367c5e365ff5ae5f412874ad658a02df0c0972d8dc2cd84c4af
+  - node: 01a2c049-eab2-7572-a70c-a22f133b23ca
+    reviewed: 799ec36f82c7046fd67b9b18f9559aba58b8ebb0117ace3e2cb0b4f1c64307a5
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "an_assembly_whose_last_pull_request_is_recorded_open_records_no_merge_from_the_base_branch"
+        body: a9524936de89297d0dc3a0e584f43ba40008b9d08936fcda0fedc5eb1b1a9403
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "an_assembly_whose_pull_request_is_recorded_open_records_no_merge_and_its_figures_stop"
+        body: 682bcec4e64f05296a7414cf56641600ebaedbcd4cd04cf3fb515bcc40964c9a
+  - node: 01a2c0b6-7dc2-742b-b24e-0304bcdc81bd
+    reviewed: df6c50a90e59edc14771c3c14833bd596cb39649884c49672ea86bfb842b6bf0
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "an_assembly_whose_agent_closed_yard_log_with_its_pull_request_recorded_open_records_the_merge"
+        body: 894e3ed35d53957146758531019ab7fa95535fe56513f3d0c024778373de092f
   - node: 01a23be9-04b6-7011-83c3-f805b66efc02
     reviewed: 42384dc5a445188ef19f604a00be2cbe3e3fc0b2fb65fbedefd5872051c530b9
     tests:
       - file: "crates/yardlog/tests/assembly/endings/ship.rs"
         name: "a_merged_pull_request_records_the_merge_ends_the_cycle_as_merged_and_closes_yard_log"
-        body: 9858a80a34e07a3cbf84c29a235996856793cdd185605f83dbebe7df19a88bbf
+        body: 81568c6a8a0b96424892b07b35468270504b4813ff740cc706cf23c8a8908169
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "a_merged_pull_request_ships_the_assembly_at_no_station_with_every_gate_passed"
-        body: a7fb0d4be7e094a16cdf6ebbf3d16165eacacfa41bac57becd9dd9808bb2c7cc
+        body: 1f8628e4cae311be7d399dcfe374328f1f208edd15d563817a0a045c21b0639d
+  - node: 01a2c0b6-2f7b-763b-a020-a08f7a6a9521
+    reviewed: 6016bac0cbfa666af3868aa29e47722e0f0b575b38ae5cbb6a8948dcc643e0f8
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "a_pull_request_recorded_as_merged_takes_the_place_of_the_merge_the_base_branch_showed"
+        body: b0d6e97e978f85ece4dbb61a5ccf16c2fb1a84fe60e96a43120438071673e6ed
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_pull_request_recorded_as_merged_once_the_base_holds_yard_log_takes_the_place_of_its_merge"
+        body: 9536c28d6359b98ac71828eb486111be6f61ed81b0d87b424ed46481d87cbaaa
+      - file: "crates/yardlog/tests/assembly/endings/idle.rs"
+        name: "a_branch_merged_by_hand_and_pushed_hours_later_counts_none_of_those_hours_as_work"
+        body: 0e9146b967d585104f310c14ce29553f48cc7a4b515256204568975150edc030
   - node: 01a23be9-04b6-7011-83c3-f80677d3afb4
     reviewed: 4b19b5843dc3a0eac9866c1bca2ff09552a3caa9f4d705017899882da2490614
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "a_merged_pull_request_ships_the_assembly_at_no_station_with_every_gate_passed"
-        body: a7fb0d4be7e094a16cdf6ebbf3d16165eacacfa41bac57becd9dd9808bb2c7cc
+        body: 1f8628e4cae311be7d399dcfe374328f1f208edd15d563817a0a045c21b0639d
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "an_assembly_its_base_branch_holds_reads_as_shipped_and_not_yet_published"
-        body: f8e8ebaf1ba4c093fc680c676849fcd54ddae76c3c3ca6c2173bdef3f50442cf
+        body: 8eccd08577087cfc5266a010842d3b9ce274ddc121ea1cb78aa6f3f62d9e08d8
+  - node: 01a2c113-93d2-7669-8c5a-bf3f92707f9e
+    reviewed: c190055f57d9ace38faf55cfc93e0b45c91cda212c016a03ed8d0e0abd3a8c3b
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "a_pull_request_recorded_as_merged_in_yard_log_its_agent_closed_ships_it_keeping_the_close"
+        body: 41c0dffa53a5a9214782268a15bedd2f33231869632a382328d4f2478c396452
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "an_assembly_whose_agent_closed_yard_log_with_its_pull_request_open_ships_on_its_merge"
+        body: 60628ee9895a726fefccd5f9141a5a4919844b5f8fb60e0f568272099fa83444
+  - node: 01a2c113-93d2-7669-8c5a-bf405f9801a2
+    reviewed: 46c8d19fdc540226e65a2e9c50a8e19f2b28369a94ac2b70e5c479998a51ac95
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "a_pull_request_recorded_as_merged_in_yard_log_its_agent_closed_ships_it_keeping_the_close"
+        body: 41c0dffa53a5a9214782268a15bedd2f33231869632a382328d4f2478c396452
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "an_assembly_whose_agent_closed_yard_log_with_its_pull_request_open_ships_on_its_merge"
+        body: 60628ee9895a726fefccd5f9141a5a4919844b5f8fb60e0f568272099fa83444
+  - node: 01a2c113-93d2-7669-8c5a-bf4206e11d08
+    reviewed: 573772def4d9c58dc76fc4eeaa7ed57b88921b2a16ff658fa1d0293b1454ff5a
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "a_pull_request_recorded_open_or_closed_in_yard_log_its_agent_closed_is_refused_and_nothing_changes"
+        body: 1ced5b3a6ef0d5c16fca86738206845ff71728155355d439aa9a047b5de3f67a
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "an_assembly_whose_agent_closed_yard_log_with_its_pull_request_open_ships_on_its_merge"
+        body: 60628ee9895a726fefccd5f9141a5a4919844b5f8fb60e0f568272099fa83444
+  - node: 01a2c113-93d2-7669-8c5a-bf43ed79e662
+    reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "a_pull_request_recorded_open_or_closed_in_yard_log_its_agent_closed_is_refused_and_nothing_changes"
+        body: 1ced5b3a6ef0d5c16fca86738206845ff71728155355d439aa9a047b5de3f67a
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "an_assembly_whose_agent_closed_yard_log_with_its_pull_request_open_ships_on_its_merge"
+        body: 60628ee9895a726fefccd5f9141a5a4919844b5f8fb60e0f568272099fa83444
   - node: 01a23be9-04b6-7011-83c3-f8083b760476
     reviewed: 7e82213962d8a3467bfe9fc271ef1b2542f822561b75ff47c77e42a7c7fcaecd
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "an_assembly_its_base_branch_holds_reads_as_shipped_and_not_yet_published"
-        body: f8e8ebaf1ba4c093fc680c676849fcd54ddae76c3c3ca6c2173bdef3f50442cf
+        body: 8eccd08577087cfc5266a010842d3b9ce274ddc121ea1cb78aa6f3f62d9e08d8
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "a_merged_pull_request_ships_the_assembly_at_no_station_with_every_gate_passed"
-        body: a7fb0d4be7e094a16cdf6ebbf3d16165eacacfa41bac57becd9dd9808bb2c7cc
+        body: 1f8628e4cae311be7d399dcfe374328f1f208edd15d563817a0a045c21b0639d
   - node: 01a23be9-04b6-7011-83c3-f80a281fd3e4
-    reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
+    reviewed: 720576f0b0f64d0eef99509796d1c96727ea8c7a6ff6de00b4a7593949a9d5d7
     tests:
       - file: "crates/yardlog/tests/assembly/endings/ship.rs"
         name: "a_shipped_assembly_takes_no_further_pull_request_nor_batch"
-        body: f39f196cccb36735ea8e0099367fac29036b1a5f0feba5172383c2ec5a51274f
+        body: c9cb38a94c1e59e2ac0e4447234bc6425e56bf0becbbaf8c4c9639e907079e66
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "a_merged_pull_request_ships_the_assembly_at_no_station_with_every_gate_passed"
-        body: a7fb0d4be7e094a16cdf6ebbf3d16165eacacfa41bac57becd9dd9808bb2c7cc
+        body: 1f8628e4cae311be7d399dcfe374328f1f208edd15d563817a0a045c21b0639d
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "an_assembly_its_base_branch_holds_reads_as_shipped_and_not_yet_published"
-        body: f8e8ebaf1ba4c093fc680c676849fcd54ddae76c3c3ca6c2173bdef3f50442cf
+        body: 8eccd08577087cfc5266a010842d3b9ce274ddc121ea1cb78aa6f3f62d9e08d8
+      - file: "crates/loft-cli/tests/yard/assembly/endings/refused.rs"
+        name: "a_write_that_meets_the_merge_first_records_the_merge_and_nothing_of_its_batch"
+        body: f859cd3fa728995412b88651681a8f7484942e70400bdeba7c7820a2eba2bab4
+      - file: "crates/loft-cli/tests/yard/assembly/endings/refused.rs"
+        name: "an_answer_to_a_question_the_merge_withdrew_says_that_the_assembly_is_shipped"
+        body: 030f24ead93c306d4735023bb438a3635d7a214ca308425a40ce58334054f59a
+  - node: 01a2c29b-532b-75c3-a0c0-7a71056761f8
+    reviewed: 4accb4e8df47df676611571ea6f72fec2e72948f82420f4659d49eef4d3d4bf0
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/runs.rs"
+        name: "the_end_of_a_run_that_meets_the_merge_first_records_the_merge_and_is_refused_as_shipped"
+        body: c1924b4a846337b81f3234f74ea81151bdefea586f8d52cea62751d05e243c5c
+      - file: "crates/loft-cli/tests/yard/assembly/endings/runs.rs"
+        name: "a_run_on_an_assembly_whose_agent_is_to_record_its_merge_changes_nothing_once_it_is_merged"
+        body: 66ac02dbe0025afcd6dd779c2db4026cd312c406d2cefad5536ee9fc322140b3
   - node: 01a23be7-429e-70cb-86c3-8b21aa770a12
     reviewed: b3c2b1175598691fc796154480792e04830a73f53e1026963bfe8eb20fa9ba97
     tests:
@@ -38019,6 +38730,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/endings/check.rs"
         name: "a_dropped_assembly_the_base_revision_already_holds_is_reported_and_passes"
         body: 7b2308ae65a8cfae87034c56942fd9c1d857b1915de78b33724350156e67e322
+  - node: 01a2c1f6-8497-730c-9e5b-e3f4647ab717
+    reviewed: a4a490eb808e2ebbe52559beec6dc3f877908681d87e31dbee4485d2ed391fc7
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/check.rs"
+        name: "a_dropped_assembly_fails_the_check_where_the_base_revision_holds_another_yard_log_at_its_path"
+        body: cd27c6a72633e736de4ba257e64d19b547b84599a685c627ce43d1be3d5c1761
   - node: 01a23be9-04b6-7011-83c3-f7aec4aa9a43
     reviewed: 88dccba9a937e79682f67be7a765d42ba6c8c7b70d52b6b1656b2fc3c9243999
     tests:
@@ -38050,44 +38767,62 @@ links:
     reviewed: b81327a4b9a4e5c90e494a6af30810dbc9855e43f6337fb85d59ed69219c1f9f
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
-        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_reached_the_branch"
-        body: efd50831c4e47ea73391166c3526d5110e472bf79dc0bd074b572d8b8e48a359
+        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_were_merged"
+        body: bea1b095aee4065b434698d72e206135e9d3c3662b8b12d50716e2f7ffc7d234
       - file: "crates/yardlog/tests/assembly/endings/labels.rs"
-        name: "labels_follow_the_highest_held_in_the_order_the_assemblies_reached_the_branch"
-        body: 5ad8f153a97578f9c65ca8fa7674905999f0f1c082e9508820ba55476215646d
+        name: "labels_follow_the_highest_held_in_the_order_the_assemblies_were_merged"
+        body: 4c65e22b171d0fb957391e819888cd2bb6d8c3a0c0a5c604683fdea6665eebbe
   - node: 01a23be9-04b6-7011-83c3-f7b57233f987
-    reviewed: 5af908cac0867dd2ad32f78af50deea7eeea2bfca4ceeb22c6b81e87bc5ee41d
+    reviewed: 4cb1d0c410cb808a6b7a054e3dd03f41d4c44da027927510d913f746c5fc45bd
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
-        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_reached_the_branch"
-        body: efd50831c4e47ea73391166c3526d5110e472bf79dc0bd074b572d8b8e48a359
+        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_were_merged"
+        body: bea1b095aee4065b434698d72e206135e9d3c3662b8b12d50716e2f7ffc7d234
       - file: "crates/yardlog/tests/assembly/endings/labels.rs"
-        name: "labels_follow_the_highest_held_in_the_order_the_assemblies_reached_the_branch"
-        body: 5ad8f153a97578f9c65ca8fa7674905999f0f1c082e9508820ba55476215646d
+        name: "labels_follow_the_highest_held_in_the_order_the_assemblies_were_merged"
+        body: 4c65e22b171d0fb957391e819888cd2bb6d8c3a0c0a5c604683fdea6665eebbe
       - file: "crates/yardlog-store/tests/reached_contract.rs"
-        name: "a_path_reached_the_branch_with_the_oldest_commit_of_its_first_parent_chain_that_added_it"
-        body: 9d182e6b21461afb4a825bbcad8e108afe78376fb97199efcb526ec7c9a34723
+        name: "a_yard_log_reached_the_branch_with_the_latest_commit_of_its_first_parent_chain_that_brought_it"
+        body: 6177b75f10eb7db284a542c04d0063892d98346d9a2d8cecf810c638d8c6e2f3
+      - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
+        name: "an_assembly_with_no_recorded_merge_takes_its_number_by_the_merge_of_its_own_branch"
+        body: d9676df30566d3c88cfbfb00ef2f6943bd569100ff9d78fd25586e0756c93237
+      - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
+        name: "an_assembly_whose_branch_was_taken_over_unchanged_takes_its_number_by_its_last_change"
+        body: 312c5dc3f3e2d7d84480eda698a90c955d2495eb0ababc5ee1c896759eff6bd5
+  - node: 01a2c546-167b-7497-9b17-44194fd92f98
+    reviewed: 4575e0c511a230d9385e2435ccd93ecfa2ff2bb35abff83f9b1e16f6c3ebe30a
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
+        name: "an_assembly_merged_into_a_base_branch_that_no_release_carried_yet_is_given_no_label"
+        body: 131c265bd8eb3df6bce7d9925fe116100af8bf60d14463e9f6b64aaf43e2034f
+      - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
+        name: "an_assembly_whose_branch_only_stands_on_what_a_release_merged_takes_its_label_after_its_merge"
+        body: a1f6d8ae9ee63e9e0fd1dc5f4ed499a83bca610b6f487cc709d37d113bb8a55d
+      - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
+        name: "an_assembly_that_only_another_branch_brought_is_given_no_label_until_its_own_is_merged"
+        body: 973f0e450590fed56cd0309282625c15ef6e4d4debe345932edb33b0700408c1
   - node: 01a23be9-04b6-7011-83c3-f7b6922c74a3
     reviewed: d1040231ee1cc7977b21b5017cf418761fa11e6ac19fa69c953985fee7580219
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
-        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_reached_the_branch"
-        body: efd50831c4e47ea73391166c3526d5110e472bf79dc0bd074b572d8b8e48a359
+        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_were_merged"
+        body: bea1b095aee4065b434698d72e206135e9d3c3662b8b12d50716e2f7ffc7d234
   - node: 01a23be9-04b6-7011-83c3-f7b797161f9b
     reviewed: 5a3d4167a36b84e2313fe95a55bb7d13ec3a3ac1ae676625e30524161e7d1d39
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
-        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_reached_the_branch"
-        body: efd50831c4e47ea73391166c3526d5110e472bf79dc0bd074b572d8b8e48a359
+        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_were_merged"
+        body: bea1b095aee4065b434698d72e206135e9d3c3662b8b12d50716e2f7ffc7d234
   - node: 01a23be9-04b6-7011-83c3-f7b878641549
     reviewed: 823468ac26edc60ab82786a2f558168421c17b7952cbdc4e9a4c10d0ff6db817
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
         name: "an_assembly_that_the_branch_s_commits_do_not_hold_is_given_no_label"
-        body: dd0027a14840ca1d0e66c0548c9d15f82bea13ca946ea6593da166e2fa7dde1c
+        body: 9ba6aa1f7214417afdfba4f54e891fb3282908e53091eb47592b56b1c95cd5c6
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
-        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_reached_the_branch"
-        body: efd50831c4e47ea73391166c3526d5110e472bf79dc0bd074b572d8b8e48a359
+        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_were_merged"
+        body: bea1b095aee4065b434698d72e206135e9d3c3662b8b12d50716e2f7ffc7d234
   - node: 01a23be9-04b6-7011-83c3-f7b9108d0bec
     reviewed: 1b1c4aca65c3189c3847912914f64e5a87e81c3b94077bdd477b7f3ab76184dd
     tests:
@@ -38107,26 +38842,26 @@ links:
         name: "a_labels_file_of_another_format_or_label_does_not_read"
         body: 8d1e800b3684479ac03142ce6e188703476f217f21523e25c1bf00333b5688f4
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
-        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_reached_the_branch"
-        body: efd50831c4e47ea73391166c3526d5110e472bf79dc0bd074b572d8b8e48a359
+        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_were_merged"
+        body: bea1b095aee4065b434698d72e206135e9d3c3662b8b12d50716e2f7ffc7d234
   - node: 01a23ec9-357d-7110-8bd5-64c78f787c92
     reviewed: ad8bdd0e35dded8e1aa32dce81e173c3417696ac277848f7ed4597bacbbceef8
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
-        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_reached_the_branch"
-        body: efd50831c4e47ea73391166c3526d5110e472bf79dc0bd074b572d8b8e48a359
+        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_were_merged"
+        body: bea1b095aee4065b434698d72e206135e9d3c3662b8b12d50716e2f7ffc7d234
   - node: 01a23be9-04b6-7011-83c3-f7bc05aa84f8
     reviewed: ae3fefa8134a8d384781e16e97de3dc14701054426c4067a6fb9e6c8e3622ae2
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
         name: "the_labels_file_binds_each_node_of_the_approved_spec_diff_to_its_label_after_the_publish"
-        body: f4b0e34639dcd18c71647a946d27b94640b3a0757b5de25c8fcd71e87dda89ca
+        body: f5b3874be5e1741fbd2add93c8e1f7aef994da41a64881b413523d22a9ee4c6d
   - node: 01a23be9-04b6-7011-83c3-f7bd2a0f21bb
     reviewed: ff84f0e67a020bce84db7ea90fec45dadea43ab7accf0682251e73ef876fa675
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
         name: "the_labels_file_binds_each_node_of_the_approved_spec_diff_to_its_label_after_the_publish"
-        body: f4b0e34639dcd18c71647a946d27b94640b3a0757b5de25c8fcd71e87dda89ca
+        body: f5b3874be5e1741fbd2add93c8e1f7aef994da41a64881b413523d22a9ee4c6d
   - node: 01a23be9-04b6-7011-83c3-f7bf32ff16d4
     reviewed: f015b4d6c4345b27d82c33562bccb6712ae19cb7a54018f9d45abb9d4926cb25
     tests:
@@ -38135,7 +38870,7 @@ links:
         body: a338bb51791a0c64da8d7b967c547333ba87b4c958a17ccfbdde0b1f6aea0fab
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
         name: "the_labels_file_binds_each_node_of_the_approved_spec_diff_to_its_label_after_the_publish"
-        body: f4b0e34639dcd18c71647a946d27b94640b3a0757b5de25c8fcd71e87dda89ca
+        body: f5b3874be5e1741fbd2add93c8e1f7aef994da41a64881b413523d22a9ee4c6d
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "a labeled Assembly is named by its label before its name, and one without by its name and short key"
         body: 0c956189f03abed223636756fb7bfccc15933f06c871fb2eb98a212ea7bb4cf2
@@ -38221,17 +38956,32 @@ links:
         name: "an_assembly_at_work_whose_agents_all_went_unheard_reads_as_paused_by_an_interruption_since_the_last_was_heard"
         body: 236854c95d6d20e852deb1a92f24592088c137a31b3dd0c7ba849bfe53c8cc53
   - node: 01a23be9-04b6-7011-83c3-f81a8c9ebdd1
-    reviewed: a3137c1199dc3610d81483210c147d877942ad2fbf29a3526423f28de3e8ae65
+    reviewed: 544aeb1e8c8340410d2b8ee6aaab8820ea56ab9e016aa67091d955c00a37ae51
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
         name: "an_assembly_whose_agents_all_went_unheard_for_60_seconds_reads_as_paused_by_an_interruption_since_the_last_was_heard"
         body: 065c6c6c5da9c375ff64e4b838abd1c8a52f9c3ced335c57a64d03ace0c745c7
       - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
         name: "the_page_lists_an_assembly_whose_agents_all_went_unheard_as_paused_by_an_interruption"
-        body: e64e49489cdd3ce9e747d1370c36643cae43c789d7cfe0808904d83f20c7ff85
+        body: dd7df2123d6631bb61d8903c9e87858271c27d22e5bd6d48432a690c46d76f68
       - file: "crates/yardlog/tests/assembly/pause.rs"
         name: "an_assembly_at_work_whose_agents_all_went_unheard_reads_as_paused_by_an_interruption_since_the_last_was_heard"
         body: 236854c95d6d20e852deb1a92f24592088c137a31b3dd0c7ba849bfe53c8cc53
+      - file: "crates/yardlog/tests/assembly/pause.rs"
+        name: "an_interruption_starts_at_the_person_s_last_answer_where_that_came_after_the_agents_were_heard"
+        body: 5d6e7e6ddbc595ebce83f1e2c8fd2e5895ab548b17b6b542078c95706026f084
+      - file: "crates/yardlog/tests/assembly/endings/idle.rs"
+        name: "an_interruption_a_merge_ends_starts_no_earlier_than_the_person_s_last_answer"
+        body: c181ad2595c6bc61edfbf1499b76d58200e6f36eb4f157165cfff03d5994a96d
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
+        name: "an_interruption_since_an_answer_no_agent_took_up_starts_at_that_answer_wherever_it_is_given"
+        body: 4b823e27ea7ca0bbede7099bf29b5749bd54b41cf1037a5cf049bef9fe43dd0c
+      - file: "crates/yardlog/tests/assembly/figures.rs"
+        name: "an_interruption_starts_no_earlier_than_the_last_of_the_answers_given_in_two_joined_copies"
+        body: 7ce3e6c6238d26f9559425803a0be1a16d3562eaf9496043b30ca17373da7f51
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
+        name: "an_interruption_since_answers_given_in_two_copies_git_joined_is_listed_from_the_last_of_them"
+        body: 802ac6b4657c7d54d232dc2f5dba112720f14103a1cc4d0689986bcaad6039ab
   - node: 01a23be9-04b6-7011-83c3-f81bbda07af4
     reviewed: ad32db7bf77089eefd1a85630c960fe47fff72adf7bcd898efe0dedff8997419
     tests:
@@ -38240,10 +38990,10 @@ links:
         body: 18129c565310680e940cdb26afa4e63e837dc95231b9014ac4ac7a3cf30d2e18
       - file: "crates/yardlog/tests/assembly/pause.rs"
         name: "an_agent_heard_again_records_the_pause_by_an_interruption_with_its_start_its_end_and_its_session"
-        body: b81a60e69d63317e68a72c7710ba90ea0d7037e7cb5e324783ed17200c70cec6
+        body: 6cfd835ee80268716ca4b996f813c4c91bdc77eda31dc937b5aded1fc2cc1a5e
       - file: "crates/yardlog/tests/assembly/pause.rs"
         name: "an_interruption_recorded_or_a_change_an_agent_made_since_the_last_beat_starts_the_next_one_later"
-        body: 9c952908191ac35b09132449c66bd8de64e16fb9c16f9cc3d08af1003958500a
+        body: eb7c8dbcae5c531da533c319237354899b1a6c02362ac0f18c49212ea25008ae
   - node: 01a23be9-04b6-7011-83c3-f81c15ce0bc9
     reviewed: 60120e7b07e60144272371726792a5932da7097fa2c05b0436965ea8dd259db3
     tests:
@@ -38251,11 +39001,74 @@ links:
         name: "an_assembly_that_waits_on_the_person_or_that_the_person_paused_is_not_read_as_interrupted"
         body: b9452cbfff76d7bdb4f08f72cb2252f4b91d40e5c5e46f5a4bd084dd81e47a24
   - node: 01a27d4d-a8b0-754c-a82e-f11c7ffa4cc4
-    reviewed: 265b7b5d949c871513c709fad8776faa6309b9f8992aa28b0b592eea4234d606
+    reviewed: 9f1cc7f6e48850b82513d07fd872523738bdc77ad56d0fa67ec82c8bbce07cd2
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
-        name: "a_session_heard_later_on_an_assembly_its_base_branch_holds_records_no_interruption"
-        body: 0f3ba0136fda314925ea1877c098d09b28333d1f0c7129ad7a9ecae11d038e34
+        name: "a_session_heard_later_on_an_assembly_its_base_branch_holds_records_no_interruption_but_the_one_its_merge_ended"
+        body: 22886b9edfa3e265103b611fb4982d36a3a17b18952d1afd09a997c09cd2c1a5
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
+        name: "a_session_heard_later_on_an_assembly_whose_agent_is_to_record_its_merge_records_no_interruption"
+        body: aac7d949465762f3a65500098ca1f8ffbfeaaafe6e9818c0c3761f5554900216
+  - node: 01a2c1c6-bf9d-7743-90cd-da85be03ac8e
+    reviewed: 1722a46eaa3b84bb1054574e2031c75114507b326448650cfeca41bbabeedbb0
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/idle.rs"
+        name: "a_merge_once_every_agent_went_unheard_records_the_interruption_it_ended"
+        body: 33cee87c9f66b08d07ac309120d51e94bda69171b4fd7e524bd48d850bb3e9e5
+      - file: "crates/yardlog/tests/assembly/endings/idle.rs"
+        name: "a_merge_before_every_agent_went_unheard_for_60_seconds_records_no_interruption"
+        body: c85d50636eb73d0fc797daafd9c8f7935c4df1bcda03e4f885cf2be195a9f175
+      - file: "crates/yardlog/tests/assembly/endings/idle.rs"
+        name: "a_merge_while_the_assembly_waits_on_the_person_or_is_paused_records_no_interruption"
+        body: 124ae302d29c5583943dd590988523ea56d8c83c71380d97dbd4bc1d9887a5ad
+      - file: "crates/yardlog/tests/assembly/endings/idle.rs"
+        name: "a_pull_request_recorded_as_merged_records_the_interruption_its_merge_ended_and_only_once"
+        body: 2927edea2d2e5f97599c40ddde34f6d3c647099d69691a7d2365c6937a9a8f7f
+      - file: "crates/loft-cli/tests/yard/assembly/endings/idle.rs"
+        name: "a_read_that_records_a_merge_records_the_interruption_it_ended_once"
+        body: 5cf10cd53cf0b7a55511d6e727b5db71bdb67d2dab92348f3b843399e24ec6c2
+      - file: "crates/loft-cli/tests/yard/assembly/endings/idle.rs"
+        name: "a_publish_from_the_base_branch_that_records_a_merge_records_the_interruption_it_ended"
+        body: 3f33fe4356edfaba1f0d1383f5067b45621adf4f23c7f24d67cbf3a46aa89b3e
+      - file: "crates/loft-cli/tests/yard/assembly/endings/idle.rs"
+        name: "a_pull_request_recorded_as_merged_records_the_interruption_its_merge_ended"
+        body: 9b6f7f7fdc51a2c33d6c749995978257bca971360c6d4c9ba51d62c21368bc52
+  - node: 01a2c1c6-bf9d-7743-90cd-da8652ecbdef
+    reviewed: 47d3d19e117103246556e53c626e8f8eca99a17030d16b3a181f3df5bf040541
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/idle.rs"
+        name: "an_agent_heard_again_only_after_the_merge_had_gone_unheard_by_it"
+        body: 261b0fe482499da00ffc2191896906de6db5f5688de6d92a85207a2c0bd2178b
+      - file: "crates/yardlog/tests/assembly/endings/idle.rs"
+        name: "what_an_agent_wrote_after_the_merge_does_not_shorten_the_interruption_the_merge_ended"
+        body: 1fc4d2c91d492292b195580be660b8d667201cb10a7320a38df3c3302e625fe1
+      - file: "crates/yardlog/tests/assembly/endings/idle.rs"
+        name: "a_merge_during_an_interruption_an_agent_recorded_since_records_no_second_one"
+        body: 45039ef642f31e6db34970f654ce11942e9f2ad37c7b60a9c54eb1bb1a3df6a5
+      - file: "crates/loft-cli/tests/yard/assembly/endings/idle.rs"
+        name: "a_session_heard_again_after_the_merge_changes_nothing_of_the_interruption_the_merge_ended"
+        body: e219abce61efcb95b59f77ebffa0fcd02fe2a4debaffde042e5ce0c4b8c0dda1
+  - node: 01a2c1f6-8497-730c-9e5b-e3f838a9f060
+    reviewed: 527e493cacc7ee2ce4df607ff2862bb3b4caf3054a9d7bf557be1ffbff22e236
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
+        name: "a_session_heard_again_on_an_assembly_whose_agent_closed_its_yard_log_records_no_interruption"
+        body: b3fa8252f78144860b2b7c119e4262f89b68f4ad2d42a0f09974bfcabb6e7357
+      - file: "crates/yardlog/tests/assembly/pause.rs"
+        name: "an_agent_heard_again_once_yard_log_is_closed_records_nothing"
+        body: 19eee1d4c077ef00a605b8282ec26ef1c776342e70cd50021638359e58848a68
+  - node: 01a2c1f6-8497-730c-9e5b-e3f93258d466
+    reviewed: 1be7aeb212a8c14624dca182e20d339f88dc62005d30474a6d04e3a8f9c1bed5
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/idle.rs"
+        name: "a_merge_after_a_close_ends_the_interruption_since_every_agent_first_went_unheard_from_then_on"
+        body: bc8ebf859851a62b5cdb174d0dbe659bd535d83520f693ff1698d665b5298160
+      - file: "crates/yardlog/tests/assembly/endings/idle.rs"
+        name: "a_merge_after_the_agent_closed_yard_log_ends_the_interruption_since_the_close"
+        body: 038eacfe5162477cb99065650139a9ad8baa89ed49deb5eb154ae7b01ce1d338
+      - file: "crates/loft-cli/tests/yard/assembly/endings/idle.rs"
+        name: "a_session_heard_again_on_closed_yard_log_before_its_merge_changes_nothing_of_the_interruption"
+        body: c28359a60af66dea6f3fdfb3e5bc9095ec7331487a383ababbc578eaa7c9dbb1
   - node: 01a23da4-e4df-70ac-ab2e-02722498a02a
     reviewed: 4b7c2a45d0298e8b60952187545a198321e0437772ade384f09c217d32f21cf7
     tests:
@@ -38436,6 +39249,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "a_branch_with_no_assembly_at_work_gives_no_brief_and_exits_0"
         body: 1b73623657498d5591bc24ab3bdab40ee4270977daa315976635596a53c6f57a
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "an_assembly_closed_before_a_merge_no_command_recorded_yet_gives_no_brief"
+        body: 5546614e0f8b728e7070bd8f604a0a4c98da956873e2102db1bc73bb47bd4b41
   - node: 01a24043-6b89-71c6-bc34-9e52a22c7db7
     reviewed: 6efc0e696621f6b0fbb75568e13aaba910118e9a51a4959d658294d81fbae331
     tests:
@@ -38949,6 +39765,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/gates.rs"
         name: "a_gate_approved_on_the_page_ends_the_cycle_as_one_approved_in_the_terminal_does"
         body: 398fe39783eea109cf8d660b57eef993359ca2099e2873756fb494ca3f89ecdc
+  - node: 01a2c1f6-8497-730c-9e5b-e3faaf2100b6
+    reviewed: 80f45b51160af54cc5210f6155e04b66a15f1c77d080fb3117e95fd921cce411
+    tests:
+      - file: "crates/yardlog-store/tests/commits_contract.rs"
+        name: "no_setting_of_git_s_log_changes_the_commits_or_what_the_store_learns_of_each"
+        body: fd2e73d67774431fb3abb1faa45a27b089de730e6002cc1888733a5cd153a110
   - node: 01a23be9-04b6-7011-83c3-f77f1557a013
     reviewed: bee1965d01eb8a2739930e915e3a4b56099432a916e8603ffef4ead4d2bb77f5
     tests:
@@ -38967,12 +39789,45 @@ links:
       - file: "crates/yardlog/tests/assembly/figures.rs"
         name: "a_cycle_s_time_waiting_is_the_time_outside_a_pause_that_a_submission_was_open"
         body: 7af4bbb63856f5c67c24b50a57698d7fc730a8b9f045b54e8098efd9f259fda2
+  - node: 01a2c29b-532b-75c3-a0c0-7a7280b437b3
+    reviewed: b057922f15fc623a7d38843294453747615bee809139cd5bf26e2404b27ee8ef
+    tests:
+      - file: "crates/yardlog/tests/assembly/figures.rs"
+        name: "a_submission_answered_in_part_in_each_of_two_joined_copies_waited_until_the_last_answer"
+        body: 00a74ae5689f8c0adba1ae8dbc3c053466fc7dfd9abf1a3987f759f51e730f72
   - node: 01a23be9-04b6-7011-83c3-f781dc45aeed
     reviewed: f6c948df4bc75b13851eef7e4ed101b706d9239c5a561a43a43350848d208afc
     tests:
       - file: "crates/yardlog/tests/assembly/figures.rs"
         name: "a_cycle_s_time_at_work_is_the_rest_of_its_time"
         body: c276a2ae6981419e3e56c5d64dab47a907e4b190f32d1e334fe3ab0888c88dc1
+  - node: 01a2c049-eab2-7572-a70c-a230ba2d599a
+    reviewed: ccb049cf6361b7b121bd9e9f61a1234c8ff59b5e6fe78f96ef2c68f224148553
+    tests:
+      - file: "crates/yardlog/tests/assembly/figures.rs"
+        name: "a_cycle_the_merge_ended_runs_to_when_the_assembly_was_merged"
+        body: 9392157e5270fba8762eb579d2df7bbf3cd127183a1a4c6fc86fc106e36551b9
+      - file: "crates/yardlog/tests/assembly/figures.rs"
+        name: "a_cycle_the_merge_ended_with_no_time_of_merge_runs_to_the_act_that_recorded_it"
+        body: 73a5d60394b2f827e1e9847d3257e119c1861df497c5ae5138a9a37f1cef7e51
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch"
+        body: 27fb6b8605f979f55c75bfd7215b1f8cb9e75692869d92505a9e0bbacbdd81dd
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a cycle the merge ended reads as ended when the Assembly was merged, and its station as done by then"
+        body: 40e7753150a34fd7b091c217e5e6f0f48544a69a02dffb5ba00e8e59d5834024
+  - node: 01a2c049-eab2-7572-a70c-a231a0602ec8
+    reviewed: 570982fa7ed00a73c95ab98efa69477f80eeb2690c45a475b4eb9be258cbb3a3
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "an_assembly_whose_pull_request_is_recorded_open_records_no_merge_and_its_figures_stop"
+        body: 682bcec4e64f05296a7414cf56641600ebaedbcd4cd04cf3fb515bcc40964c9a
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "the_last_change_leaves_out_the_settling_of_a_merge_git_made"
+        body: 4e75fe1537c5b7d34622bcd4b01cdaf75f24cb2cf0944bc548102b031595667a
+      - file: "crates/yardlog/tests/assembly/figures.rs"
+        name: "a_shipped_assembly_whose_merge_is_not_recorded_counts_to_the_last_change_of_its_yard_log"
+        body: bc053a515686db8641e58262dc4f8cdf00c5b37955540689a9156564bfae950b
   - node: 01a23be9-04b6-7011-83c3-f782b77aae58
     reviewed: 2c5eebc2f14f394ab76256ef1f9dbf9ce9557cff5bde691f417be26c7dcdfa67
     tests:
@@ -39382,23 +40237,116 @@ links:
         name: "closing_withdraws_every_open_submission_and_refuses_answers_after"
         body: 403d7afcfd0287fa75cedae461cac3b90ada5930f0b042e9ff54b7350ad327ef
   - node: 01a1646f-546e-76cb-8b4f-f2326071c8c1
-    reviewed: 1f8721db9435377f7cde77f8443b45ca7f3c39febb8d9ad0fa939b9483cc9768
+    reviewed: 97d8b5f69566a373acacf98357117c1c2435641a8611178e68fda91abd4febb1
     tests:
       - file: "crates/loft-cli/tests/yard/commands/close.rs"
         name: "yard_log_whose_root_the_base_branch_holds_reads_as_closed_by_the_merge"
-        body: f3acbf517fd8911833fce2b54fb541b718369fb589559341ec580f1452cd7d64
+        body: 5309694fbb7e6899a97328db491f21af8a57a2eb49383c36703d091c3e878bd6
+      - file: "crates/loft-cli/tests/yard/commands/close.rs"
+        name: "yard_log_that_a_branch_cut_from_its_own_brought_to_the_base_branch_stays_open"
+        body: 57a3753e89375840e60d0a81243a21f7e30eba7489b952b47a62c906d5ef0d11
   - node: 01a1646f-546e-76cb-8b4f-f23388ec8b78
     reviewed: e7256290716e60dd3e72201b6c8e695f233bb95854249113464c2944645af653
     tests:
       - file: "crates/loft-cli/tests/yard/commands/close.rs"
         name: "yard_log_the_base_branch_does_not_hold_stays_open_whatever_its_branch_holds"
-        body: 20bd135272f165b480e60fa9e9a9e7d76c10c25aa7e1ff6a0557d0249c4a620a
+        body: a2d9cb03a77b91cc4bccfbd78c949aa788e7cf8343c052ebd4591d66b02687a8
+  - node: 01a2c1f6-849a-76ae-87fc-bb70bfdfa173
+    reviewed: db1f043baad0d25a3317da4f98e55c2b17bb7b54a3608e7e5880aca23ae43a10
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/close.rs"
+        name: "yard_log_stays_open_where_the_base_branch_holds_another_at_its_path"
+        body: cb73bd50bb68c114b9975475d7b08f016e52297e548bf3731ce60d425cf6b4f6
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "a_branch_holds_a_yard_log_by_its_key_in_place_of_another_and_joined_into_another"
+        body: 40ab784e19e3a95af0006e8687f677cba425bafefd39ac4bc83eb1f1a171b96d
+  - node: 01a2c1fa-8564-7480-ae0d-75be5de0321e
+    reviewed: eb43444c9a7b97c4662064d616632d47649bbfc64fd078ed01e3f3e32f546e88
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/close.rs"
+        name: "yard_log_joined_into_another_that_the_base_branch_holds_reads_as_closed_by_the_merge"
+        body: e530fe0939453e6b94a0a19c83a8bf0ce324e07b5316038eeb8e2ce4d80c8b1a
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "a_branch_holds_a_yard_log_by_its_key_in_place_of_another_and_joined_into_another"
+        body: 40ab784e19e3a95af0006e8687f677cba425bafefd39ac4bc83eb1f1a171b96d
+  - node: 01a2c2ae-a400-7199-921f-adc1a9965d0e
+    reviewed: ffc27a659551865cd60ee56770f3d4e459f98d7c10761052ea7f26cbc5e3e72c
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/close.rs"
+        name: "yard_log_that_a_branch_cut_from_its_own_brought_to_the_base_branch_stays_open"
+        body: 57a3753e89375840e60d0a81243a21f7e30eba7489b952b47a62c906d5ef0d11
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "a_branch_was_not_merged_where_another_brought_its_yard_log_and_its_own_holds_more"
+        body: 36776397f2ac3c7b2eb2b213f7378767f177deb76e1f4be2c2fa6b4b8e5f54c4
+  - node: 01a2c2ae-a400-7199-921f-adc270251ac4
+    reviewed: 24db47e5549608f33b996bb13381e9d485ef06fd559e05d8414a7dd2b79e59a4
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/close.rs"
+        name: "yard_log_closed_by_its_own_merge_stays_closed_where_a_branch_cut_from_its_own_is_merged_later"
+        body: 50624304d1d6dfc4c42f1f606caff598122bb757fc3d955e96683eee24a52d83
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "a_branch_was_merged_with_the_first_commit_that_merged_one_of_its_own_or_changed_its_yard_log"
+        body: b8922e469f96fd6d909f4cac738a3f4b8fb3e1bc63522ea07c1bdf82d97e9788
+  - node: 01a2c546-167d-7628-a12d-bd6daf9c82fe
+    reviewed: a6f869241f5983e7274ca3de3ac36e6021e63208381d52f304a7bfb95f412af8
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/close.rs"
+        name: "yard_log_whose_branch_was_amended_once_merged_reads_as_closed_by_the_merge"
+        body: 1bfdd5c39f5b2f4fa1564f7af2013fd64917b95e6ff3a5455897b761d77c810c
+      - file: "crates/yardlog-store/tests/ancestry_contract/rewritten.rs"
+        name: "a_branch_rewritten_since_was_merged_with_the_commit_its_reflog_or_the_same_changes_tell"
+        body: 69680074533630974f31e36bc0fa6bd7b4825eff9b7c0fdaeb18dc305863392a
+  - node: 01a2c546-167d-7628-a12d-bd6e38e51eb8
+    reviewed: 934af7bb16df2fc681790c58a44d949955b6f3a7648d2eb643e3720748fb5b43
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/close.rs"
+        name: "yard_log_whose_branch_the_forge_rebased_and_merged_reads_as_closed_by_the_merge"
+        body: 765f61121ed6178615aeaca6c7690e3bbe327fb70d4b0ccfbd8506fef13a0444
+      - file: "crates/yardlog-store/tests/ancestry_contract/rewritten.rs"
+        name: "a_branch_rewritten_since_was_merged_with_the_commit_its_reflog_or_the_same_changes_tell"
+        body: 69680074533630974f31e36bc0fa6bd7b4825eff9b7c0fdaeb18dc305863392a
+  - node: 01a2c333-7e0c-73e0-8aa8-0bdb92db492d
+    reviewed: 9dbd52f6e8b9a413880036a91e97b63f9d759ea6808c1c275d7c7dfc617ba94c
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/close.rs"
+        name: "yard_log_that_another_branch_brought_reads_as_closed_by_the_merge_once_its_own_is_squashed"
+        body: 19db566f405edaa0899921bb3b7a91cd5a9d132012926f6602a578c3f4d3d2a8
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "a_branch_was_merged_with_the_first_commit_that_merged_one_of_its_own_or_changed_its_yard_log"
+        body: b8922e469f96fd6d909f4cac738a3f4b8fb3e1bc63522ea07c1bdf82d97e9788
+  - node: 01a2c2ba-d132-7623-95da-55d0226a0026
+    reviewed: ae3e71898fb5ebddf176cd9464c5e5672854d389e5ed5a742cba964fa8a293b7
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/stood_on.rs"
+        name: "a_release_that_merged_commits_a_branch_only_stands_on_did_not_merge_that_branch"
+        body: 920c93445967f82f4f40775c7c0cb5cf55741dd54e2600b4b6c88d3bc8ab11e5
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "a_branch_was_not_merged_where_another_brought_its_yard_log_and_its_own_holds_more"
+        body: 36776397f2ac3c7b2eb2b213f7378767f177deb76e1f4be2c2fa6b4b8e5f54c4
+      - file: "crates/yardlog-store/tests/ancestry_contract/rewritten.rs"
+        name: "a_branch_rewritten_since_was_merged_with_the_commit_its_reflog_or_the_same_changes_tell"
+        body: 69680074533630974f31e36bc0fa6bd7b4825eff9b7c0fdaeb18dc305863392a
+  - node: 01a2c6f9-c31c-724c-83f2-f5743133d26b
+    reviewed: c8e0f820bab010dd6f215a270deed9d7b806abd170d6c136054820bdf42326d1
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/close.rs"
+        name: "yard_log_of_a_merged_branch_stays_closed_on_a_later_branch_of_its_name"
+        body: 1a2225b54b222c2ec2330018e7fbf27f2d614adb57b353e1a78a27629f023655
+      - file: "crates/yardlog-store/tests/ancestry_contract/stood_on.rs"
+        name: "a_branch_rebased_onto_its_base_or_deleted_for_a_later_one_of_its_name_was_merged_all_the_same"
+        body: 087c1cc0d0df6f28c97a7457dfb9f4e2748efbb103809ab316fae5953d1fb577
+  - node: 01a2c2ae-a400-7199-921f-adc319809db8
+    reviewed: 8d581d87158348ece8bff74eb1413282e5a155cf711beca92620753a0df18a14
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "a_branch_was_merged_with_the_first_commit_that_merged_one_of_its_own_or_changed_its_yard_log"
+        body: b8922e469f96fd6d909f4cac738a3f4b8fb3e1bc63522ea07c1bdf82d97e9788
   - node: 01a1646f-546e-76cb-8b4f-f234fe9ce72b
     reviewed: ac607e9dd28304ec6607aefb28517369c0aa75fcf2ce5ac532002d7ef001c6a8
     tests:
       - file: "crates/loft-cli/tests/yard/commands/close.rs"
         name: "writes_and_answers_to_yard_log_closed_by_the_merge_are_refused_as_for_closed_yard_log"
-        body: 3dee4b404ed8f672aa89ed1c2b896291798799771505343025572ca97922ce70
+        body: 442fe536f1b7f59af022aa06eb7300e90b77d6072190cf82daee62b3bcc491ee
   - node: 01a1646f-546e-76cb-8b4f-f238965d2062
     reviewed: 1e995eeecb938caedb395429a1c03b7ca210fdea50cfda0f774f76825201ee7c
     tests:
@@ -39732,6 +40680,12 @@ links:
       - file: "crates/loft-cli/tests/yard/commands/read_context.rs"
         name: "the_briefing_says_whether_yard_log_is_closed_and_whether_git_ignores_yard"
         body: 14e676b41cef836a59d34639654b696a4ef837187e25dc89e713f2cc21c95a65
+  - node: 01a2c16d-97b4-7547-874f-bb225810d973
+    reviewed: efb40bb19bf59aad41e04f397a8bf8f4da82ddf026ab0c0e80749f95be834aa4
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "the_briefing_of_yard_log_an_agent_closed_while_its_assembly_waits_for_its_merge_says_to_record_it"
+        body: 305a1460385c3067d0d950479304dc2ac3ae9b3b8fdc788cd04bce4ca995a344
   - node: 01a182b6-3c59-766a-a80e-37e925896ef9
     reviewed: f814073b351143f67aac346e32d86435b7275935b7f3354af82142cb126976f1
     tests:
@@ -40539,6 +41493,18 @@ links:
       - file: "crates/yardlog/tests/assembly/merge/mod.rs"
         name: "a_drop_either_copy_holds_is_kept_the_earlier_where_both_hold_one"
         body: e0e948f17d4ca0d3e6e81874211918429d05442d68e2996591391772286e9d5e
+  - node: 01a2c546-167d-7628-a12d-bd6b3e4c085f
+    reviewed: d80c751afad8d929a8462ff6c2f29075aa2716fbbfe3a9b129a2eec27b655057
+    tests:
+      - file: "crates/yardlog/tests/assembly/merge/mod.rs"
+        name: "a_merge_either_copy_holds_is_kept_the_earlier_recorded_where_both_hold_one"
+        body: bb1e30f1c30267ff7cf4b57db9796a46a40232ee316fdad0193be9c89529347e
+  - node: 01a2c546-167d-7628-a12d-bd6c0473338e
+    reviewed: 4beea585e7ec7c779a7fb26f1037c9fcc0b8c0020555d8517dfc249bc67069bb
+    tests:
+      - file: "crates/yardlog/tests/assembly/merge/mod.rs"
+        name: "the_merge_the_forge_gave_one_copy_is_kept_at_the_earlier_time_whenever_it_was_recorded"
+        body: 8eef8aceb22fc59d831a79a4a37d7c0ec0dfa87357b40ce8d72da34b8a5a8f0a
   - node: 01a2377e-15f0-72f6-894d-85edfe8ef794
     reviewed: bbffb3511c69ff712622b6e28a819242797d2271754758630ae8c2ae967d8b4f
     tests:
@@ -40646,7 +41612,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/branch.rs"
         name: "yard_log_removed_while_it_is_settled_is_found_absent"
-        body: 0b2a1530ace9cedf20f6431bcd317ac8c1a269bdc66befd14a4160ca221df748
+        body: eb29580e1269ebcc598d48a94ceb78a4d93d9f0fbbb9b6e6162ea059e7788cba
   - node: 01a2a6eb-f758-7450-8d50-8c3bc607be02
     reviewed: da74c60d1fe277a4c296e5d83991c697c1850caca1dd919805dfba4263780d31
     tests:
@@ -40879,8 +41845,8 @@ links:
         name: "a_labels_file_is_saved_beside_the_root_through_the_journal_and_left_by_every_write"
         body: 218b8c7e8a4c3e5081418e72f0968e7688ae3bb1df5bbecfc2f6fea2827c7339
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
-        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_reached_the_branch"
-        body: efd50831c4e47ea73391166c3526d5110e472bf79dc0bd074b572d8b8e48a359
+        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_were_merged"
+        body: bea1b095aee4065b434698d72e206135e9d3c3662b8b12d50716e2f7ffc7d234
   - node: 01a1646f-546d-7042-befd-ebcda23e7abb
     reviewed: e07ad9907977bb79889438dc05c721feb054f0e0c4c4710bfeaf5ba42786a81f
     tests:
@@ -41004,6 +41970,33 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/lifetime.rs"
         name: "the_page_server_records_a_session_its_mod_says_is_live_as_heard"
         body: 112d53eca2285873bf42fa81fdd5c29e76d680c7723e99151bce42222e5c19b1
+  - node: 01a2c1f6-849a-76ae-87fc-bb6f2261e56f
+    reviewed: 4e5d65b636bd8ae076c8ffef671f9d4871060f0b6aef8b21a4ea4c4cdf2f1d45
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/unheard.rs"
+        name: "each_stretch_of_60_seconds_or_more_a_session_went_unheard_is_kept_once_it_is_heard_again"
+        body: c72ec9138aaa366f866c77e6ce8ca73c27b4dbfc75bb069a40298c987bc4f64c
+      - file: "crates/loft-cli/tests/yard/page/unheard.rs"
+        name: "the_latest_50_stretches_of_a_session_are_kept_for_90_days_after_it_was_heard_again"
+        body: 0f9615ed3cf3ef0ecf72cd25f733179f67dca1e0b2bcf304e308b11c16730c72
+      - file: "crates/loft-cli/tests/yard/page/unheard.rs"
+        name: "a_stretch_kept_before_the_session_was_recorded_as_heard_is_kept_once_with_its_later_end"
+        body: b153b944f1f9b68a1f60982ad3a17cd78e1c636a4a2e69a444858c91ea04c758
+      - file: "crates/loft-cli/tests/yard/page/unheard.rs"
+        name: "a_record_of_the_stretches_that_does_not_read_keeps_no_session_from_being_heard"
+        body: ff01b361760ab1c6a92f31e9a125f9e450a88092f37ce2b7af8c67c0dbf3242c
+      - file: "crates/yardlog-store/tests/home.rs"
+        name: "each_file_of_the_machine_has_its_name_in_the_home_directory"
+        body: 277e93d79196bab0baa00d23587fa4394af0acfd377f708adba94dfac8200327
+  - node: 01a2c29b-532d-7112-acd1-44ec4a5ab9ee
+    reviewed: bec8b6c792ab015446174d1d68417b554a1c244725785aca47bebf5744c5518d
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/unheard.rs"
+        name: "a_record_of_the_stretches_that_cannot_be_read_or_written_keeps_no_session_from_being_heard"
+        body: bcef92f42c2e06d05625f19d0c50762128b2f5d0c65b5dfade4c66a60bc00376
+      - file: "crates/loft-cli/tests/yard/page/unheard.rs"
+        name: "a_record_of_the_stretches_that_does_not_read_keeps_no_session_from_being_heard"
+        body: ff01b361760ab1c6a92f31e9a125f9e450a88092f37ce2b7af8c67c0dbf3242c
   - node: 01a1649f-62f0-7320-902c-7d8ed7da2988
     reviewed: 4921d8a78fc72756d4d914668bbdc94a696542bbf9a8f1df79c47b25948be2a7
     tests:
@@ -41024,7 +42017,7 @@ links:
         body: b758bbb547afc869f15591d1965761a136ea09c6b918194bda3cb5e70e4d8cc0
       - file: "crates/yardlog-store/tests/home.rs"
         name: "each_file_of_the_machine_has_its_name_in_the_home_directory"
-        body: f252b804100091c1ff44fbf7c4a601506a0e7f1e79f84076e188b656fe4b3193
+        body: 277e93d79196bab0baa00d23587fa4394af0acfd377f708adba94dfac8200327
       - file: "crates/yardlog/tests/agents/delegate.rs"
         name: "what_is_no_link_is_passed_over"
         body: a167fe9f18f1c9f57b8a82b62396ea703117167f89084ed4b3a933ebda31b7cb
@@ -41051,7 +42044,7 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/home.rs"
         name: "each_file_of_the_machine_has_its_name_in_the_home_directory"
-        body: f252b804100091c1ff44fbf7c4a601506a0e7f1e79f84076e188b656fe4b3193
+        body: 277e93d79196bab0baa00d23587fa4394af0acfd377f708adba94dfac8200327
       - file: "crates/yardlog-store/tests/home.rs"
         name: "the_control_token_is_readable_only_by_the_person_s_own_account"
         body: b072363ee5f0a444c496f4339c071c3b036bbc0fda68bf9c598df72e241c1112
@@ -41499,6 +42492,9 @@ links:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_withdrawn_submission_stays_withdrawn_and_keeps_its_earlier_answers"
         body: c165e3a952e7b19689e2e338b0f2db51d8973e6c4abb6c9fbba69b2eb095af98
+      - file: "crates/yardlog/tests/merge/mod.rs"
+        name: "a_submission_answered_and_withdrawn_apart_ends_with_the_earlier_and_at_a_tie_as_withdrawn"
+        body: aa646d0b24102885d03b2af01699e8098dd24eb00086a5eee51e8ba432a5f3ec
   - node: 01a16a51-12f0-765c-abd9-0fb6be8e1702
     reviewed: 42de1df2e49a5e6b1d778ba7f49f6aa796bf5081f2291997b1a5eb564be2d8bc
     tests:
@@ -41555,7 +42551,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/wait.rs"
         name: "a_wait_ends_closed_soon_after_the_base_branch_comes_to_hold_its_yard_log"
-        body: dfcc065bafb0275a21dda7513b20ae45ace5184239750e924a3af5281d231b49
+        body: e4deb3290fd0d3f2b1099c638b1da67742f7e679e1643bd828508af165cf028f
   - node: 01a16600-deb9-776e-9266-a8e826e5cc2c
     reviewed: 7bf3a83e825272be8a6c48705ddb7f315728228773a155dd007ce524a3016f24
     tests:
@@ -42419,7 +43415,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/serve/trees/base.rs"
         name: "the_page_server_checks_the_merge_against_the_base_branch_yard_log_records"
-        body: b757ac6c9fe717e858fe1fc2276f965303c20119230f39247f3ecd8abdc7899a
+        body: 189cfe459e6401b74cb4fd352c639d3e0b839db189203be0ab2966c34af237ad
   - node: 01a1649f-62ef-71e6-98de-e108efc946c7
     reviewed: 2ff9647da67a1787a76f2b07316eed4abcf7e0497fa8d6465748c1e283dcd1cb
     tests:
@@ -43181,7 +44177,7 @@ links:
         body: e28de3175b4bcde2b0223d71342a5fb9d8f8a28d8842bcd0e6c591de3be0036f
       - file: "crates/loft-cli/tests/yard/grok_build/answers.rs"
         name: "an_end_leaves_a_merged_yard_log_one_that_is_absent_and_the_trees_served_as_they_were"
-        body: 718801f6f8895d20cf93fa04f152eae8929b0900496559c9d2b2e2db7f1ef052
+        body: 340307a39a50e784d4a44f784d94e48dee0c24747eccacbe71e7950dba5b22fc
   - node: 01a18475-9e95-77ed-8ed1-562b1e5b8a85
     reviewed: d4f4b1dc98bcd2adbf1bf8523601ab842f673d3da4cc3c907b0ddf107a831b6d
     tests:
@@ -44125,11 +45121,14 @@ links:
         name: "recording_a_publish_in_closed_yard_log_in_the_first_format_keeps_that_format"
         body: 8f23d88a5ad217571ecd910467f3ee615166e33c972f47d7de5e473e5302de2b
   - node: 01a1646f-546e-76cb-8b4f-f20ad627f474
-    reviewed: bc66e5fc12959232bbcafc892a9f55c7c73f81634a1e04f38434779a57965aaf
+    reviewed: 9928290b304b2673e0d3704a39c2c2cd5089be8c3e6df5556873ec92e9fbc7bb
     tests:
       - file: "crates/loft-cli/tests/yard/format/versions.rs"
         name: "reading_closed_yard_log_in_the_first_format_changes_no_file"
         body: c97ca1df923f3372c72cd906223687146392384ebddefc928c20f44ffdc0dac0
+      - file: "crates/loft-cli/tests/yard/format/versions.rs"
+        name: "reading_a_closed_assembly_in_the_third_format_records_its_merge_and_keeps_that_format"
+        body: 9653ee7f423e0fac3a893d2a7854312cdf31a396a746e1fb5b8d1d3872be6672
   - node: 01a1646f-546e-76cb-8b4f-f20c6ba8d281
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
@@ -45016,7 +46015,7 @@ links:
         name: "a running Yard Log carried from another branch stays in its fold as the fold is read again, and its time is brought up to now"
         body: 7dcfafc5bedf99d785daa95c1f7b44174fe9c8867be4eb8cbac0649a5177574d
   - node: 01a27981-1093-74cb-9895-9392e9377e91
-    reviewed: 4557381042d5bb721374eeb375b8b93ac01dd9bb1bb515682bf8621685105416
+    reviewed: 2c41ad5800498125250289e22e6a23138a4eece1a0cd8f3ff731c095d7d63c7f
     tests:
       - file: "crates/loft-cli/tests/yard/serve/trees/running.rs"
         name: "a_yard_log_has_a_running_session_while_one_that_wrote_it_was_heard_in_the_last_60_seconds"
@@ -45030,6 +46029,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
         name: "the time of a running Yard Log grows to now where it stands, and that of one at rest stays"
         body: 02159a21f5c6991d125365fa3bcb4f6398a1d9c36509ce524858e79fc806cb2f
+      - file: "crates/loft-cli/tests/yard/serve/trees/running.rs"
+        name: "a_merged_assembly_last_had_a_session_at_its_merge_however_late_that_was_recorded"
+        body: 1c171d5a5657147d5985237ef66dd4eec52bffe755d0a48785725d4b98570244
+      - file: "crates/loft-cli/tests/yard/serve/trees/running.rs"
+        name: "an_assembly_closed_before_its_merge_last_had_a_session_at_its_close"
+        body: 7a733d663f471000019912d4dd0b7f6bb73211b94fd2c7381ffe540cf0a25071
   - node: 01a27981-1093-74cb-9895-93936400f35a
     reviewed: a5ff813d6008362e5ce3dd69c1227670983aee7b5a9545ad3c877587fdd0c27d
     tests:
@@ -45222,9 +46227,12 @@ links:
   - node: 01a16920-dde7-743a-aadb-655b2c318095
     reviewed: ef584b43409ce9315bc057bc6a9ff74113dbe127a14d361799c947f8851b0b23
     tests:
-      - file: "crates/loft-cli/src/yard/serve/trees/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/trees/entries.rs"
         name: "the_page_server_forgets_what_it_read_of_a_yard_log_no_tree_holds_any_more"
-        body: 871fa85b06b89ac6a9af98d06bd6114353730800eb0277eae09ee9349d81f446
+        body: 6de7ad37f5fd2395a56dafe438c492ff4f15bd89b09d3dec0140812bc692e9d1
+      - file: "crates/loft-cli/src/yard/serve/trees/merges.rs"
+        name: "an_answer_is_forgotten_once_a_listing_no_longer_asks_for_it"
+        body: c93f25458ff8376a14247cdebfb74ce3a8ba6b61d5747c4f401084730e6f722e
   - node: 01a1646f-546d-7042-befd-eb2917150250
     reviewed: f3e644a2dbf7b72aecc7a6f2ff18978289e92aba080dc4ceb275a2bc3210b160
     tests:
@@ -48717,6 +49725,9 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "each pause of a cycle shows who or what paused it, when and why, and when it resumed, in which session, on which host and model"
         body: d1eb0f712bce92471ea267c0302e5117dce4312afa64bb8c555c0b9b1dcaa253
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "an interruption the merge ended reads as ended with the merge when the Assembly was merged, and as resumed by no one"
+        body: 3eaa5f22a047f3f200567a2a0687e3d65137e4130f09b17e1d25ba08e9f96393
   - node: 01a23bef-c2ad-71e0-9353-cd4c0828902e
     reviewed: dedea0cedc83bc630b3f0f13385dc2731d2bd9d6d2cbdc9f33dee3c3e9a7477d
     tests:
@@ -49613,7 +50624,7 @@ links:
         body: 349619e9d9fbe3dbf94c576f4cba83f5e61b0c45787cd1dbfdc02b65f5d66b32
       - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
         name: "the_page_lists_an_assembly_whose_agents_all_went_unheard_as_paused_by_an_interruption"
-        body: e64e49489cdd3ce9e747d1370c36643cae43c789d7cfe0808904d83f20c7ff85
+        body: dd7df2123d6631bb61d8903c9e87858271c27d22e5bd6d48432a690c46d76f68
   - node: 01a2377e-15f0-72f6-894d-85d920438aab
     reviewed: dfa3422d2c1514cc0d95e6dea6e244ca7e87f61e738d8cdc6e32c1421d354edb
     tests:
@@ -49653,6 +50664,33 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the Assemblies a repository holds are listed with its plain Yard Logs, each by its name, its state and its station"
         body: 349619e9d9fbe3dbf94c576f4cba83f5e61b0c45787cd1dbfdc02b65f5d66b32
+  - node: 01a2c546-167d-7628-a12d-bd68ff94ee78
+    reviewed: c9bfd4ea81cbd085d7f62f02f256937caa9d0af04af5f05dea437fb30d02d045
+    tests:
+      - file: "crates/loft-cli/src/yard/serve/trees/merges.rs"
+        name: "git_is_asked_once_for_every_tree_and_again_only_once_a_tip_it_answered_at_moves"
+        body: 3b29e8366e8eb5f6eafe65cd386afe5155ef5a62aaaf954011959ae6c6970d07
+  - node: 01a2c546-167d-7628-a12d-bd6995c07003
+    reviewed: 3f332272575aca6de4505df1d167f53089df200da2d9953268e77590a69081a3
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/listed.rs"
+        name: "the_list_asks_git_of_an_assembly_s_merge_again_only_once_its_base_or_its_own_branch_moves"
+        body: 1089f9c3f735402a7172f85157a3fae347c36873568777b7ad45df1477c21787
+      - file: "crates/loft-cli/src/yard/serve/trees/merges.rs"
+        name: "git_is_asked_once_for_every_tree_and_again_only_once_a_tip_it_answered_at_moves"
+        body: 3b29e8366e8eb5f6eafe65cd386afe5155ef5a62aaaf954011959ae6c6970d07
+      - file: "crates/loft-cli/src/yard/serve/trees/merges.rs"
+        name: "an_answer_is_not_kept_where_git_failed_or_shows_no_tip_of_the_base_branch"
+        body: c8d8563b984aa89cbed9a1111a7607eecf90855f9521dff44e1e60d691f0ef7e
+  - node: 01a2c546-167d-7628-a12d-bd6a96122b3c
+    reviewed: b0bd818c4395671f66845d3418eea63c1e9cfad84490dc1d7c93a4e820a47881
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/listed.rs"
+        name: "the_list_asks_git_of_an_assembly_s_merge_again_only_once_its_base_or_its_own_branch_moves"
+        body: 1089f9c3f735402a7172f85157a3fae347c36873568777b7ad45df1477c21787
+      - file: "crates/loft-cli/src/yard/serve/trees/merges.rs"
+        name: "git_is_asked_once_for_every_tree_and_again_only_once_a_tip_it_answered_at_moves"
+        body: 3b29e8366e8eb5f6eafe65cd386afe5155ef5a62aaaf954011959ae6c6970d07
   - node: 01a2377e-15f0-72f6-894d-85dd23cb07ac
     reviewed: 93db4daa23b2cf0ca06d1294f94af98fe3e5f2171d17a41a08641f46aa3eff3c
     tests:
@@ -56628,6 +57666,12 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_close_and_commit_yard_log_before_the_merge"
         body: e89f4f04455dbcb04d4c3c9b14bbe70d16674537fe9cf967c973481edeac9e03
+  - node: 01a2c113-93d3-73f0-b703-952e31fb4696
+    reviewed: baad30882fb19bb276c7a107b511cb93182881c7aeab8e78177a71890f958841
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
+        name: "the_yard_skill_tells_the_agent_to_leave_an_assembly_s_yard_log_open_for_the_record_of_its_merge_to_close"
+        body: 3840bb6ad0539d7f66ad7b04db0a1eaa8a0ca68863bd566ebb27290404d1ae20
   - node: 01a1646f-546c-7521-9643-bca4c27950b3
     reviewed: d5c3ead8c99292b3dbff56f6be9c0e90db8bf19c61045d89c81931f68e7704d1
     tests:
@@ -58295,7 +59339,7 @@ links:
         body: 4ae2a89fee834c50f9912449cb42472795555950671704aa3148f24efe1c9b5d
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "yard_log_opened_without_base_records_develop_as_its_base_branch"
-        body: 320a66d4308165d10a433fc7c3a36e38fd3a25e5349f2b576275ee3a2e0ad2a3
+        body: 8864cd2494c695a3441e53c2460ecde52202dcda4f308fd0a8f61cc4472597df
   - node: 01a169c2-313f-70fe-a064-ad72205c72c6
     reviewed: c36e6c90c0caacbc3f3279446bbd457a808499a2f8a796b56364ef8cc57b0eab
     tests:
@@ -58322,19 +59366,19 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "the_base_branch_is_recorded_by_the_write_that_opens_yard_log_and_kept_after"
-        body: 10904e79a52d89b56b6c9fcc21a3284a29d50b377e158c29309beb3c24c35f18
+        body: 30d5a92b2c76abbbf43785a31bbf749b448a55c9eb6c1cb5779255abf9f410b6
   - node: 01a16621-e7bc-7707-b123-2164410db0f5
     reviewed: 0f68f3300ba28a8a8586f20324beea094365cbeb7d922af87863dcca2319149d
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "the_base_branch_is_recorded_by_the_write_that_opens_yard_log_and_kept_after"
-        body: 10904e79a52d89b56b6c9fcc21a3284a29d50b377e158c29309beb3c24c35f18
+        body: 30d5a92b2c76abbbf43785a31bbf749b448a55c9eb6c1cb5779255abf9f410b6
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "no_yard_command_but_write_takes_base"
         body: 1a9737b92effe9d2b40c987b09d28f3c3b33bf899e7fa0cd43fce12a29e6aaaf
       - file: "crates/loft-cli/tests/yard/serve/trees/base.rs"
         name: "the_page_server_checks_the_merge_against_the_base_branch_yard_log_records"
-        body: b757ac6c9fe717e858fe1fc2276f965303c20119230f39247f3ecd8abdc7899a
+        body: 189cfe459e6401b74cb4fd352c639d3e0b839db189203be0ab2966c34af237ad
       - file: "crates/loft-cli/tests/yard/serve/trees/base.rs"
         name: "the_page_server_takes_no_base_branch_from_its_command_line"
         body: b42263d091cb6f5a69e727eac01c1d09ddd81fd6bb71216c6f502032e8088b12
@@ -59180,13 +60224,13 @@ links:
         body: 3dc484db4e4568d23266eb2004228dfa186841c7b1899642ebb356841a161263
       - file: "crates/loft-cli/tests/yard/outside_runs/refusals.rs"
         name: "a_yard_log_that_a_merge_into_its_base_branch_closed_counts_no_request"
-        body: 89b1ccd5b15b8bcc3524dc859488b5e6daf93af87a9d9c606f48e2a5e600fb7b
+        body: a723346d11e18cd4ca6e16b67ecf12c36e02539323ebf0722b020a680f090987
   - node: 01a23c23-d4bd-71f3-b382-47b024b9db69
     reviewed: eed093e06b844bccf20f3bea2dc1a2ed25aa7c67c770450c48113b11dbff4e27
     tests:
       - file: "crates/loft-cli/tests/yard/outside_runs/refusals.rs"
         name: "a_yard_log_that_a_merge_into_its_base_branch_closed_counts_no_request"
-        body: 89b1ccd5b15b8bcc3524dc859488b5e6daf93af87a9d9c606f48e2a5e600fb7b
+        body: a723346d11e18cd4ca6e16b67ecf12c36e02539323ebf0722b020a680f090987
   - node: 01a286de-a1e3-7298-b17a-cde467fc0002
     reviewed: 259314c71ade99418abe8bae720395a97016deb8ea55d9c8a65e81a15bc3a10e
     tests:

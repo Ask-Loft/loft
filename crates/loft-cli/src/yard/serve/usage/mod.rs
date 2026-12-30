@@ -4,7 +4,8 @@
 //! Each request becomes a model request's event that names the task, so that the page server's
 //! own rule counts it toward the task's stage as the main agent's of the run's session: posted
 //! to the page server while one runs, else recorded as the page server records it, under its
-//! lock. Yard Log itself is read, never written.
+//! lock. Yard Log itself is written only as any command opens it: settled where a merge left it
+//! unsettled, and with the merge its base branch shows recorded in an Assembly's own worktree.
 
 mod document;
 mod record;

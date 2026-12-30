@@ -6,7 +6,7 @@
 
 use serde_json::json;
 
-use super::{approved_to_ship, dropped, merged_into_base, pr};
+use super::{approved_to_ship, dropped, last_cycle, merged_into_base, pr};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{ASK, Yard, document};
 use crate::yard::assembly::{ASK_AT_ORDER, STARTED, assembly, started};
@@ -31,12 +31,7 @@ fn a_drop_withdraws_every_open_submission_and_keeps_the_reason_the_head_and_the_
         "The shelf is no longer wanted."
     );
     assert_eq!(assembly["dropped"]["head"], STARTED);
-    let last = assembly["cycles"]
-        .as_array()
-        .unwrap()
-        .last()
-        .unwrap()
-        .clone();
+    let last = last_cycle(&read);
     assert_eq!(last["end"]["how"], "dropped", "{last}");
 }
 
