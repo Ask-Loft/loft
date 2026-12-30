@@ -29,11 +29,14 @@ const MERGED: u64 = 2000;
 /// git shows no merge of the branch.
 const UNMERGED: [&str; 5] = [
     // The branch cut from it was merged first, and it went on.
-    "first",
+    "overtaken",
     // Two branches cut from it were merged, the second with more of its Yard Log, and it went on.
-    "twice",  // The branch cut from it had taken in what came after the cut.
-    "synced", // It then took `main` in, and the branch cut from it with that.
-    "pulled", // It was then rebased onto `main`.
+    "twice",
+    // The branch cut from it had taken in what came after the cut.
+    "synced",
+    // It then took `main` in, and the branch cut from it with that.
+    "pulled",
+    // It was then rebased onto `main`.
     "rebased",
 ];
 
@@ -151,7 +154,7 @@ impl Built<'_> {
 
 /// Makes the Yard Logs of [`UNMERGED`].
 fn unmerged(built: &Built) {
-    for name in ["first", "twice", "pulled", "rebased"] {
+    for name in ["overtaken", "twice", "pulled", "rebased"] {
         built.stacked(name);
     }
     built.wrote("twice");

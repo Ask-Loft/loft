@@ -16,7 +16,10 @@ use yardlog_store::git::YardGit;
 
 /// The name of each Yard Log's own branch, below `feat/`, that `main` holds the Yard Log of though
 /// git shows no merge of the branch.
-const UNMERGED: [&str; 3] = [
+const UNMERGED: [&str; 4] = [
+    // It was merged, moved onto `main` with that merge and went on, but this repository has it as
+    // another clone gives it: its reflog holds its tip alone.
+    "elsewhere",
     // A branch cut from it was merged first, and it was then amended.
     "reworked",
     // A branch cut from it was merged first, and `main` then picked the one commit it went on with.
@@ -53,6 +56,14 @@ impl Built<'_> {
         );
     }
 
+    /// Makes the branch of the Yard Log `name` again at its tip, with a reflog that starts there.
+    fn made_anew(&self, name: &str) {
+        let name = branch(name);
+        self.git(&["switch", "--quiet", "--detach", &name]);
+        self.git(&["branch", "--quiet", "-D", &name]);
+        self.git(&["branch", "--quiet", &name]);
+    }
+
     /// Merges the branch `name` into `main` as a forge does that rebases it onto `main`, which went
     /// on, first: the branch here keeps its commits as they were.
     fn rebased_and_merged(&self, name: &str) -> Arrival {
@@ -73,11 +84,14 @@ fn repository(dir: &Scratch) -> (PathBuf, BTreeMap<&'static str, Arrival>) {
     let built = Built { dir, repo };
     built.commit("start.txt", "start");
     let mut own = BTreeMap::new();
-    built.opened("forwarded");
-    own.insert("forwarded", built.merged("forwarded"));
-    let forwarded = branch("forwarded");
-    built.onto(&forwarded, &["merge", "--quiet", "--ff-only", "main"]);
-    built.went_on("forwarded", "more");
+    for name in ["forwarded", "elsewhere"] {
+        built.opened(name);
+        own.insert(name, built.merged(name));
+        built.onto(&branch(name), &["merge", "--quiet", "--ff-only", "main"]);
+        built.went_on(name, "more");
+    }
+    built.made_anew("elsewhere");
+    own.remove("elsewhere");
     built.stacked("amended");
     own.insert("amended", built.merged("amended"));
     built.amended("amended");
