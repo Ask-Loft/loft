@@ -8,6 +8,7 @@ use crate::ids::QualityAttributeId;
 
 /// How one Quality Attribute is read from the events of one kind.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct MonitoringBinding {
     pub name: BindingName,
     pub quality_attribute: QualityAttributeId,
@@ -156,6 +157,7 @@ wire_names!(Window {
 /// An entry of `reads` or of `counts`, which chooses events by their value of one dimension. An
 /// event is chosen when it matches every entry of the list.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Choice {
     pub dimension: DimensionName,
     pub values: Values,

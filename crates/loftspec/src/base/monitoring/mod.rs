@@ -12,6 +12,7 @@ pub use names::{BindingName, DimensionName, EventKindName, MeasureName, SourceNa
 
 /// What `spec/berth.yaml` holds, each list in the order written.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Declaration {
     pub sources: Vec<EventSource>,
     pub events: Vec<EventKind>,
@@ -25,6 +26,7 @@ impl Declaration {
 
 /// A system that sends events.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct EventSource {
     pub name: SourceName,
 }
@@ -37,6 +39,7 @@ impl EventSource {
 /// A kind of event: each event of the kind carries a string value for each dimension, which may be
 /// empty, and a whole number for each measure, which may be negative.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct EventKind {
     pub name: EventKindName,
     pub dimensions: Vec<DimensionName>,
@@ -52,6 +55,7 @@ impl EventKind {
 
 /// A whole number that each event of a kind carries, in the unit its name ends in.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Measure {
     pub name: MeasureName,
 }
