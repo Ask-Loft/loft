@@ -87,3 +87,15 @@ fn only_what_is_never_taken_is_named_beside_what_may_be_taken_later_and_what_was
     assert_eq!(ids("s8"), ["r1"]);
     assert_eq!(ids("s1"), ["o1", "o8", "o2", "o3"], "none is kept twice");
 }
+
+#[test]
+fn a_denial_requires_a_failed_tool_end() {
+    let (yard, _served) = specified();
+    let mut batch = turn(&yard);
+    batch[3]["denied"] = json!(true);
+    for failed in [Value::Null, json!(false)] {
+        batch[3]["failed"] = failed;
+        assert_eq!(relay(&yard, &batch).status.code(), Some(1));
+        assert_eq!(posted(&yard), Vec::<Value>::new());
+    }
+}

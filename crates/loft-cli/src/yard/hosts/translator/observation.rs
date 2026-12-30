@@ -282,6 +282,8 @@ pub struct Service<'a> {
 /// How a tool call ended.
 #[derive(Clone, Copy)]
 pub struct Ended {
+    /// The host explicitly reports that the call was never allowed to run.
+    pub denied: bool,
     /// Whether it failed, where the host says.
     pub failed: Option<bool>,
     /// Whether it ran shell commands, the only calls whose commits are looked for.

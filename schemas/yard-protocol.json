@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "loft-yard-protocol-5.json",
-  "title": "The result of `loft yard protocol --format json`, version 5: the protocol the `loft yard` commands speak, the formats they read and write, the directory that holds what belongs to the machine, whether the working tree of the directory it runs in uses Loft and Yard Client waits in it to be asked, and the version of the Claude observation format `loft yard claude hook` takes",
+  "$id": "loft-yard-protocol-6.json",
+  "title": "The result of `loft yard protocol --format json`, version 6: the protocol the `loft yard` commands speak, the formats they read and write, the directory that holds what belongs to the machine, whether the working tree of the directory it runs in uses Loft and Yard Client waits in it to be asked, and the version of the Claude observation format `loft yard claude hook` takes",
   "oneOf": [
     {
       "type": "object",
@@ -22,6 +22,10 @@
         },
         "loft": {
           "type": "string"
+        },
+        "claudeToolDenials": {
+          "type": "boolean",
+          "description": "Whether a Claude tool end can report that the call was denied."
         },
         "claudeObservations": {
           "type": "integer",
@@ -79,7 +83,7 @@
           }
         },
         "schema": {
-          "const": "loft-yard-protocol/5"
+          "const": "loft-yard-protocol/6"
         },
         "outcome": {
           "const": "reported"
@@ -102,7 +106,7 @@
       ],
       "properties": {
         "schema": {
-          "const": "loft-yard-protocol/5"
+          "const": "loft-yard-protocol/6"
         },
         "outcome": {
           "const": "error"
