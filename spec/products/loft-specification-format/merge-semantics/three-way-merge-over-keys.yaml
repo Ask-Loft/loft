@@ -33,6 +33,10 @@ requirements:
         name: "A record whose kind in the result cannot hold a record that the merge keeps beneath it takes the kind of another of its versions that can."
       - key: 01a13b9a-057e-73d1-956b-fda864fcb75d
         name: "A record that the sides gave two different kinds keeps its base kind."
+      - key: 01a2c5bd-4e43-71ac-a5d6-f74f852c1ff2
+        name: "A record that a side gave a kind other than its base kind, and that is not of that kind in the result, gains a conflict record whose field is `recordKind`."
+      - key: 01a2c5bd-4e43-71ac-a5d6-f7507720cf2e
+        name: "When both sides add a record as two different kinds, the record gains a conflict record whose field is `recordKind` and that has no `base`."
       - key: 01a13b9a-057e-73d1-956b-fda9ee6e2ddb
         name: "Each field that a record's kind in the result defines as its other versions' kinds do is merged as if the record had kept its kind."
       - key: a14a7d0f-cfe0-44e1-b758-3613ceb98947
@@ -110,13 +114,32 @@ requirements:
       form: unwanted
       if: "the merged fields of a record with variants do not form one of its variants"
       system: "the merge driver"
-      shall: "keep the base record and write a conflict record for each field that either side changed."
+      shall: "keep the fields of one version that form a variant and write a conflict record for each field to which either side gives another value."
     criteria:
       - key: 01a13070-322f-7493-9495-406d686c6821
-        name: "The record holds its base value in every field that either side changed."
+        name: "When the base fields form a variant of the record's kind in the result, the record holds its base value in every field that either side changed."
+      - key: 01a2c579-93dd-715e-aaa3-898202e439b0
+        name: "When base lacks the record or its fields form no variant of the record's kind in the result, the record holds the fields of the first side that form one, ours before theirs."
       - key: 01a13070-322f-7493-9495-406eeb869dce
-        name: "Each field that either side changed gains a conflict record."
+        name: "Each field that either side changed gains a conflict record, unless both sides give it the value that the record holds."
       - key: 01a13070-322f-7493-9495-406f4193a245
+        name: "The merged file is read without a read error."
+  - key: 01a2c579-93dd-715e-aaa3-89834a8cf13e
+    statement:
+      form: unwanted
+      if: "the merged fields of a record without variants lack a field that the record's kind in the result requires"
+      system: "the merge driver"
+      shall: "keep one version's value of that field, with a conflict record for the field."
+    criteria:
+      - key: 01a2c579-93dd-715e-aaa3-898473040932
+        name: "The field keeps its base value when base gives it one."
+      - key: 01a2c579-93dd-715e-aaa3-8985410e17b5
+        name: "When base gives the field no value, the field holds the value of the first side that gives it one, ours before theirs."
+      - key: 01a2c579-93dd-715e-aaa3-8986df929fcb
+        name: "The field gains a conflict record, even when only one side's change left it out."
+      - key: 01a2c579-93dd-715e-aaa3-89870c3eb19d
+        name: "The other fields of the record are merged."
+      - key: 01a2c579-93dd-715e-aaa3-8988bf570707
         name: "The merged file is read without a read error."
   - key: 01a13070-322f-7493-9495-4070d1827afd
     statement:
