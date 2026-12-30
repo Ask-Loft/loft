@@ -215,6 +215,14 @@ requirements:
         name: "`rev-list --first-parent <revision>..<revision> -- <path>` prints, newest first, the id of each of those commits that the scenario gives as changing the path."
       - key: 01a2c2ae-a3fc-716d-a322-ccf0693338e0
         name: "Each `rev-list` exits 128 with git's `bad revision` message where either revision names no commit."
+      - key: 01a2c113-f7eb-76f5-956f-1c91325c51d2
+        name: "`merge-base <revision> <revision>` prints, in either order, the newest commit that both revisions reach through the commits and the tips the scenario gives."
+      - key: 01a2c113-f7eb-76f5-956f-1c92c2c66cf1
+        name: "`merge-base <revision> <revision>` exits 1 and prints nothing for two revisions that name commits and reach none in common through the commits and the tips the scenario gives."
+      - key: 01a2c113-f7eb-76f5-956f-1c93c9868fa3
+        name: "`merge-base <revision> <revision>` exits 128 with git's `Not a valid object name` message for a revision that names no commit."
+      - key: 01a2c16e-bfa3-72f3-8dd6-5b69a7819ebd
+        name: "`merge-base`, that `log` and each `rev-list` read a revision `refs/heads/<branch>` as the local branch it names, and as one that names no commit where the repository holds no such branch."
       - key: 01a164cf-8fd5-7533-a02e-c054dfca0a97
         name: "Each of these calls run outside a repository exits 128 with git's message, except `config --get`, which exits 1."
   - key: 01a25769-5c33-70f3-947d-62935c16c7b0

@@ -81,7 +81,7 @@ requirements:
       - key: 01a2c049-eab2-7572-a70c-a2246bc07492
         name: "`loft yard read` and the page's read of the Assembly record the merge, as does every command with which an agent or the person changes Yard Log, and the adapter's record of the start or the end of a declared check's run."
       - key: 01a2c049-eab2-7572-a70c-a2253f434433
-        name: "The merge commit is the latest commit of the base branch's first-parent chain that brought in Yard Log with the Assembly's key, which a merge or a squash makes, unless it merged another branch: neither an earlier Yard Log at the same path nor an earlier merge that was reverted counts."
+        name: "The merge commit of a merge or a squash is the latest commit of the base branch's first-parent chain that brought in Yard Log with the Assembly's key, unless it merged another branch: neither an earlier Yard Log at the same path nor an earlier merge that was reverted counts."
       - key: 01a2c333-7e0a-7495-b52a-3638b04cd9d3
         name: "Where that commit merged another branch, as one cut from the Assembly's and merged first, the merge commit is the first after it on that chain that merged the Assembly's own branch: one that has a commit of the own branch's first-parent chain as a parent after its first, or one with one parent that changed Yard Log, as a squash or a rebase makes."
       - key: 01a2c333-7e0a-7495-b52a-3639c3c80982
@@ -91,9 +91,17 @@ requirements:
       - key: 01a2c1c6-bf9d-7743-90cd-da849d8e9013
         name: "The settings of git's log in the user's or the repository's configuration, such as `log.follow`, change neither the merge commit found nor its time."
       - key: 01a2c049-eab2-7572-a70c-a2279a9f9815
-        name: "A commit that added Yard Log before the cycle under way started is the branch's own, which the base branch took over unchanged, and the merge then records the commit checked out where the worktree is on the Assembly's branch."
+        name: "The base branch took over the branch's own commits unchanged where the commit that shows the merge is one of the first-parent chain of the Assembly's head, and that commit is no merge commit or the head that the cycle under way recorded at its start already holds it."
+      - key: 01a2c113-f7ec-7518-9df6-64c26fb94e74
+        name: "A branch that the base branch took over unchanged is told as such though it was rebased, or first committed Yard Log, after the cycle under way started."
+      - key: 01a2c113-f7ec-7518-9df6-64c3d70006fb
+        name: "A merge commit that the Assembly's head reaches, as after the base branch was merged back into the branch, or after the branch took over the base branch's commits unchanged once the cycle under way had started, stays the merge."
+      - key: 01a2c113-f7ec-7518-9df6-64c473f5690f
+        name: "A merge that took over the branch's own commits unchanged records the newest commit that both the base branch and the Assembly's head hold, never a later commit of either one's own."
+      - key: 01a2c113-f7ec-7518-9df6-64c535e0c62d
+        name: "The Assembly's head is the commit checked out where the worktree is on the Assembly's branch."
       - key: 01a2c0de-19c4-77d7-b505-65120523643a
-        name: "A publish recorded on the base branch records, for a merge that took over the branch's own commits unchanged, the commit that added Yard Log, never a later commit of the base branch's own."
+        name: "For a publish recorded on the base branch, the Assembly's head is its branch where the repository holds it, else the head that the cycle under way recorded at its start."
       - key: 01a2c049-eab2-7572-a70c-a2280b5138d6
         name: "A merge that took over the branch's own commits unchanged is dated by the last change its Yard Log holds."
       - key: 01a2c049-eab2-7572-a70c-a229c606f674
