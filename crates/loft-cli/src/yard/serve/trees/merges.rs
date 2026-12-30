@@ -140,6 +140,7 @@ mod tests {
         let place = Place {
             tree: PathBuf::from(tree),
             branch: None,
+            checked_out: None,
             common_dir: PathBuf::from("/work/.git"),
             git_yard: PathBuf::from(tree).join(".git/yard"),
         };

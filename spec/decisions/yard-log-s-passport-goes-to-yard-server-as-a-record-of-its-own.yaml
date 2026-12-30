@@ -1,0 +1,146 @@
+key: 01a28a33-bce9-7290-a54c-a44c98208362
+slug: yard-log-s-passport-goes-to-yard-server-as-a-record-of-its-own
+title: "Yard Log's passport goes to Yard Server as a record of its own"
+context: "Yard Server takes the versions of blocks, the session files and the branch's `git.yaml`, and nothing of Yard Log's root, so it knows no Yard Log's title, base branch, opening or close, no wave's parent and no Yard Log merged into another; without the parent it cannot tell which waves a stage has, which the decision 'A wave's Yard Log names the parent's stage that opened it' leaves to it. The root is one file that every write rewrites: it holds the revision, an act for each write, the list of stages and the submissions, and it has no version keys. Each record that goes now goes with the write that changes what it holds, and what was written before connected mode was turned on waits for the history sync of a later wave. A later change, on a branch of its own, may reshape the root."
+state:
+  kind: accepted
+  selectedOption: 01a28a33-bce9-7290-a54c-a451bebd4054
+  outcome: "A write of Yard Log in connected mode that leaves its passport other than it was in the root as the write read it puts a version of the passport into the outbox as a record `record: root`, which goes with the versions of blocks in the order of their keys, as the Feature 'Send Yard Log's passport' states; the rest of the root stays on the machine."
+drivers:
+  - key: 01a28a33-bce9-7290-a54c-a44dde2981b7
+    kind: local
+    label: "Yard Server knows each Yard Log"
+    statement: "Yard Server knows each Yard Log's branch, base branch, title, opening, close and parent, and the Yard Logs merged into it."
+  - key: 01a28a33-bce9-7290-a54c-a44e60c35a2d
+    kind: local
+    label: "Little traffic"
+    statement: "What a write sends does not grow with the number of writes Yard Log has had."
+  - key: 01a28a33-bce9-7290-a54c-a44fd3054fed
+    kind: local
+    label: "No person's data"
+    statement: "No batch carries a person's answers, decisions or identity."
+  - key: 01a28a33-bce9-7290-a54c-a4506a9a5eb1
+    kind: local
+    label: "Room to reshape the root"
+    statement: "A later change can change what of the root goes to Yard Server without breaking a Yard Server that took the earlier form."
+  - key: 01a28a4f-4840-7562-8f20-2bc20d1f2295
+    kind: local
+    label: "One rule for every record"
+    statement: "Every kind of record goes with the write that changes what it holds."
+options:
+  - key: 01a28a33-bce9-7290-a54c-a451bebd4054
+    title: "The passport, when it changes"
+    description: "A record `record: root` holds seven fields of the root and goes with the write that leaves them other than it read them."
+  - key: 01a28a4f-4840-7562-8f20-2bc364f42f9d
+    title: "The passport, with every write"
+    description: "A record `record: root` holds the same seven fields and goes with every write of Yard Log."
+  - key: 01a28a33-bce9-7290-a54c-a452836d9920
+    title: "The whole root, with every write"
+    description: "A record holds the root as the write saved it, with its acts, stages and submissions, and goes with every write."
+  - key: 01a28a33-bce9-7290-a54c-a45305c7cd1b
+    title: "Wait for a later change of the root"
+    description: "Nothing of the root goes until a later change sends it."
+assessments:
+  - option: 01a28a33-bce9-7290-a54c-a451bebd4054
+    driver: 01a28a33-bce9-7290-a54c-a44dde2981b7
+    rating: neutral
+    rationale: "it knows each Yard Log opened or changed since connected mode was turned on; one opened before waits for the history sync"
+  - option: 01a28a33-bce9-7290-a54c-a451bebd4054
+    driver: 01a28a33-bce9-7290-a54c-a44e60c35a2d
+    rating: supports
+    rationale: "a Yard Log sends its passport a few times in its life"
+  - option: 01a28a33-bce9-7290-a54c-a451bebd4054
+    driver: 01a28a33-bce9-7290-a54c-a44fd3054fed
+    rating: supports
+    rationale: "the passport names no person, and the acts and submissions stay on the machine"
+  - option: 01a28a33-bce9-7290-a54c-a451bebd4054
+    driver: 01a28a33-bce9-7290-a54c-a4506a9a5eb1
+    rating: neutral
+    rationale: "seven fields become part of what Yard Server reads; renaming one needs a record of another kind"
+  - option: 01a28a33-bce9-7290-a54c-a451bebd4054
+    driver: 01a28a4f-4840-7562-8f20-2bc20d1f2295
+    rating: supports
+    rationale: "the passport goes with the write that changes it, as blocks, session files and `git.yaml` do"
+  - option: 01a28a4f-4840-7562-8f20-2bc364f42f9d
+    driver: 01a28a33-bce9-7290-a54c-a44dde2981b7
+    rating: supports
+    rationale: "the first write after connected mode is turned on sends it, whenever Yard Log was opened"
+  - option: 01a28a4f-4840-7562-8f20-2bc364f42f9d
+    driver: 01a28a33-bce9-7290-a54c-a44e60c35a2d
+    rating: supports
+    rationale: "each write sends one small record, whatever the number of writes before it"
+  - option: 01a28a4f-4840-7562-8f20-2bc364f42f9d
+    driver: 01a28a33-bce9-7290-a54c-a44fd3054fed
+    rating: supports
+    rationale: "the passport names no person"
+  - option: 01a28a4f-4840-7562-8f20-2bc364f42f9d
+    driver: 01a28a33-bce9-7290-a54c-a4506a9a5eb1
+    rating: neutral
+    rationale: "seven fields become part of what Yard Server reads; renaming one needs a record of another kind"
+  - option: 01a28a4f-4840-7562-8f20-2bc364f42f9d
+    driver: 01a28a4f-4840-7562-8f20-2bc20d1f2295
+    rating: conflicts
+    rationale: "the passport goes with writes that do not change it, and Yard Server holds many equal versions"
+  - option: 01a28a33-bce9-7290-a54c-a452836d9920
+    driver: 01a28a33-bce9-7290-a54c-a44dde2981b7
+    rating: supports
+    rationale: "the root holds everything the passport does"
+  - option: 01a28a33-bce9-7290-a54c-a452836d9920
+    driver: 01a28a33-bce9-7290-a54c-a44e60c35a2d
+    rating: conflicts
+    rationale: "the acts grow with every write, and every write sends them all"
+  - option: 01a28a33-bce9-7290-a54c-a452836d9920
+    driver: 01a28a33-bce9-7290-a54c-a44fd3054fed
+    rating: conflicts
+    rationale: "the submissions and the acts name the person who answered and decided"
+  - option: 01a28a33-bce9-7290-a54c-a452836d9920
+    driver: 01a28a33-bce9-7290-a54c-a4506a9a5eb1
+    rating: conflicts
+    rationale: "every field of the root becomes part of what Yard Server reads"
+  - option: 01a28a33-bce9-7290-a54c-a452836d9920
+    driver: 01a28a4f-4840-7562-8f20-2bc20d1f2295
+    rating: conflicts
+    rationale: "the root goes with every write"
+  - option: 01a28a33-bce9-7290-a54c-a45305c7cd1b
+    driver: 01a28a33-bce9-7290-a54c-a44dde2981b7
+    rating: conflicts
+    rationale: "until the later change, Yard Server knows no parent, title or close"
+  - option: 01a28a33-bce9-7290-a54c-a45305c7cd1b
+    driver: 01a28a33-bce9-7290-a54c-a44e60c35a2d
+    rating: supports
+    rationale: "nothing more goes"
+  - option: 01a28a33-bce9-7290-a54c-a45305c7cd1b
+    driver: 01a28a33-bce9-7290-a54c-a44fd3054fed
+    rating: supports
+    rationale: "nothing more goes"
+  - option: 01a28a33-bce9-7290-a54c-a45305c7cd1b
+    driver: 01a28a33-bce9-7290-a54c-a4506a9a5eb1
+    rating: supports
+    rationale: "the later change chooses the form alone"
+  - option: 01a28a33-bce9-7290-a54c-a45305c7cd1b
+    driver: 01a28a4f-4840-7562-8f20-2bc20d1f2295
+    rating: neutral
+    rationale: "nothing of the root goes"
+consequences:
+  - key: 01a28a33-bce9-7290-a54c-a454143fca9a
+    kind: benefit
+    statement: "Yard Server can tell which waves a stage has, where a branch is merged and whether Yard Log was closed, from the passport each Yard Log sends as it opens in connected mode."
+  - key: 01a28a33-bce9-7290-a54c-a45551880cb4
+    kind: cost
+    statement: "A branch's name and base branch go twice, in the passport and in `git.yaml`."
+  - key: 01a28a33-bce9-7290-a54c-a45691d33d48
+    kind: risk
+    statement: "A later change may reshape the passport; a field renamed or removed then goes as a record of another kind, and Yard Server keeps reading the versions it took before."
+  - key: 01a28a33-bce9-7290-a54c-a457fee42971
+    kind: risk
+    statement: "Yard Server learns the passport of a Yard Log opened before connected mode was turned on, and a change that a merge brings into the root, only with the history sync of a later wave, as it learns their blocks."
+  - key: 01a28a4f-4840-7562-8f20-2bc4fde7d9fb
+    kind: risk
+    statement: "A Yard Log that the merge into its base branch closed keeps `closed: null` in the passport Yard Server holds."
+subjects:
+  - role: affected
+    node: 01a20dc8-c593-7357-875c-819cc5679ebf
+  - role: outcome
+    node: 01a28a33-bcf1-757d-aad9-e06f55cb9c78
+mentions:
+  - 01a20dc8-c58a-758b-b099-8a0a2a0b43e3

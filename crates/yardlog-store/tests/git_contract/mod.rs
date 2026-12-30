@@ -4,7 +4,9 @@
 //! tracked and answers. So must they the commit at the tip of each branch ([`tips`]).
 
 mod cases;
+mod commits;
 mod tips;
+mod worktrees;
 
 use std::path::Path;
 #[cfg(unix)]

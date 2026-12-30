@@ -299,6 +299,13 @@ fn the_codex_yard_adaptation_plans_at_a_branch_s_start_and_ends_a_wave_with_code
 }
 
 #[test]
+fn the_codex_yard_adaptation_names_a_wave_s_parent_with_the_parent_option() {
+    let phrase =
+        "Open a wave's Yard Log with `loft yard write --parent BRANCH:STAGE --tree WAVE_WORKTREE`";
+    assert!(adaptation().contains(phrase), "{phrase}");
+}
+
+#[test]
 fn the_codex_yard_page_skill_has_the_agent_run_loft_yard_page_once_and_relay_its_words() {
     let package = read("plugins/codex/loft/skills/yard-page/SKILL.md");
     assert_eq!(package, read("crates/loft-cli/skill/yard-page/SKILL.md"));

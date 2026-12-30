@@ -188,6 +188,10 @@ pub struct WriteArgs {
     /// names no local branch this one was cut from; `develop` where this is not given.
     #[arg(long, value_name = "BRANCH")]
     pub default_base: Option<String>,
+    /// The parent of the wave whose Yard Log this write opens, as `<branch>:<stage id>`: that
+    /// branch becomes the base branch, and its Yard Log's stage the one that opened the wave.
+    #[arg(long, value_name = "BRANCH:STAGE", value_parser = parent, conflicts_with = "base")]
+    pub parent: Option<ParentArg>,
     #[command(flatten)]
     pub writer: Writer,
     #[command(flatten)]
@@ -311,6 +315,18 @@ pub struct AnswerArgs {
 }
 
 #[derive(Args)]
+pub struct FlushArgs {
+    #[command(flatten)]
+    pub output: Output,
+}
+
+#[derive(Args)]
+pub struct StatusArgs {
+    #[command(flatten)]
+    pub output: Output,
+}
+
+#[derive(Args)]
 pub struct UpgradeArgs {
     #[command(flatten)]
     pub beyond: Beyond,
@@ -346,6 +362,26 @@ pub struct ContinueArgs {
     pub from: String,
     #[command(flatten)]
     pub output: Output,
+}
+
+/// A wave's parent as `--parent` names it: the parent's branch and the id of its stage.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParentArg {
+    pub branch: String,
+    pub stage: yardlog::Handle,
+}
+
+/// Reads `<branch>:<stage id>`; git allows no `:` in a branch's name.
+fn parent(value: &str) -> Result<ParentArg, String> {
+    let (branch, stage) = value
+        .split_once(':')
+        .filter(|(branch, _)| !branch.is_empty())
+        .ok_or_else(|| "a parent is `<branch>:<stage id>`".to_owned())?;
+    let stage = yardlog::Handle::parse(stage).map_err(|error| error.to_string())?;
+    Ok(ParentArg {
+        branch: branch.to_owned(),
+        stage,
+    })
 }
 
 /// Parses an open adapter identifier before a command can write anything.

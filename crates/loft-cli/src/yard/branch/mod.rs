@@ -5,6 +5,9 @@
 //! recorded as git gives it when the Assembly's own worktree opens it, and when a publish is
 //! recorded from the base branch's.
 
+#[cfg(test)]
+mod tests;
+
 use std::path::Path;
 
 use serde_json::{Value, json};
@@ -14,12 +17,13 @@ use yardlog::write::Facts;
 use yardlog::write::ship::{self, Shown, Unshipped};
 use yardlog::{Actor, Time, YardLog};
 use yardlog_store::ancestry::{Arrival, Heads};
-use yardlog_store::git::YardGit;
+use yardlog_store::git::{RootFile, YardGit};
 use yardlog_store::{Held, Place, YardStore, YardStoreError};
 
-use super::args::{Beyond, DEFAULT_BASE, DEFAULT_PORT};
-use super::failure::{self, Failure};
-use super::page::{self, sessions};
+use crate::out::errln;
+use crate::yard::args::{Beyond, DEFAULT_BASE, DEFAULT_PORT};
+use crate::yard::failure::{self, Failure};
+use crate::yard::page::{self, sessions};
 
 /// The branch's Yard Log, where a command finds it.
 pub struct Branch {
@@ -38,7 +42,7 @@ impl Branch {
 
     /// The Yard Log of the branch `place` is on.
     pub fn at(git: YardGit, place: Place, beyond: Beyond) -> Result<Self, Failure> {
-        let store = YardStore::new(place)?;
+        let store = YardStore::new(place)?.with_outbox(crate::yard::connected::flush::outbox());
         Ok(Self { git, store, beyond })
     }
 
@@ -98,21 +102,36 @@ impl Branch {
     }
 
     /// Whether the tip of the base branch `base`, as Yard Log's root records it, holds that root,
-    /// told by Yard Log's `key`, and this branch was merged into it ([`Branch::merge_into`]).
+    /// told by Yard Log's `key`, and this branch was merged into it ([`Branch::merged_into`]).
     pub fn base_holds(&self, base: &str, key: YardLogKey) -> Result<bool, Failure> {
-        Ok(self.merge_into(base, key)?.is_some())
+        Ok(self.merged_into(self.store.branch(), base, key)?)
     }
 
-    /// The commit that merged this branch into the base branch `base`, whose tip holds Yard Log's
+    /// Whether the tip of `base` holds the root of `branch`'s Yard Log, told by its `key`, and
+    /// `branch` was merged into it, so that the merge closed that Yard Log.
+    pub fn merged_into(
+        &self,
+        branch: &str,
+        base: &str,
+        key: YardLogKey,
+    ) -> Result<bool, YardStoreError> {
+        Ok(self.merge_of(branch, base, key)?.is_some())
+    }
+
+    /// The commit that merged `branch` into the base branch `base`, whose tip holds its Yard Log's
     /// root, told by its `key`: an earlier branch of the same name may have left another there. A
     /// root that came with another branch, merged before this one, does not count.
-    fn merge_into(&self, base: &str, key: YardLogKey) -> Result<Option<Arrival>, Failure> {
-        let branch = self.store.branch();
+    fn merge_of(
+        &self,
+        branch: &str,
+        base: &str,
+        key: YardLogKey,
+    ) -> Result<Option<Arrival>, YardStoreError> {
         if branch == base {
             return Ok(None);
         }
-        let root = self.store.root_file(key);
-        Ok(self.git.own_merge(self.tree(), base, branch, &root)?)
+        let root = RootFile::of(branch, key);
+        self.git.own_merge(self.tree(), base, branch, &root)
     }
 
     /// What a change to an Assembly's Yard Log `log` is given that only git and the machine know:
@@ -234,7 +253,7 @@ impl Branch {
     /// its name, the head the cycle under way recorded at its start. That recorded head also tells a
     /// merge commit the branch held before the cycle, as from a pull, from one the base branch made.
     pub fn shown(&self, log: &YardLog, base: &str) -> Result<Option<Shown>, Failure> {
-        let Some(arrival) = self.merge_into(base, log.root.key)? else {
+        let Some(arrival) = self.merge_of(self.store.branch(), base, log.root.key)? else {
             return Ok(None);
         };
         let (tree, root) = (self.tree(), self.store.root_file(log.root.key));
@@ -299,8 +318,13 @@ impl Branch {
             }
             Ok((next, value))
         };
-        match self.store.update(upgraded) {
-            Ok(updated) => Ok(Ok(updated.value)),
+        match self.store.update_with_git(Some(&self.git), upgraded) {
+            Ok(updated) => {
+                if let Some(unsent) = &updated.unsent {
+                    errln!("{unsent}");
+                }
+                Ok(Ok(updated.value))
+            }
             Err(Unapplied::Store(error)) => Err(error.into()),
             Err(Unapplied::Refused(refused)) => Ok(Err(refused)),
             Err(Unapplied::Failed(failure)) => Err(failure),
@@ -384,114 +408,5 @@ pub fn log_of(held: &Held) -> Option<&YardLog> {
     match held {
         Held::Log(log) => Some(log),
         Held::Absent | Held::Newer(_) => None,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use std::fs;
-    use std::path::{Path, PathBuf};
-
-    use software_plant::GitScenario;
-    use yardlog::write::start::{Start, start};
-    use yardlog::{Actor, Agent, Key, Time, YardLog};
-    use yardlog_store::git::YardGit;
-    use yardlog_store::{Held, Place, YardStoreError};
-
-    use super::Branch;
-    use crate::yard::args::Beyond;
-    use crate::yard::failure::Failure;
-
-    /// A directory of its own under the temporary one.
-    fn scratch() -> PathBuf {
-        std::env::temp_dir().join(format!("loft-branch-{}", Key::mint()))
-    }
-
-    /// The Yard Log of `feat/x` in the worktree whose top is `dir`, `git` answering for git.
-    fn on_feature(dir: &Path, git: YardGit) -> Branch {
-        let place = Place {
-            tree: dir.to_owned(),
-            branch: Some("feat/x".to_owned()),
-            common_dir: dir.join(".git"),
-            git_yard: dir.join(".git").join("yard"),
-        };
-        let Ok(branch) = Branch::at(git, place, Beyond { port: 7411 }) else {
-            panic!("the branch's Yard Log is found");
-        };
-        branch
-    }
-
-    #[test]
-    fn a_merge_no_one_can_be_named_to_record_is_left_for_later_and_any_other_failure_stops() {
-        let (dir, plant) = (scratch(), scratch());
-        fs::create_dir_all(&dir).unwrap();
-        fs::create_dir_all(&plant).unwrap();
-        let at = Time::from_unix_seconds(1_792_670_400).unwrap();
-        let assembly = Start {
-            branch: "feat/x".to_owned(),
-            base: "develop".to_owned(),
-            name: None,
-            at,
-            agent: Agent::main("session-a"),
-            head: Some("h1".to_owned()),
-        };
-        let mut log = start(&assembly).unwrap().0;
-        let (root, key) = (".yard/feat/x/yardlog.yaml", log.root.key.to_string());
-        let git = GitScenario::clean_on("feat/x")
-            .committed("h1", &[])
-            .holding("develop", root, &key)
-            .bringing("develop", root, &key, ("5e5e5e5", 1_792_674_000))
-            .install(&plant);
-        let branch = on_feature(&dir, YardGit::from_command(move || git.git()));
-        let nameless = || Err(Failure::one(Failure::NO_PERSON, "git names no person"));
-        let mut opened = |unsettled: bool, actor: fn() -> Result<Actor, Failure>| {
-            log.root.unsettled_since = unsettled.then_some(1);
-            let kept = log.clone();
-            let written = branch
-                .store
-                .update(|_| Ok::<_, YardStoreError>((kept.clone(), ())));
-            written.unwrap();
-            let held = branch.open(at, actor);
-            let Ok(Held::Log(read)) = branch.store.read() else {
-                panic!("Yard Log is still held");
-            };
-            // The lineage it also carries is the machine's, not a file's of Yard Log.
-            assert_eq!((read.root, read.stages), (kept.root, kept.stages));
-            held.map(|_| ()).map_err(Failure::message)
-        };
-        let left = opened(false, nameless);
-        let stopped = opened(false, || Err(Failure::one("git", "git failed")));
-        let unsettled = opened(true, nameless);
-        fs::remove_dir_all(&dir).ok();
-        fs::remove_dir_all(&plant).ok();
-        assert_eq!(left, Ok(()), "the base branch shows the merge all the same");
-        assert_eq!(stopped, Err("git failed".to_owned()));
-        assert_eq!(unsettled, Err("git names no person".to_owned()));
-    }
-
-    #[test]
-    fn yard_log_removed_while_it_is_settled_is_found_absent() {
-        let dir = scratch();
-        let branch = on_feature(&dir, YardGit::default());
-        let at = Time::from_unix_seconds(1_792_670_400).unwrap();
-        let agent = Agent::main("session-a");
-        branch
-            .store
-            .update(|_| {
-                let mut log = YardLog::open("feat/x", "develop", at, agent.clone());
-                log.root.unsettled_since = Some(0);
-                Ok::<_, YardStoreError>((log, ()))
-            })
-            .unwrap();
-        let folder = branch.store.folder();
-        let held = branch.open(at, || {
-            // Between the read and the settling, a checkout or `git clean` removes the folder.
-            fs::remove_dir_all(&folder).unwrap();
-            Ok(Actor::Agent(agent.clone()))
-        });
-        let written = folder.exists();
-        fs::remove_dir_all(&dir).ok();
-        assert!(matches!(held, Ok(Held::Absent)));
-        assert!(!written, "nothing is written");
     }
 }

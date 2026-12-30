@@ -102,7 +102,12 @@ fn attempt(dir: &Path, args: &UpgradeArgs) -> Result<Ran, Failure> {
     let place = Place::locate(&git, dir)?;
     let (mut fates, mut open) = (Vec::new(), Vec::new());
     for name in branches(&place.tree)? {
-        let branch = Branch::at(YardGit::default(), place.on(&name), args.beyond.clone())?;
+        let mut branch = Branch::at(YardGit::default(), place.on(&name), args.beyond.clone())?;
+        // Another branch's Yard Log came with a merge or a branch cut from it: its files wait for
+        // the history sync, and only the worktree's own branch sends what its upgrade writes.
+        if place.branch.as_deref() != Some(name.as_str()) {
+            branch.store = branch.store.with_outbox(None);
+        }
         let fate = fate(&branch)?;
         if matches!(fate, Fate::Upgraded { .. } | Fate::Current { .. }) {
             open.push((name.clone(), branch.store));

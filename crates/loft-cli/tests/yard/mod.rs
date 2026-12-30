@@ -6,9 +6,9 @@ mod assembly;
 mod claude;
 mod codex;
 mod commands;
+mod connected;
 #[cfg(unix)]
 mod dogfood;
-mod event_ids;
 mod format;
 mod github_copilot;
 mod grok_build;

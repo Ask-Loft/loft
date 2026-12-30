@@ -113,7 +113,7 @@ submissions:
 ";
 
 /// A Claude Code session's totals with a measured zero cache write, in the first totals format.
-const CLAUDE: &str = "session: s2
+pub const CLAUDE: &str = "session: s2
 host: claude-code
 firstEnded: 2026-01-01T10:00:01Z
 lastEnded: 2026-01-01T10:00:01Z
@@ -150,7 +150,7 @@ fn tokens(yard: &Yard, key: &str) -> std::path::PathBuf {
 }
 
 /// An open Yard Log on [`BRANCH`] holding the totals `files`, by session key.
-fn with_totals(files: &[(&str, &str)]) -> Yard {
+pub fn with_totals(files: &[(&str, &str)]) -> Yard {
     let yard = Yard::new();
     yard.write("s1", ASK, &[]);
     fs::create_dir_all(yard.folder(BRANCH).join("tokens")).unwrap();

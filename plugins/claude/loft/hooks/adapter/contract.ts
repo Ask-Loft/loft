@@ -2,7 +2,8 @@
 // arguments and events; protocol two also receives this explicit report of native integration;
 // protocol three also hears that the adapter classifies what each tool call consults; protocol
 // four's `loft yard serve` takes `--listen` and `--join`; protocol five's page server runs on its
-// own; protocol six's `loft yard assembly start` starts an Assembly.
+// own; protocol six's `loft yard assembly start` starts an Assembly; protocol seven brings
+// `loft yard flush`.
 
 export const HOST = 'claude-code'
 
@@ -22,6 +23,9 @@ export const OBSERVATIONS = 1
 
 /** The yard protocol from which `loft yard assembly start` starts an Assembly, which an earlier `loft` does not have. */
 export const ASSEMBLES = 6
+
+/** The yard protocol from which `loft yard flush` exists, which the mod runs in the background. */
+export const FLUSHES = 7
 
 export function descriptor(version: string, protocol: number) {
   return {

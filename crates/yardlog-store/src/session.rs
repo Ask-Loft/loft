@@ -30,9 +30,23 @@ pub enum SessionFile {
     Consultation,
 }
 
+/// A session file a write saves into Yard Log's folder: its kind, its session and its bytes.
+pub(crate) struct SavedFile {
+    pub(crate) kind: SessionFile,
+    pub(crate) session: String,
+    pub(crate) bytes: Vec<u8>,
+}
+
 impl SessionFile {
     /// Every file a session writes alone.
     pub const ALL: [Self; 3] = [Self::Tokens, Self::Activity, Self::Consultation];
+
+    /// Whether connected mode sends this file to Yard Server: the totals file and the activity
+    /// file are, and what the session's agents consulted is not.
+    #[must_use]
+    pub const fn is_sent(self) -> bool {
+        matches!(self, Self::Tokens | Self::Activity)
+    }
 
     #[must_use]
     pub const fn folder(self) -> &'static str {

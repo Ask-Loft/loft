@@ -16,6 +16,7 @@ mod index;
 mod launcher;
 mod place;
 mod stopped;
+mod worktrees;
 mod yard;
 
 pub use ancestry::{Ancestry, AncestryCall};

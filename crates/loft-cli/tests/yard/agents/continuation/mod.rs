@@ -1,5 +1,8 @@
 //! `loft yard continue`: a session that continues one that ended records it once, in the
-//! machine's home, with no repository and no `.yard/`.
+//! machine's home, with no repository and no `.yard/`; and, in `holds`, what the continuing
+//! session then holds of the one it continues.
+
+mod holds;
 
 use serde_json::json;
 

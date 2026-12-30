@@ -83,7 +83,8 @@ fn each_yard_command_prints_one_document_its_own_schema_holds() {
                 "loft-{schema}/{}",
                 match command.as_str() {
                     "read" | "protocol" => 6,
-                    "claude-hook" | "write" => 4,
+                    "write" => 5,
+                    "claude-hook" => 4,
                     "wait" => 3,
                     "hook" | "codex-hook" | "serve" | "page" | "close" => 2,
                     _ => 1,
@@ -166,7 +167,8 @@ fn each_yard_command_but_serve_protocol_and_continue_lists_needs_repository() {
     let needing = tagged("needs-repository");
     for (slug, args, ..) in yard_entries() {
         let needs = ![
-            "serve", "start", "stop", "doctor", "protocol", "continue", "hook", "claude", "codex",
+            "serve", "start", "stop", "doctor", "protocol", "continue", "hook", "flush", "status",
+            "claude", "codex",
         ]
         .contains(&args[1]);
         assert_eq!(needing.contains(&slug.to_owned()), needs, "{slug}");

@@ -1,5 +1,6 @@
 //! Two copies of Yard Log merged one file at a time, then settled.
 
+mod position_files;
 mod session_files;
 pub mod three_way;
 

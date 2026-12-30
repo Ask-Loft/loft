@@ -1,8 +1,9 @@
 //! The calls with which Yard Client finds Yard Log of a worktree, as the git simulator scripts
 //! them: the top of the worktree, the repository's common directory, whether git ignores a
 //! path, a name of git's configuration, whether a path of a revision holds a text, a branch's
-//! reflog, whether a branch is local and the branch it tracks, the latest commit of a revision
-//! that brought a text into a path, and whose commits came to a branch ([`ancestry`]).
+//! reflog, whether a branch is local and the branch it tracks, the repository's worktrees
+//! ([`worktrees`]), the latest commit of a revision that brought a text into a path, and whose
+//! commits came to a branch ([`ancestry`]).
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -10,7 +11,9 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use super::ancestry::{self, Ancestry, AncestryCall, from_top};
+use super::index;
 use super::place::top_level;
+use super::worktrees::{self, Worktree};
 use super::{GitScenario, NOT_A_REPOSITORY, Reply, Repository};
 
 /// The calls of Yard Client's store.
@@ -39,6 +42,8 @@ pub enum YardCall {
     ShowRef,
     /// `git for-each-ref --format=%(upstream:short) refs/heads/<branch>`
     Upstream,
+    /// `git worktree list --porcelain`
+    WorktreeList,
     /// `git for-each-ref --format=%(refname) %(objectname)`
     Tips,
     /// `git -c log.diffMerges=separate log -1 --first-parent -m --root --no-follow
@@ -75,6 +80,10 @@ pub struct Yard {
     /// The upstream of each local branch that tracks one, short as git names it, by the branch.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub upstreams: BTreeMap<String, String>,
+    /// The repository's worktrees, the main one first; with none, the worktree the call runs in
+    /// alone.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub worktrees: Vec<Worktree>,
     /// The id and the time in seconds of the latest commit of a branch's first-parent chain that
     /// brought a text into a path, by `<branch>:<path>:<text>`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -161,6 +170,18 @@ impl GitScenario {
             .with_reflog(&branch, &[subject.as_str()])
     }
 
+    /// The same repository, with the worktree at `path`, whose HEAD names `head` on `branch`, or
+    /// is detached where none is given, listed after those before it.
+    #[must_use]
+    pub fn with_worktree(mut self, path: &str, head: &str, branch: Option<&str>) -> Self {
+        self.repository_mut().yard.worktrees.push(Worktree {
+            path: path.to_owned(),
+            head: head.to_owned(),
+            branch: branch.map(str::to_owned),
+        });
+        self
+    }
+
     /// The same repository, in which `revision` holds the file `path`, whose text is `text`. A
     /// search of `HEAD` asks also of the branch checked out, and asks for a commit checked out, as
     /// `committed` scripts it.
@@ -209,6 +230,7 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
         ["for-each-ref", "--format=%(upstream:short)", reference] => {
             Some((YardCall::Upstream, vec![*reference]))
         }
+        ["worktree", "list", "--porcelain"] => Some((YardCall::WorktreeList, vec![])),
         ["for-each-ref", "--format=%(refname) %(objectname)"] => Some((YardCall::Tips, vec![])),
         [
             "-c",
@@ -260,7 +282,10 @@ pub(super) fn answer(
     dir: &Path,
 ) -> Reply {
     match call {
-        YardCall::Status => status(repository),
+        YardCall::Status if repository.yard.stalled_status => loop {
+            std::thread::park();
+        },
+        YardCall::Status => index::status(repository, &repository.yard.ignored),
         YardCall::TopLevel => Reply::ok(format!("{}\n", top_level(repository, dir))),
         YardCall::CommonDir => Reply::ok(format!("{}\n", common_dir(repository))),
         YardCall::Locate => Reply::ok(format!(
@@ -291,6 +316,11 @@ pub(super) fn answer(
         },
         YardCall::Holds => holds(repository, operands[0], operands[1], operands[2]),
         YardCall::Reflog => reflog(repository, operands[0]),
+        YardCall::WorktreeList => Reply::ok(worktrees::listed(
+            repository,
+            &repository.yard.worktrees,
+            dir,
+        )),
         YardCall::ShowRef => {
             if local(repository, operands[0]).is_some() {
                 Reply::ok("")
@@ -461,38 +491,5 @@ fn reflog(repository: &Repository, reference: &str) -> Reply {
                 .collect::<String>(),
         ),
         None => Reply::fail(128, format!("fatal: bad revision '{reference}'\n")),
-    }
-}
-
-/// The branch and path fields of porcelain v2 that Yard reads. Modes and object
-/// ids stand in for the contents, which the scenario does not script.
-fn status(repository: &Repository) -> Reply {
-    use std::fmt::Write as _;
-    if repository.yard.stalled_status {
-        loop {
-            std::thread::park();
-        }
-    }
-    let branch = repository.branch.as_deref().unwrap_or("(detached)");
-    let mut out = format!("# branch.head {branch}\0");
-    let mut entries = repository.status.iter().collect::<Vec<_>>();
-    entries.sort_by_key(|e| (e.code == "??", &e.path));
-    for entry in entries {
-        let path = &entry.path;
-        if entry.code == "??" {
-            if !repository.yard.ignored.contains(path) {
-                let _ = write!(out, "? {path}\0");
-            }
-        } else {
-            let code = entry.code.replace(' ', ".").replace('R', "A");
-            let _ = write!(out, "1 {code} N... 100644 100644 100644 0 0 {path}\0");
-            if let Some(from) = &entry.from {
-                let _ = write!(out, "1 D. N... 100644 000000 000000 0 0 {from}\0");
-            }
-        }
-    }
-    Reply {
-        optional_lock: Some(super::INDEX_LOCK),
-        ..Reply::ok(out)
     }
 }

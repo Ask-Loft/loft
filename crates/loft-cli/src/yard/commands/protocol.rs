@@ -26,9 +26,10 @@ const OUTCOME: &str = "reported";
 /// earlier page server would refuse: protocol 3 lets an adapter declare `consults` and give its
 /// tool calls the classes of what they consult, protocol 4 gives `loft yard serve`
 /// `--listen` and `--join`, which an earlier `loft` refuses, protocol 5 adds independent page
-/// service and authenticated health checks, and protocol 6 gives `loft yard assembly start` and
-/// `back`, which an earlier `loft` does not have.
-pub const PROTOCOL: u32 = 6;
+/// service and authenticated health checks, protocol 6 gives `loft yard assembly start` and
+/// `back`, which an earlier `loft` does not have, and protocol 7 brings `loft yard flush` and
+/// `loft yard status`, which a host runs only where `loft` speaks it.
+pub const PROTOCOL: u32 = 7;
 
 /// The version of the batch of observations the Loft mod sends `loft yard claude hook
 /// --observations`, which the command reports as `claudeObservations`.

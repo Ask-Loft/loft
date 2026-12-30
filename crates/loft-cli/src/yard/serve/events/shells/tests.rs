@@ -154,6 +154,7 @@ fn other_tree(direct: bool) -> (Sessions, PathBuf) {
     let store = YardStore::new(Place {
         tree: tree.clone(),
         branch: Some("main".into()),
+        checked_out: Some("main".into()),
         common_dir: tree.join(".git"),
         git_yard: tree.join(".git/yard"),
     })
@@ -235,6 +236,7 @@ fn changing_worktree_does_not_leave_the_old_call_open() {
     let store = yardlog_store::YardStore::new(yardlog_store::Place {
         tree: other.clone(),
         branch: Some("other".into()),
+        checked_out: Some("other".into()),
         common_dir: other.join(".git"),
         git_yard: other.join(".git/yard"),
     })

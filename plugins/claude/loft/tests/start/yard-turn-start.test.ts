@@ -5,7 +5,7 @@
 
 import { expect, test } from 'claude-code/testing'
 
-import { OUTSIDE, PLAIN, SESSION, start, subOf, TOOLS, TREE, world, yardRuns, type World } from './yard-world'
+import { OUTSIDE, PLAIN, SESSION, start, subOf, TOOLS, TREE, world, yardRuns, type World } from '../yard-world'
 
 /** The directories `loft yard protocol` ran in, in order. */
 const checkedIn = (w: World) => w.state.runs.filter(run => subOf(run.argv) === 'protocol').map(run => run.cwd)

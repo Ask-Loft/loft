@@ -4,17 +4,18 @@
 //! one to true, such as the `loft.yard` that turns Yard Client on, whether a revision holds a Yard
 //! Log, which local branch a branch was cut from, which branch it tracks, whether its
 //! configuration names a remote, the commit checked out and the commits made since another. How a
-//! Yard Log reached a branch, and whose commits came with it, it asks in [`crate::ancestry`].
-//! Nothing else in this crate runs git.
+//! Yard Log reached a branch, and whose commits came with it, it asks in [`crate::ancestry`], and
+//! which worktrees the repository has in [`crate::worktrees`]. Nothing else in this crate runs git.
 
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Output};
 
 use loft_ports::git::{Git, first_line, if_found, outside_a_repository, succeeded, yes_or_no};
+use yardlog::codec::ROOT;
 use yardlog::record::assembly::Commit;
 use yardlog::record::keys::YardLogKey;
 
-use crate::YardStoreError;
+use crate::{YARD, YardStoreError};
 
 /// The directory, under the worktree's own git directory, of Yard Log's locks, leases and
 /// journals, as `git rev-parse --git-path` is given it.
@@ -84,6 +85,15 @@ pub struct RootFile {
 }
 
 impl RootFile {
+    /// The root of the Yard Log of `branch` with `key`.
+    #[must_use]
+    pub fn of(branch: &str, key: YardLogKey) -> Self {
+        Self {
+            path: format!("{YARD}/{branch}/{ROOT}"),
+            key,
+        }
+    }
+
     /// The root's path as git is given it: from the top of the worktree, whichever directory the
     /// call runs in.
     pub(crate) fn pathspec(&self) -> String {

@@ -4,7 +4,7 @@ name: "The `loft yard` commands"
 body: |
   The `loft yard` commands are Yard Client's one way in: the mod reaches Yard Log through them, and so may any other host or a person at a terminal. Each command follows the rules every `loft` command follows, and a command opts into the rules below by listing the tag `yard-command` on its Feature, which the command tests hold it to.
 
-  The commands are `read`, `write`, `wait`, `withdraw`, `close`, `published`, `answer`, `continue`, `task`, `serve`, `start`, `stop`, `doctor`, `page`, `upgrade`, `protocol`, `consultation`, `usage`, `hook`, `claude hook`, `assembly start`, `assembly pause`, `assembly resume`, `assembly back`, `assembly pr`, `assembly run`, `assembly check`, `codex hook` and `codex watch`. A nested command's schema name joins its command words with hyphens. A host may run them every few seconds, so none of them sends a command event or asks for an update.
+  The commands are `read`, `write`, `wait`, `withdraw`, `close`, `published`, `answer`, `continue`, `task`, `serve`, `start`, `stop`, `doctor`, `page`, `upgrade`, `protocol`, `consultation`, `usage`, `hook`, `claude hook`, `assembly start`, `assembly pause`, `assembly resume`, `assembly back`, `assembly pr`, `assembly run`, `assembly check`, `flush`, `status`, `codex hook` and `codex watch`. A nested command's schema name joins its command words with hyphens. A host may run them every few seconds, so none of them sends a command event or asks for an update; in connected mode, only `flush` sends versions to Yard Server.
 realizes:
   - 01a12ff0-f5e5-7095-8fa8-24b707fdee97
   - 01a12ff0-f5e5-7095-8fa8-24b80bc83d86
@@ -27,7 +27,7 @@ requirements:
       form: ubiquitous
       system: "A `loft yard` command"
       shall: "take the base branch from Yard Log's root, where the command that opened Yard Log recorded it."
-    body: "The base branch is the one a branch is merged into, and the one whose tip decides whether Yard Log was closed by the merge. It is recorded once, when Yard Log is opened, by the `loft yard write` or `loft yard assembly start` that opens it: the branch its `--base <branch>` names; else the local branch that git's reflog says the branch was created from, so that a branch cut from another feature branch is compared with that branch; else the branch its `--default-base <branch>` names; else `develop`. The Loft mod passes its `baseBranch` setting as `--default-base`. No other command takes either option, so a command run by hand checks a merge against the same branch as the mod and the page."
+    body: "The base branch is the one a branch is merged into, and the one whose tip decides whether Yard Log was closed by the merge. It is recorded once, when Yard Log is opened, by the `loft yard write` or `loft yard assembly start` that opens it: the branch its `--base <branch>` names, or, for a wave, the parent's branch that `--parent <branch>:<stage id>` names; else the local branch that git's reflog says the branch was created from, so that a branch cut from another feature branch is compared with that branch; else the branch its `--default-base <branch>` names; else `develop`. The Loft mod passes its `baseBranch` setting as `--default-base`. No other command takes either option, so a command run by hand checks a merge against the same branch as the mod and the page."
     criteria:
       - key: 01a1647b-208d-7169-85c8-9a4d3e3ebd74
         name: "Yard Log opened by a `loft yard write` without `--base`, on a branch that git's reflog says was created from another local branch, records that branch as its base branch."
@@ -37,6 +37,8 @@ requirements:
         name: "A branch created from `HEAD`, from a commit, from a remote branch or from itself, and a branch whose reflog holds no entry of its creation, counts as created from no other local branch."
       - key: 01a169c2-313f-70fe-a064-ad7376ed0349
         name: "Yard Log opened by a `loft yard write` with `--base` records the branch it names, whichever branch git says the branch was created from."
+      - key: 01a28946-8d6c-7209-8e65-cea31e264e97
+        name: "Yard Log opened by a `loft yard write` with `--parent` records the parent's branch `--parent` names, whichever branch git says the branch was created from."
       - key: 01a1647b-208d-7169-85c8-9a4e9df86ef5
         name: "The Loft mod runs `loft yard write` with `--default-base` set to its `baseBranch` setting, and never with `--base`."
       - key: 01a16621-e7bc-7707-b123-2163026a4f94
@@ -114,4 +116,4 @@ requirements:
       - key: 01a1646f-546d-7042-befd-ea5fa659b008
         name: "Each Feature that lists `yard-command` belongs to a `loft yard` command."
       - key: 01a1646f-546d-7042-befd-ea6063179e7b
-        name: "Each `loft yard` command but `serve`, `start`, `stop`, `doctor`, `protocol`, `continue`, `hook`, `claude hook`, `codex hook` and `codex watch` has a Feature that lists `needs-repository`."
+        name: "Each `loft yard` command but `serve`, `start`, `stop`, `doctor`, `protocol`, `continue`, `hook`, `claude hook`, `flush`, `status`, `codex hook` and `codex watch` has a Feature that lists `needs-repository`."
