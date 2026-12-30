@@ -32,7 +32,7 @@ const UNMERGED: [&str; 4] = [
 ];
 
 /// The name of each Yard Log's own branch, below `feat/`, that was merged into `main`.
-const OWN: [&str; 4] = [
+const OWN: [&str; 6] = [
     // It was merged, moved onto `main` with that merge, and went on: its first-parent chain is
     // `main`'s from there on.
     "forwarded",
@@ -40,8 +40,13 @@ const OWN: [&str; 4] = [
     "amended",
     // The forge rebased its copy and merged that, and it still holds the commits as they were.
     "rewritten",
+    // So was this one, and a commit of `main` then changed its Yard Log.
+    "noted",
     // A branch cut from it held all of it when the forge rebased and merged that one.
     "carried",
+    // The forge rebased its copy onto `main` and moved `main` there, with no merge commit: the first
+    // of the commits it made brought Yard Log in.
+    "replanted",
 ];
 
 /// A branch of which the repository keeps no reflog.
@@ -70,13 +75,19 @@ impl Built<'_> {
     /// Merges the branch `name` into `main` as a forge does that rebases it onto `main`, which went
     /// on, first: the branch here keeps its commits as they were.
     fn rebased_and_merged(&self, name: &str) -> Arrival {
+        self.rebased(name, "--no-ff")
+    }
+
+    /// Rebases a copy of the branch `name` onto `main`, which went on, as a forge does, merges it
+    /// into `main` in the way `how` says and gives the commit then at the tip of `main`.
+    fn rebased(&self, name: &str, how: &str) -> Arrival {
         self.git(&["switch", "--quiet", "main"]);
         self.commit(&format!("{name}-main.txt"), "main");
         self.git(&["switch", "--quiet", "-c", "forge", &branch(name)]);
         self.onto("forge", &["rebase", "--quiet", "main"]);
-        let merge = self.onto("main", &["merge", "--quiet", "--no-ff", "forge"]);
+        let tip = self.onto("main", &["merge", "--quiet", how, "forge"]);
         self.git(&["branch", "--quiet", "-D", "forge"]);
-        merge
+        tip
     }
 }
 
@@ -102,17 +113,24 @@ fn repository(dir: &Scratch) -> (PathBuf, BTreeMap<&'static str, Arrival>) {
     built.amended("reworked");
     built.stacked("picked");
     built.onto("main", &["cherry-pick", &branch("picked")]);
-    for name in ["rewritten", "diverged"] {
+    for name in ["rewritten", "noted", "diverged"] {
         built.opened(name);
         built.went_on(name, "more");
         own.insert(name, built.rebased_and_merged(name));
     }
+    built.noted("noted");
     built.went_on("diverged", "yet more");
     own.remove("diverged");
     built.opened("carried");
     built.git(&["switch", "--quiet", "-c", &branch("next")]);
     built.commit("next.txt", "next");
     own.insert("carried", built.rebased_and_merged("next"));
+    built.opened("replanted");
+    built.wrote("replanted");
+    let last = built.rebased("replanted", "--ff-only");
+    let mut all = commits(&built.repo).into_iter();
+    let first = all.find(|each| last.parents == [each.commit.as_str()]);
+    own.insert("replanted", first.unwrap());
     let unlogged = ["-c", "core.logAllRefUpdates=false", "branch", UNLOGGED];
     built.git(&unlogged);
     (built.repo, own)

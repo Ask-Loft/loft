@@ -53,7 +53,8 @@ const OWN: [&str; 13] = [
     "octopus",
     // It was squashed into `main`, and went on.
     "squashed",
-    // The branch cut from it was merged first, and brought all it holds.
+    // The branch cut from it was merged first, and brought all it holds; a commit of `main` then
+    // changed its Yard Log.
     "whole",
     // It was merged after the branch cut from it.
     "later",
@@ -142,6 +143,12 @@ impl Built<'_> {
         self.commit(&root(name), &format!("{}more: true\n", root_text(OURS)));
     }
 
+    /// Commits a change of the Yard Log `name` on `main`, as the record of a publish makes.
+    fn noted(&self, name: &str) {
+        self.git(&["switch", "--quiet", "main"]);
+        self.commit(&root(name), &format!("{}noted: true\n", root_text(OURS)));
+    }
+
     /// Cuts the branch `next` from the branch of the Yard Log `name`, and merges it into `main`.
     fn cut_and_merged(&self, name: &str, next: &str) -> Arrival {
         self.git(&["switch", "--quiet", "-c", &branch(next), &branch(name)]);
@@ -208,6 +215,7 @@ fn merged_later(built: &Built) -> BTreeMap<&'static str, Arrival> {
     let mut own = BTreeMap::new();
     built.opened("whole");
     own.insert("whole", built.cut_and_merged("whole", "whole-next"));
+    built.noted("whole");
     for name in ["later", "both", "between"] {
         built.stacked(name);
         own.insert(name, built.merged(name));

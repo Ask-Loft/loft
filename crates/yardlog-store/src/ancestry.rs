@@ -136,11 +136,12 @@ impl YardGit {
     ///
     /// It is the first commit, from the one that brought Yard Log in on, that shows it: a merge
     /// commit that merged a commit of `branch`'s own, or a commit with one parent that changed Yard
-    /// Log, as a squash, a rebase or a fast-forward leaves. A branch's own commits are those of its
-    /// first-parent chain and, as it may have been amended or moved since, each that its reflog says
-    /// its tip once was. Where none shows it, though `base` holds all the work of `branch` or
-    /// `branch` is no local branch, git does not tell whose commits came, and it is the last that
-    /// changed Yard Log.
+    /// Log, as a squash, a rebase or a fast-forward leaves. The commit that brought Yard Log in also
+    /// shows it where all the work of `branch` came with it, as with a copy the forge rebased. A
+    /// branch's own commits are those of its first-parent chain and, as it may have been amended or
+    /// moved since, each that its reflog says its tip once was. Where none shows it, though `base`
+    /// holds all the work of `branch` or `branch` is no local branch, git does not tell whose
+    /// commits came, and it is the last that changed Yard Log.
     ///
     /// # Errors
     ///
@@ -169,7 +170,9 @@ impl YardGit {
         if !brought.merged(&own) {
             own.extend(self.past_tips(dir, &branch)?);
         }
-        if brought.merged(&own) {
+        // Nothing tells what work came of a branch that is no local one, which made no commit here.
+        let local = made > 0;
+        if brought.merged(&own) || local && self.holds_work(dir, &brought.commit, &branch, made)? {
             return Ok(Some(brought));
         }
         let changed = self.changed(dir, before, base, root)?;
