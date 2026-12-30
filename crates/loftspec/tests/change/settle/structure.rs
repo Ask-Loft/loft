@@ -223,7 +223,11 @@ fn a_side_that_names_another_kind_than_the_record_has_is_refused_naming_that_kin
         (Settlement::Theirs, "component"),
     ] {
         let refused = refusal(&document, "recordKind", &side);
-        assert!(refused.to_string().contains(kind), "{refused}");
+        let message = format!(
+            "{owner} is no `{kind}` in the document: give it that kind first, or take a side that \
+             names its present kind"
+        );
+        assert_eq!(refused.to_string(), message);
         let kind = kind.to_owned();
         assert_eq!(refused, SettleError::OtherKind { owner, kind });
     }

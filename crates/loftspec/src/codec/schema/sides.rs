@@ -6,6 +6,7 @@ use super::{Item, Kind, Shape, field, field_of, hosts_conflicts, is_keyed};
 
 /// What each side of a conflict holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SideShape {
     /// The key or value of the element a record follows on that side, or `first` (AC-861).
     Position,

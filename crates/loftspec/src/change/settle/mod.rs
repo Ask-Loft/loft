@@ -26,6 +26,7 @@ pub enum Settlement {
 
 /// Why a conflict could not be settled; the document is unchanged.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
 pub enum SettleError {
     #[error("the document holds no conflict {0}")]
     Unknown(ConflictId),
@@ -37,7 +38,10 @@ pub enum SettleError {
     NoSide { side: Input, field: FieldPath },
     #[error("the document holds no record {0} where the settlement names it")]
     NoRecord(Key),
-    #[error("{owner} is no `{kind}` in the document, which lacks the fields that side gave it")]
+    #[error(
+        "{owner} is no `{kind}` in the document: give it that kind first, or take a side that \
+         names its present kind"
+    )]
     OtherKind { owner: ConflictOwner, kind: String },
     #[error("{0} cannot be settled so")]
     Unsettleable(ConflictOwner),

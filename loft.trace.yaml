@@ -11360,7 +11360,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/change/settle/structure.rs"
         name: "a_side_that_names_another_kind_than_the_record_has_is_refused_naming_that_kind"
-        body: 27dd911274108f1b3c02de041fad0ce43d3f73b5bba1d4b53a0e79f03f0a90b4
+        body: e4c26568d39a6624ec0845a5874d29c78b1e007709c4aee5f7699e5405d8563d
   - node: 01a15fdc-a1db-756d-9d40-0617c6c05672
     reviewed: caa586d078f3e2ebc4dff684602732b778332a4a5e84baac92dc5733569cf625
     tests:
