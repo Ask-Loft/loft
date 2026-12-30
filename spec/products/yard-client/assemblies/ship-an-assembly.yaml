@@ -97,11 +97,13 @@ requirements:
       - key: 01a2c113-f7ec-7518-9df6-64c3d70006fb
         name: "A merge commit that the Assembly's head reaches, as after the base branch was merged back into the branch, or after the branch took over the base branch's commits unchanged once the cycle under way had started, stays the merge."
       - key: 01a2c113-f7ec-7518-9df6-64c473f5690f
-        name: "A merge that took over the branch's own commits unchanged records the newest commit that both the base branch and the Assembly's head hold, never a later commit of either one's own."
+        name: "A merge that took over the branch's own commits unchanged records the newest commit that both the base branch and the Assembly's head hold, never a later commit of either one's own unless the branch took over that commit of the base branch before the merge was recorded."
       - key: 01a2c113-f7ec-7518-9df6-64c535e0c62d
         name: "The Assembly's head is the commit checked out where the worktree is on the Assembly's branch."
       - key: 01a2c0de-19c4-77d7-b505-65120523643a
         name: "For a publish recorded on the base branch, the Assembly's head is its branch where the repository holds it, else the head that the cycle under way recorded at its start."
+      - key: 01a2c545-8b33-740d-8261-ccdf290901c0
+        name: "A publish recorded on the base branch of a repository that holds neither the Assembly's branch nor the head that the cycle under way recorded, as a clone made after the branch was deleted, records the merge commit."
       - key: 01a2c049-eab2-7572-a70c-a2280b5138d6
         name: "A merge that took over the branch's own commits unchanged is dated by the last change its Yard Log holds."
       - key: 01a2c049-eab2-7572-a70c-a229c606f674
