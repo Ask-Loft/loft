@@ -7,6 +7,23 @@ Each release lists its changes under Breaking, Security, Added, Changed and Fixe
 with a lead in bold. What the next release will carry waits under [`changes/`](changes/), one file
 for each change, until a release gathers it here with `scripts/changelog.sh`.
 
+## 3.0.0-alpha.4 (2026-12-30)
+
+The fourth prerelease of 3.0.0, a cumulative release of what was added and fixed since alpha.3:
+`npm install @ask-loft/loft@alpha`, or
+`cargo install --locked loft-cli --version 3.0.0-alpha.4`. New to try are the Loft plugin for
+GitHub Copilot, in the Copilot CLI and Visual Studio Code, a monitoring declaration in
+`spec/berth.yaml`, and each cycle's own tasks, plan and checks at an Assembly's Build. Among the
+fixes, an Assembly merged without a recorded pull request ships and stops counting time, a merge
+no longer drops a change of a record's kind without a word, `loft pull` no longer overwrites a
+changed `spec/lint.yaml`, and `loft reconcile` no longer runs out of stack on Windows.
+
+Before you upgrade, delete each tab after a field's colon or an entry's dash in the YAML files
+`loft` keeps, or put the value in double quotes, and publish: this version refuses such a tab, in
+earlier commits and published states too. With the version you still have, run `loft pull` in each
+clone of a connected document. Yard Log is now written in `yardlog/4`, which an older `loft`
+refuses to write, so update the command line and every plugin together.
+
 ## 3.0.0-alpha.3 (2026-12-22)
 
 The third prerelease of 3.0.0, to try Assemblies (`/loft:assembly` in Claude Code, or
