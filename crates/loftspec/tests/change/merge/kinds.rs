@@ -382,6 +382,8 @@ fn a_driver_that_a_side_turns_into_a_node_elsewhere_is_ours_where_both_deleted_i
     );
     let merged = merged_files(&base, &option, &criterion);
     assert_eq!(file(&merged, CHOICE), as_option);
+    assert_eq!(file(&merged, FEATURE), text(&option, FEATURE));
+    assert_eq!(merged.conflicts, 4);
     read(&merged);
     let on_criterion: [Conflict<'_>; 3] = [
         ("name", &[("ours", "\"C.\"")]),
@@ -399,6 +401,8 @@ fn a_driver_that_a_side_turns_into_a_node_elsewhere_is_ours_where_both_deleted_i
     let conflicts = indented(&conflicted("", &on_criterion), "    ");
     let expected = replaced(&criterion, FEATURE, &added, &format!("{added}{conflicts}"));
     assert_eq!(file(&merged, FEATURE), text(&expected, FEATURE));
+    assert_eq!(file(&merged, CHOICE), choice(""));
+    assert_eq!(merged.conflicts, 3);
     read(&merged);
 }
 

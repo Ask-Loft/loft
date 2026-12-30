@@ -11108,13 +11108,13 @@ links:
         body: c3f0d38012d492de09c9f5a3bf15a3d1cf425e0398ab04179b44bd6338698d08
       - file: "crates/loftspec/tests/change/merge/kinds.rs"
         name: "a_driver_that_a_side_turns_into_a_node_elsewhere_is_ours_where_both_deleted_its_subject"
-        body: 33f06a9716541d7f8a97c5303cbf7b1cad3ba1c9bbd40a19e2246301bcb905de
+        body: 9ee363091588a32c28961e2d5967be06ae7d7a7a41ffaaf3e8bbb681761ca4e7
   - node: 01a2c579-93dd-715e-aaa3-8981343bf11d
     reviewed: b92645631778dd507d951c34b51911e0616ba06cec7d715688953cc5f33759ec
     tests:
       - file: "crates/loftspec/tests/change/merge/kinds.rs"
         name: "a_driver_that_a_side_turns_into_a_node_elsewhere_is_ours_where_both_deleted_its_subject"
-        body: 33f06a9716541d7f8a97c5303cbf7b1cad3ba1c9bbd40a19e2246301bcb905de
+        body: 9ee363091588a32c28961e2d5967be06ae7d7a7a41ffaaf3e8bbb681761ca4e7
       - file: "crates/loftspec/tests/change/merge/kinds.rs"
         name: "a_driver_turned_into_two_other_kinds_whose_subject_both_sides_deleted_is_ours_with_conflicts"
         body: c3f0d38012d492de09c9f5a3bf15a3d1cf425e0398ab04179b44bd6338698d08
