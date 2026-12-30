@@ -129,17 +129,19 @@ pub enum Undropped {
 /// # Errors
 ///
 /// Yard Log is plain; closed while the gate `ship-approved` had not passed, whether or not the merge
-/// the base branch showed is recorded, and `pull` is of no pull request recorded as open; closed and
-/// `pull` is not merged, as [`takes_the_merge`] says; the Assembly is shipped; it is dropped and
-/// `pull` does not close its pull request; the person has not approved the ship request and `pull`
-/// ends no pull request recorded as open; or `pull` leaves out what its state needs.
+/// the base branch showed is recorded, with no pull request recorded as merged, and `pull` is of
+/// none recorded as open; closed and `pull` is not merged, as [`takes_the_merge`] says; the Assembly
+/// is shipped; it is dropped and `pull` does not close its pull request; the person has not approved
+/// the ship request and `pull` ends no pull request recorded as open; or `pull` leaves out what its
+/// state needs.
 pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u64), Unshipped> {
     let assembly = log.assembly().ok_or(Unshipped::Plain)?;
     let (approved, open) = (approved_request(log), open_request(log, pull.number));
     let shipped = assembly.merged.is_some() || pull.shown.is_some();
+    let by_forge = source(assembly) == MergeSource::Forge;
     let follows = shipped
         && match pull.state {
-            PullState::Merged => source(assembly) == MergeSource::Base,
+            PullState::Merged => !by_forge,
             PullState::Closed => open.is_some(),
             PullState::Open => false,
         };
@@ -148,9 +150,10 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
             return Err(Unshipped::Dropped);
         }
         request_of(log, pull.number).ok_or(Unshipped::Unapproved)?
-    } else if log.is_closed() && approved.or(open).is_none() {
+    } else if log.is_closed() && !by_forge && approved.or(open).is_none() {
         // Closed Yard Log takes no answer, so the gate stands as it did at the close, whether the
-        // agent or the merge the base branch showed closed it.
+        // agent or the merge the base branch showed closed it. The record of a merged pull request
+        // shipped it all the same, so what follows that one is refused as to a shipped Assembly.
         return Err(Unshipped::ClosedUnapproved);
     } else if shipped && !follows {
         return Err(Unshipped::Shipped);

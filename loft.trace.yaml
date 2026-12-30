@@ -37177,8 +37177,11 @@ links:
         name: "a_pull_request_in_any_state_recorded_in_yard_log_closed_while_ship_approval_had_not_passed_is_refused_and_nothing_changes"
         body: de140858304d23ebfe23ee0dc57220e4652d9391f6ab9b72c8354640c87f7d2b
   - node: 01a2c1c2-e2bf-76f8-9f1c-7a89f751b770
-    reviewed: c530faefa0dc431124100ed1acb33a8300b15338116bcf45a9d9ff869450c94f
+    reviewed: ba5808db45ce104f6bf15e10ee4743f5fbe1744c48b0118bc15003db795d0b11
     tests:
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "a_pull_request_recorded_after_the_merge_of_a_sent_back_assembly_is_refused_as_a_shipped_one_s"
+        body: 344fcdf1c20088649e883d067bc700a4ef7b5990332e71fd3670c4f1ec9787b4
       - file: "crates/yardlog/tests/assembly/endings/ship.rs"
         name: "a_pull_request_in_any_state_recorded_in_yard_log_closed_while_ship_approval_had_not_passed_is_refused_and_nothing_changes"
         body: de140858304d23ebfe23ee0dc57220e4652d9391f6ab9b72c8354640c87f7d2b
@@ -37197,6 +37200,15 @@ links:
       - file: "crates/yardlog/tests/assembly/endings/seen.rs"
         name: "the_end_of_an_open_pull_request_is_taken_after_a_send_back_and_the_merge_the_base_branch_showed"
         body: f50e7dcce66b8401116b5bd1174f8e9ea437bff6e6a15361e1dd93c3964489c4
+  - node: 01a2c6f9-c319-708f-a787-14841f55248a
+    reviewed: 17656fc1269909f258049c9c1b27c2b292c728ad8a315f36799f25a77fcc1452
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "a_pull_request_recorded_after_the_merge_of_a_sent_back_assembly_is_refused_as_a_shipped_one_s"
+        body: 344fcdf1c20088649e883d067bc700a4ef7b5990332e71fd3670c4f1ec9787b4
+      - file: "crates/loft-cli/tests/yard/assembly/endings/back.rs"
+        name: "an_assembly_sent_back_with_its_pull_request_open_ships_once_the_forge_merged_it"
+        body: 0d8cb3999679ea38a50e12ff408fd2a106c7db618da00c3c751a93b498f5aff5
   - node: 01a2c546-167b-7497-9b17-441ae92a231a
     reviewed: 8b48b1b13401e65c44cb0d7e554af90592df3f36bdaf8efe797f33db523b299a
     tests:
@@ -37205,7 +37217,7 @@ links:
         body: 9e8b7debbd621c3d0e1f0fe09d8e2489f636ec8d20e0aec5dfe5d74b4fcaa3a4
       - file: "crates/loft-cli/tests/yard/assembly/endings/back.rs"
         name: "an_assembly_sent_back_with_its_pull_request_open_ships_once_the_forge_merged_it"
-        body: 467f4ed9f2037bb76cc3ec98611362acc3ebd157fb29e2a63716d81e9596d2f1
+        body: 0d8cb3999679ea38a50e12ff408fd2a106c7db618da00c3c751a93b498f5aff5
   - node: 01a2c546-167b-7497-9b17-441b16f794a6
     reviewed: 50e1242d9e76bf45f3781fa3cee0780a46e0cce8eecb8f0c9c8a58fb7f084ff5
     tests:
@@ -37214,7 +37226,7 @@ links:
         body: 9e8b7debbd621c3d0e1f0fe09d8e2489f636ec8d20e0aec5dfe5d74b4fcaa3a4
       - file: "crates/loft-cli/tests/yard/assembly/endings/back.rs"
         name: "an_assembly_sent_back_with_its_pull_request_open_ships_once_the_forge_merged_it"
-        body: 467f4ed9f2037bb76cc3ec98611362acc3ebd157fb29e2a63716d81e9596d2f1
+        body: 0d8cb3999679ea38a50e12ff408fd2a106c7db618da00c3c751a93b498f5aff5
   - node: 01a2c1f6-8497-730c-9e5b-e3f573b31bff
     reviewed: 55f243776e299def59a97fcc983e0bfc0d40f4f379f27c652cd0ce7945c5c1fa
     tests:

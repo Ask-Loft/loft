@@ -235,6 +235,19 @@ fn yard_log_closed_after_a_send_back_takes_the_merge_of_the_pull_request_recorde
 }
 
 #[test]
+fn a_pull_request_recorded_after_the_merge_of_a_sent_back_assembly_is_refused_as_a_shipped_one_s() {
+    let mut log = sent_back("open");
+    pull(&mut log, &merged_pull(20, Some(at(18))), &facts()).unwrap();
+    let again = merged_pull(30, Some(at(18)));
+    let another = Pull {
+        number: 8,
+        ..forge("closed", 30)
+    };
+    let recorded = [again, forge("open", 30), forge("closed", 30), another];
+    refuses(&log, recorded, &Unshipped::Shipped);
+}
+
+#[test]
 fn a_pull_request_s_state_is_open_closed_or_merged_in_any_case_and_kept_in_lowercase() {
     for (given, read) in [
         ("OPEN", Some(PullState::Open)),

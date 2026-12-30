@@ -237,6 +237,12 @@ fn an_assembly_sent_back_with_its_pull_request_open_ships_once_the_forge_merged_
     let assembly = assembly(&yard);
     assert_eq!(assembly["state"], "shipped", "{assembly}");
     assert_eq!(assembly["merged"]["commit"], "m1m1m1m", "{assembly}");
+    // A command run again after its answer was lost records nothing, and says why.
+    let before = snapshot(&yard.scratch.0);
+    let (output, refused) = pr(&yard, "merged", &["--merge-commit", "m1m1m1m"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(refused["errors"][0]["kind"], "shipped", "{refused}");
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
 }
 
 #[test]
