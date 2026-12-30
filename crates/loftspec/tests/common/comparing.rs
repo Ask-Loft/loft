@@ -1,17 +1,17 @@
-//! Two versions of a document compared, neither holding `spec/lint.yaml`.
+//! Two versions of a document compared, each a document and nothing beside it.
 
 use loftspec::compare::diff::{Comparison, Version, compare};
-use loftspec::model::document::Document;
+use loftspec::model::document::{Companions, Document};
 
-/// A version without `spec/lint.yaml`.
+/// A version that holds neither a lint configuration nor a monitoring declaration.
 pub fn version(document: &Document) -> Version<'_> {
     Version {
         document,
-        lint: None,
+        companions: Companions::default(),
     }
 }
 
-/// The comparison of `older` with `newer`, neither holding `spec/lint.yaml`.
+/// The comparison of `older` with `newer`, neither holding a file beside its document.
 pub fn compared(older: &Document, newer: &Document) -> Comparison {
     compare(version(older), version(newer)).unwrap()
 }

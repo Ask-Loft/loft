@@ -1,7 +1,7 @@
 key: 01a156a5-b76b-7233-8659-69ea71d1e598
 slug: comparing-two-versions
 name: "Comparing two versions"
-body: "What the comparer reports between an older and a newer version of one document: each node and each decision that was added, changed, moved or removed, matched by key, with its whole record in each version, and whether the registries, the term list, the lint configuration and the label bindings differ. A caller shows a change from the report, or finds what a change touches. The comparer judges nothing. A node's record is what the text form writes for the node itself: its own fields, its edges included, without the records of the nodes beneath it or the list of their keys, whose order the comparer reports apart."
+body: "What the comparer reports between an older and a newer version of one document: each node and each decision that was added, changed, moved or removed, matched by key, with its whole record in each version, and whether the registries, the term list, the lint configuration, the monitoring declaration and the label bindings differ. A caller shows a change from the report, or finds what a change touches. The comparer judges nothing. A node's record is what the text form writes for the node itself: its own fields, its edges included, without the records of the nodes beneath it or the list of their keys, whose order the comparer reports apart."
 realizes:
   - 01a156a5-b768-75b1-8d89-8844486ea580
 requirements:
@@ -65,7 +65,7 @@ requirements:
     statement:
       form: ubiquitous
       system: "The comparer"
-      shall: "say whether the registries, the term list, the lint configuration and the label bindings differ between the versions."
+      shall: "say whether the registries, the term list, the lint configuration, the monitoring declaration and the label bindings differ between the versions."
     criteria:
       - key: 01a156a5-b76b-7233-8659-6a0262fd6941
         name: "`tags` is true exactly when the two tag registries have different roots."
@@ -77,6 +77,10 @@ requirements:
         name: "`lintConfiguration` is true exactly when the texts of the two versions' `spec/lint.yaml` differ."
       - key: 01a156a5-b76b-7233-8659-6a06313eab6a
         name: "`lintConfiguration` is true when only one of the versions holds `spec/lint.yaml`."
+      - key: 01a2bbfa-c1d5-7301-8b90-ada5b13a4607
+        name: "`monitoringDeclaration` is true exactly when the texts of the two versions' `spec/berth.yaml` differ."
+      - key: 01a2bbfa-c1d5-7301-8b90-ada65ea30e70
+        name: "`monitoringDeclaration` is true when only one of the versions holds `spec/berth.yaml`."
       - key: 01a156a5-b76b-7233-8659-6a07805eedb9
         name: "`bindings` is true exactly when a counter or a field of a binding of `spec/labels.yaml` differs between the versions."
   - key: 01a156a5-b76b-7233-8659-6a086fa033af

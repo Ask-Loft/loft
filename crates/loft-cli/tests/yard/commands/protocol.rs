@@ -188,9 +188,10 @@ fn the_report_names_the_claude_observation_format_one_beside_protocol_six() {
 fn one_report_holds_both_the_observation_format_and_that_yard_client_waits() {
     let yard = on_request(Yard::with_spec());
     let report = document("protocol", &yard.run(&["protocol"]));
-    assert_eq!(report["schema"], "loft-yard-protocol/5");
+    assert_eq!(report["schema"], "loft-yard-protocol/6");
     assert_eq!(report["protocol"], 6);
     assert_eq!(report["claudeObservations"], 1);
+    assert_eq!(report["claudeToolDenials"], true);
     assert_eq!(report["workingTree"]["onRequest"], true);
 }
 

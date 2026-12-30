@@ -81,6 +81,16 @@ fn plain_double_quoted_and_literal_scalars_are_accepted() {
 }
 
 #[test]
+fn a_plain_scalar_may_begin_with_a_character_outside_ascii() {
+    let node = read("a: éclair\nb:\n  - 🚲 rides\n  - —\n");
+    let fields = entries(&node);
+    assert_eq!(scalar(&fields[0].value), (Style::Plain, "éclair"));
+    let list = items(&fields[1].value);
+    assert_eq!(scalar(&list[0]), (Style::Plain, "🚲 rides"));
+    assert_eq!(scalar(&list[1]), (Style::Plain, "—"));
+}
+
+#[test]
 fn literal_chomping_keeps_exactly_the_final_line_feeds_its_header_says() {
     let strip = read("a: |-\n  text\n\n");
     assert_eq!(scalar(&entries(&strip)[0].value).1, "text");
@@ -203,6 +213,40 @@ fn a_tab_in_indentation_is_refused_at_the_tab() {
         refused("a:\n  \tb: 1\n"),
         (at(2, 3), ErrorKind::TabInIndentation)
     );
+}
+
+#[test]
+fn a_tab_after_a_keys_colon_is_refused_at_the_tab() {
+    for (text, position) in [
+        ("a:\tx\n", at(1, 3)),
+        ("a: \tx\n", at(1, 4)),
+        ("a: \t\"x\"\n", at(1, 4)),
+        ("a:   \t\n  b: 1\n", at(1, 6)),
+        ("a:\n  - b: \t|\n    x\n", at(2, 8)),
+    ] {
+        assert_eq!(
+            refused(text),
+            (position, ErrorKind::TabSeparator),
+            "{text:?}"
+        );
+    }
+}
+
+#[test]
+fn a_tab_after_an_entrys_dash_is_refused_at_the_tab() {
+    for (text, position) in [
+        ("-\tx\n", at(1, 2)),
+        ("- \tx\n", at(1, 3)),
+        ("a:\n  - x\n  -  \t\n", at(3, 6)),
+        ("- \tb: 1\n", at(1, 3)),
+        ("- \t- x\n", at(1, 3)),
+    ] {
+        assert_eq!(
+            refused(text),
+            (position, ErrorKind::TabSeparator),
+            "{text:?}"
+        );
+    }
 }
 
 #[test]

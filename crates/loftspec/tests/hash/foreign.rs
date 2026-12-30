@@ -6,7 +6,7 @@
 use loftspec::canonical::{Digest, Domain, digest};
 use loftspec::ids::{DecisionId, RequirementId};
 use loftspec::model::decision::NodeRef;
-use loftspec::model::document::Document;
+use loftspec::model::document::{Companions, Document};
 use loftspec::model::edge::{Edge, SubjectRole};
 use loftspec::model::hash::{
     ContentHash, StateView, hash_document, hash_indexed_with_views, state_view,
@@ -20,7 +20,7 @@ use crate::common::{key, slug, small_document};
 
 /// [`requiring`] whose root Component provides the copied Interface and whose decision names
 /// the copied Requirement as affected.
-fn crossing() -> Document {
+pub(super) fn crossing() -> Document {
     let mut document = requiring();
     document.edges.extend([
         provides(MODEL, INTERFACE),
@@ -108,7 +108,11 @@ fn renaming_a_handle_leaves_the_content_root_and_the_state_root() {
 fn the_state_view_of_a_tree_with_a_copy_ends_with_its_pins_after_the_lint_digest() {
     let document = crossing();
     let roots = hash_document(&document).unwrap().roots;
-    let view = state_view(&document, &roots, StateView::Two, Some("rules: []\n"));
+    let companions = Companions {
+        lint: Some("rules: []\n"),
+        monitoring: None,
+    };
+    let view = state_view(&document, &roots, StateView::Two, companions);
     let members = view.as_array().unwrap();
     let pins = roots.pins.unwrap();
     assert_eq!(members.last(), Some(&json!({ "pins": pins })));
@@ -117,7 +121,7 @@ fn the_state_view_of_a_tree_with_a_copy_ends_with_its_pins_after_the_lint_digest
             .get("lintConfiguration")
             .is_some()
     );
-    let one = state_view(&document, &roots, StateView::One, None);
+    let one = state_view(&document, &roots, StateView::One, Companions::default());
     assert_eq!(
         one.as_array().unwrap().last(),
         Some(&json!({ "pins": pins }))

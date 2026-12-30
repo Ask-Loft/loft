@@ -57,14 +57,15 @@ impl Trees {
         ]
     }
 
-    /// The path of every copy that any version holds, in path order.
-    pub(super) fn copies(&self) -> std::collections::BTreeSet<SpecPath> {
+    /// Every file that any version holds, by path with its role, but the record files that
+    /// [`Trees::flats`] reads by key: those stand where their records' slugs place them.
+    pub(super) fn singles(&self) -> BTreeMap<SpecPath, Role> {
         [self.base.as_ref(), Some(&self.ours), Some(&self.theirs)]
             .into_iter()
             .flatten()
             .flat_map(|tree| tree.files.iter())
-            .filter(|(_, (role, _))| matches!(role, Role::Copy { .. }))
-            .map(|(path, _)| path.clone())
+            .filter(|(_, (role, _))| role.slug().is_none())
+            .map(|(path, (role, _))| (path.clone(), role.clone()))
             .collect()
     }
 

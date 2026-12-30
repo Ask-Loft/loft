@@ -26,6 +26,7 @@ Absent values are `null`; an empty string is not absent.
 | Binding root | `loftspec/bindings/1` | `[[key, label, aliases, contentHash], …]` |
 | State root | `loftspec/state/1` | `[format, algorithm, documentKey, contentRoot, bindingRoot, derivedFrom]`, then optional members |
 | Pins | `loftspec/pins/1` | `[[documentKey, interfaceKey, publishSequence, stateRoot, interfaceHash], …]` |
+| Monitoring declaration | `loftspec/monitoring-declaration/1` | the text of `spec/berth.yaml`, as one string |
 | Conflict | `loftspec/conflict/1` | `[holder, field, base, ours, theirs]` |
 
 ### Node
@@ -98,6 +99,11 @@ which they were recorded; `contentHash` is computed from the tree, never read fr
 state view's `format` is `loftspec/1`, its `algorithm` `sha256-jcs/1`, and `derivedFrom` is
 `{authoredStateId, contentAddress, publishSequence}` or `null`.
 
+A tree that holds a monitoring declaration, `spec/berth.yaml`, adds the member
+`{"monitoringDeclaration": <declaration digest>}` to its state view under every state view, after
+the extensions root where there is one and before the lint configuration's member. A tree without
+the file has the state view it had before the Format defined the file.
+
 A tree that holds a copy of another document's Interface adds a last member to its state view,
 `{"pins": <pins digest>}`, after the lint configuration's member where there is one. The pins
 view lists each copy as the other document's key, the Interface's key, the publish sequence it
@@ -163,6 +169,17 @@ under `loftspec/lint/1`; the vector `root:state` is the state view of `small-doc
 followed by `{"lintConfiguration": <lint digest>}`, digested under `loftspec/state/1`. Under state
 view 1, and under state view 2 for a tree without `spec/lint.yaml`, the state view is the one
 `small-document.json` gives.
+
+## `small-document-monitoring.json`
+
+The state root of `small-document` for a tree whose `spec/berth.yaml` holds the text
+`monitoringDeclaration` gives and whose `spec/lint.yaml` holds the text `lintConfiguration` gives,
+the one of `small-document-state-view-2.json`. The vector `monitoring` is the declaration's text as
+one JSON string, digested under `loftspec/monitoring-declaration/1`. Each vector `root:state` is
+the state view under the state view `stateView` names: the one `small-document.json` gives,
+followed by `{"monitoringDeclaration": <declaration digest>}` and, under state view 2 alone, by the
+lint configuration's member. A tree without `spec/lint.yaml` has the first of the two under both
+state views.
 
 ## `conflict-identifiers.json`
 
