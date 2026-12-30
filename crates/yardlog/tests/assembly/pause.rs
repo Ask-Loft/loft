@@ -49,7 +49,7 @@ fn a_pause_keeps_the_station_and_the_cycle_and_reads_the_assembly_as_paused() {
     assert_eq!(revision, log.root.revision);
     let assembly = log.assembly().unwrap();
     let held = assembly.pauses.iter().find(|each| each.key == key).unwrap();
-    assert_eq!(held.cause, Cause::Person);
+    assert_eq!(Cause::from(held.by), Cause::Person);
     assert_eq!(
         held.deed.act.actor,
         Actor::Person {
@@ -207,7 +207,7 @@ fn an_agent_heard_again_records_the_pause_by_an_interruption_with_its_start_its_
     let key = carried_on(&mut log, &gap, &facts());
     let assembly = log.assembly().unwrap();
     let recorded = assembly.pauses.iter().find(|each| each.key == key).unwrap();
-    assert_eq!(recorded.cause, Cause::Interruption);
+    assert_eq!(Cause::from(recorded.by), Cause::Interruption);
     assert_eq!(recorded.since, Some(at(100)));
     let resumed = recorded.resumed.as_ref().unwrap();
     let by = |deed: &Deed| (deed.act.at, deed.act.actor.clone());

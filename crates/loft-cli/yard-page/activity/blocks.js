@@ -1,7 +1,8 @@
 // Each block drawn by its kind, from its current version: a note, a question, drawn once answered
 // as the decisions that settle it, an approval or a plan with its outcome, a task, a decision
 // whose question is not in Yard Log, and a `loft` view. Each card offers who wrote it, its
-// version and when, and its earlier versions, an approval's and a plan's each with its verdict.
+// version and when, and its earlier versions, an approval's and a plan's each with its verdict,
+// and the person's comments on it with who made them and when.
 // A block drawn in an Assembly's view also shows the marks that view draws for it, and a question
 // that waits there is drawn as the form that answers it.
 
@@ -13,6 +14,7 @@ import { PLAN_APPROVAL } from '../answers/answers.js';
 import { loftView } from '../loft/index.js';
 import { icon } from '../drawing/icons.js';
 import { optionCard, optionGrid, questionHead } from '../answers/question-card.js';
+import { commentList } from '../answers/comment.js';
 import { decidedVersions } from './yard-log.js';
 
 /**
@@ -21,12 +23,14 @@ import { decidedVersions } from './yard-log.js';
  *   beside what any block shows, such as an Assembly's marks.
  * @typedef {{ blocks: Map<string, Block>, decisions: Map<string, Block[]>, marked: Set<string>,
  *   waiting: Set<string>, onAnswer?: (block: Block) => void, branch?: string,
- *   marks?: Marks, replaced?: Map<string, import('./yard-log.js').Replaced>,
+ *   marks?: Marks, gap?: Marks, replaced?: Map<string, import('./yard-log.js').Replaced>,
  *   onBlock?: (key: string) => void, answerHere?: (block: Block) => Node | null, folded?: boolean }} Context
  *   `folded` draws each block as its head and its short words, what it holds beyond them folded
  *   beneath, as an Assembly's record lists them. `answerHere` draws what
  *   answers a block that waits where the view answers it, the form of a question or the bar that
- *   decides an approval or a plan, and none where it does not.
+ *   decides an approval or a plan, and none where it does not. `gap` draws what a question that
+ *   raises a gap of a sub-assembly stands on, beside its prompt, whether it is asked, open or
+ *   answered.
  */
 
 const KINDS = {
@@ -82,7 +86,9 @@ export function card(block, context) {
   return h(
     'article',
     { class: classes, id: `block-${block.id}`, dataset: { key: block.key, kind: block.kind } },
-    asking ? here : content(block, context, here),
+    asking ? [here, context.gap?.(block) ?? null] : content(block, context, here),
+    // What answers a block here shows its comments with the field that sends another.
+    here ? null : commentList(block),
     // A question answered here asks, and says no more: not where it was asked, nor who wrote it. What
     // is settled in an Assembly's record says both in its own line and its fold.
     asking || settled ? null : context.marks?.(block) ?? null,
@@ -366,11 +372,13 @@ function question(block, context) {
   const context_ = body.contextHtml ? html(body.contextHtml, 'prose context') : null;
   const settled = isSettled(block, context);
   const decided = decisions.map((decision) => decisionRow(decision, context, { id: `block-${decision.id}`, dataset: { key: decision.key } }, settled ? takenBy(decision, answer) : null));
+  const gap = context.gap?.(block) ?? null;
   if (answer) {
     const replaced = settled && !decided.length ? context.replaced?.get(block.key) : undefined;
     const prompt = h('h4', { class: 'prompt' }, body.prompt);
     return [
       decided.length ? decided : settled ? titleRow(replaced ? replacedTitle(replaced, context) : prompt, answeredBy(answer)) : prompt,
+      gap,
       settled ? null : answerLine(body, answer, decided.length > 0),
       answer.notes ? h('p', { class: 'answer-notes' }, answer.notes) : null,
       kept.details(
@@ -388,6 +396,7 @@ function question(block, context) {
   return [
     decided,
     head,
+    gap,
     context_,
     options,
     waiting

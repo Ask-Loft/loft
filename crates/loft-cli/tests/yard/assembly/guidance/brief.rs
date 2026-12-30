@@ -100,6 +100,26 @@ fn at_qa_the_brief_says_to_write_the_project_s_delivery_steps_as_open_tasks_of_s
 }
 
 #[test]
+fn at_ship_the_brief_says_to_ask_the_person_to_merge_the_pull_request_and_wait_on_it() {
+    let said = "ask the person to merge it, in a `question` of the `ship` stage with the options \
+                `Merged` and `Not merged`, and wait on it: nothing else tells you of the merge.";
+    let text = text_at(&at_ship(), "ship");
+    assert!(
+        text.contains("Once the pull request is open and every task of Ship is done or dropped"),
+        "{text}"
+    );
+    assert!(text.contains(said), "{text}");
+    assert!(!text_at(&at_qa(), "qa").contains(said));
+}
+
+#[test]
+fn the_build_brief_of_an_assembly_with_no_split_says_nothing_of_starting_a_sub_assembly() {
+    let text = text_at(&building(), "build");
+    assert!(!text.contains("ask the person to start it"), "{text}");
+    assert!(!text.contains("`Start <name>`"), "{text}");
+}
+
+#[test]
 fn at_ship_the_brief_lists_each_delivery_step_neither_done_nor_dropped_with_its_state() {
     let yard = at_ship();
     let active = json!([step(

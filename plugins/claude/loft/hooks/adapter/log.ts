@@ -65,10 +65,15 @@ export function workingStage(doc: Doc, asker: Asker): { id: string; owned: boole
   return { id: stage.id, owned: isAsker(owner, asker) }
 }
 
+/** The Assembly a `loft yard read` document holds, if it holds one. */
+export function assemblyOf(doc: Doc): Record<string, unknown> | undefined {
+  const log = isObject(doc.yardLog) ? doc.yardLog : undefined
+  return isObject(log?.assembly) ? log.assembly : undefined
+}
+
 /** The station of the current cycle of the Assembly a `loft yard read` document holds, if it holds one. */
 export function assemblyStation(doc: Doc): string | undefined {
-  const log = isObject(doc.yardLog) ? doc.yardLog : undefined
-  return stationOf(isObject(log?.assembly) ? log.assembly : undefined)
+  return stationOf(assemblyOf(doc))
 }
 
 /** The last stage that is no longer `planned`: a stage the mod opens goes after it. */

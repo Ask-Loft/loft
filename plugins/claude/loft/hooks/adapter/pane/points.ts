@@ -1,10 +1,11 @@
 // The points of an Assembly's intent as the pane shows them, in Markdown that each surface draws:
 // the intent's own, by their numbers, with each aim's reason and what the work leaves out; and for
-// a spec diff each point with the names of the nodes that meet it (the Feature "Keep the Yard page
-// beside the session").
+// a spec diff what its flag calls for, the size it measures beside the size the intent holds, and
+// each point with the names of the nodes that meet it (the Feature "Keep the Yard page beside the
+// session").
 
-import type { PaneBlock, PaneView } from '../../../types'
-import { records, textOf as text } from '../../model'
+import type { PaneBlock, PaneFlag, PaneFlaggedPart, PaneView } from '../../../types'
+import { counted, records, textOf as text } from '../../model'
 
 type Body = Record<string, unknown>
 
@@ -47,8 +48,33 @@ function ofAnswer(body: Body, view: PaneView): string[] {
   return [...listed('The intent, answered', answers), ...listed('Left open', records(body.open).map(open => item('-', line(open.what), because(open))))]
 }
 
+/** The part a flag names, as the page names it: a sub-assembly's by its number and its name, where it has one, or the main's own. */
+function whose({ subAssembly, name, main }: PaneFlaggedPart) {
+  if (main) return "the main's own part"
+  return name ? `${subAssembly}. ${line(name)}` : `sub-assembly ${subAssembly}`
+}
+
+/** What the flag `flag` calls for, in the page's words: a split, with the size the spec diff measures, or a change of the split, with each part that measures L or XL. */
+function calledFor(flag: PaneFlag | null): string[] {
+  if (flag === null) return []
+  const words = flag.calls === 'split' ? `Measures ${flag.size}, which calls for a split` : `Its split calls for a change: ${flag.parts.map(part => `${whose(part)} measures ${part.size}`).join(', ')}`
+  return [`**${words}.**`]
+}
+
+/**
+ * For the approval of a spec diff, what its flag calls for, first, then the size it measures with the
+ * figures it came from, beside the size the intent holds, as `loft yard read` gives them.
+ */
+function ofMeasure(body: Body, view: PaneView): string[] {
+  const diff = view.specDiff
+  if (body.gate !== 'spec-approved' || !diff) return []
+  const { size, features, requirements, criteria, intentSize } = diff.measure
+  const from = `${counted(features, 'Feature', 'Features')}, ${counted(requirements, 'Requirement', 'Requirements')} and ${counted(criteria, 'criterion', 'criteria')}`
+  return [...calledFor(diff.flag), `Measures **${size}**, from ${from}${intentSize ? `; the intent holds ${intentSize}` : ''}.`]
+}
+
 /** What an approval shows after its Markdown, or in its place; empty where it holds no points. */
 export function pointsOf(block: PaneBlock, view: PaneView): string {
   const { body } = block.version
-  return [...ofIntent(body), ...ofAnswer(body, view)].join('\n\n')
+  return [...ofIntent(body), ...ofMeasure(body, view), ...ofAnswer(body, view)].join('\n\n')
 }

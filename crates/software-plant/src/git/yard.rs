@@ -1,15 +1,21 @@
 //! The calls with which Yard Client finds Yard Log of a worktree, as the git simulator scripts
 //! them: the top of the worktree, the repository's common directory, whether git ignores a
-//! path, a name of git's configuration, whether a revision holds a path, a branch's reflog,
-//! whether a branch is local and the branch it tracks, and the commits of the branch checked out
-//! that added a path.
+//! path, a name of git's configuration, whether a revision holds a path, a branch's reflog or that
+//! of `HEAD`, whether a branch is local or remote-tracking, the branch it tracks, the
+//! remote-tracking branches, the repository's worktrees, the commits of the branch checked out
+//! that added a path, whether one commit holds another, and the commit a revision names.
 
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
 use super::{GitScenario, NOT_A_REPOSITORY, Reply, Repository};
+
+mod flag;
+mod refs;
+mod status;
 
 /// The calls of Yard Client's store.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -31,14 +37,42 @@ pub enum YardCall {
     Flag,
     /// `git rev-parse -q --verify <revision>:<path>`
     ObjectAt,
-    /// `git reflog show --format=%gs refs/heads/<branch> --`
+    /// `git reflog show --format=%gs <reference> --`, of a branch as `refs/heads/<branch>` or of
+    /// `HEAD`
     Reflog,
-    /// `git show-ref --verify -q refs/heads/<branch>`
+    /// `git reflog show --date=unix --format=%gd %gs <reference> --`, as [`Self::Reflog`] with when
+    /// each entry was written
+    TimedReflog,
+    /// `git show-ref --verify -q <reference>`, of `refs/heads/<branch>` or
+    /// `refs/remotes/<remote>/<branch>`
     ShowRef,
     /// `git for-each-ref --format=%(upstream:short) refs/heads/<branch>`
     Upstream,
+    /// `git for-each-ref --format=%(refname:lstrip=2) refs/remotes/`
+    RemoteBranches,
+    /// `git worktree list --porcelain`
+    WorktreeList,
     /// `git log --first-parent --diff-filter=A --format=%ct -- <path>`
     Added,
+    /// `git merge-base --is-ancestor <commit> <of>`
+    IsAncestor,
+    /// `git rev-parse -q --verify <revision>^{commit}`
+    CommitOf,
+}
+
+/// What a revision ends with where a call asks for the commit it names.
+const PEELED: &str = "^{commit}";
+
+/// A worktree of the repository, as `git worktree list` names it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Worktree {
+    pub path: String,
+    /// The commit its HEAD names: all zeros before the first commit.
+    pub head: String,
+    /// Its branch, or none on a detached HEAD.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branch: Option<String>,
 }
 
 /// What a repository holds for Yard Client's calls.
@@ -60,16 +94,36 @@ pub struct Yard {
     /// The subject of each entry of a branch's reflog, newest first, by the branch.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub reflogs: BTreeMap<String, Vec<String>>,
+    /// When each entry of a branch's reflog was written, in seconds, by the branch; a branch it
+    /// leaves out was written as the oldest entry of the reflog of `HEAD`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub reflog_at: BTreeMap<String, u64>,
     /// The local branches beside the one checked out.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub branches: Vec<String>,
+    /// The remote-tracking branches, each named short as git names it, such as `origin/develop`,
+    /// sorted.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub remote_branches: Vec<String>,
     /// The upstream of each local branch that tracks one, short as git names it, by the branch.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub upstreams: BTreeMap<String, String>,
+    /// The repository's worktrees, the main one first; with none, the worktree the call runs in
+    /// alone.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub worktrees: Vec<Worktree>,
     /// The time in seconds of each commit of the checked-out branch's first-parent chain that
     /// added a path, newest first, by the path.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub added: BTreeMap<String, Vec<u64>>,
+    /// Whether a commit is an ancestor of another, or the other itself, by `<commit> <of>`; a pair
+    /// the scenario does not give names a commit git does not hold.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub ancestry: BTreeMap<String, bool>,
+    /// The full id of the commit each revision names, by the revision; a full commit id that an
+    /// [`Self::ancestry`] pair names names itself, and any other revision no commit.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub revisions: BTreeMap<String, String>,
 }
 
 impl Yard {
@@ -103,50 +157,16 @@ impl GitScenario {
         self
     }
 
-    /// The same repository, in which `branch`'s reflog holds an entry for each of `subjects`,
-    /// newest first; with none, its reflog is empty.
+    /// The same repository, with the worktree at `path`, whose HEAD names `head` on `branch`, or
+    /// is detached where none is given, listed after those before it.
     #[must_use]
-    pub fn with_reflog(mut self, branch: &str, subjects: &[&str]) -> Self {
-        self.repository_mut().yard.reflogs.insert(
-            branch.to_owned(),
-            subjects.iter().map(|&subject| subject.to_owned()).collect(),
-        );
+    pub fn with_worktree(mut self, path: &str, head: &str, branch: Option<&str>) -> Self {
+        self.repository_mut().yard.worktrees.push(Worktree {
+            path: path.to_owned(),
+            head: head.to_owned(),
+            branch: branch.map(str::to_owned),
+        });
         self
-    }
-
-    /// The same repository, holding the local branch `branch` beside the one checked out, where
-    /// it is neither that one nor held already.
-    #[must_use]
-    pub fn with_branch(mut self, branch: &str) -> Self {
-        let repository = self.repository_mut();
-        if !held(repository, branch) {
-            repository.yard.branches.push(branch.to_owned());
-        }
-        self
-    }
-
-    /// The same repository, in which the local branch `branch` tracks `upstream`, named short as
-    /// git names it, such as `origin/develop` for a remote's branch or `main` for a local one.
-    /// A `branch` other than the one checked out is held beside it.
-    #[must_use]
-    pub fn tracking(self, branch: &str, upstream: &str) -> Self {
-        let mut tracked = self.with_branch(branch);
-        tracked
-            .repository_mut()
-            .yard
-            .upstreams
-            .insert(branch.to_owned(), upstream.to_owned());
-        tracked
-    }
-
-    /// The same repository, whose checked-out branch was created from `from` with
-    /// `git switch -c`, and in which `from` is a local branch.
-    #[must_use]
-    pub fn cut_from(mut self, from: &str) -> Self {
-        let branch = self.repository_mut().branch.clone().unwrap_or_default();
-        let subject = format!("branch: Created from {from}");
-        self.with_branch(from)
-            .with_reflog(&branch, &[subject.as_str()])
     }
 
     /// The same repository, in which the commits of the checked-out branch's first-parent chain
@@ -158,6 +178,25 @@ impl GitScenario {
             .yard
             .added
             .insert(path.to_owned(), at.to_vec());
+        self
+    }
+
+    /// The same repository, in which `of` holds `commit`, as an ancestor or as itself, where
+    /// `holds` says, and else does not, both commits git holds.
+    #[must_use]
+    pub fn ancestry(mut self, commit: &str, of: &str, holds: bool) -> Self {
+        self.repository_mut()
+            .yard
+            .ancestry
+            .insert(format!("{commit} {of}"), holds);
+        self
+    }
+
+    /// The same repository, in which the revision `revision`, such as a branch, a tag or an
+    /// abbreviated id, names the commit whose full id is `commit`.
+    #[must_use]
+    pub fn naming(mut self, revision: &str, commit: &str) -> Self {
+        (self.repository_mut().yard.revisions).insert(revision.to_owned(), commit.to_owned());
         self
     }
 
@@ -200,13 +239,30 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
         ["rev-parse", "-q", "--verify", object] if object.contains(':') => {
             Some((YardCall::ObjectAt, vec![*object]))
         }
+        ["rev-parse", "-q", "--verify", peeled] => {
+            Some((YardCall::CommitOf, vec![peeled.strip_suffix(PEELED)?]))
+        }
         ["reflog", "show", "--format=%gs", reference, "--"] => {
             Some((YardCall::Reflog, vec![*reference]))
         }
+        [
+            "reflog",
+            "show",
+            "--date=unix",
+            "--format=%gd %gs",
+            reference,
+            "--",
+        ] => Some((YardCall::TimedReflog, vec![*reference])),
         ["show-ref", "--verify", "-q", reference] => Some((YardCall::ShowRef, vec![*reference])),
         ["for-each-ref", "--format=%(upstream:short)", reference] => {
             Some((YardCall::Upstream, vec![*reference]))
         }
+        [
+            "for-each-ref",
+            "--format=%(refname:lstrip=2)",
+            "refs/remotes/",
+        ] => Some((YardCall::RemoteBranches, vec![])),
+        ["worktree", "list", "--porcelain"] => Some((YardCall::WorktreeList, vec![])),
         [
             "log",
             "--first-parent",
@@ -215,6 +271,9 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
             "--",
             path,
         ] => Some((YardCall::Added, vec![*path])),
+        ["merge-base", "--is-ancestor", commit, of] => {
+            Some((YardCall::IsAncestor, vec![*commit, *of]))
+        }
         _ => None,
     }
 }
@@ -263,7 +322,7 @@ pub(super) fn answer(
     dir: &Path,
 ) -> Reply {
     match call {
-        YardCall::Status => status(repository),
+        YardCall::Status => status::status(repository),
         YardCall::TopLevel => Reply::ok(format!("{}\n", top_level(repository, dir))),
         YardCall::CommonDir => Reply::ok(format!("{}\n", common_dir(repository))),
         YardCall::Locate => Reply::ok(format!(
@@ -289,22 +348,25 @@ pub(super) fn answer(
             None => Reply::fail(1, ""),
         },
         YardCall::Flag => match repository.config.get(operands[0]) {
-            Some(value) => flag(operands[0], value),
+            Some(value) => flag::flag(operands[0], value),
             None => Reply::fail(1, ""),
         },
         YardCall::ObjectAt => match repository.yard.objects.get(operands[0]) {
             Some(object) => Reply::ok(format!("{object}\n")),
             None => Reply::fail(1, ""),
         },
-        YardCall::Reflog => reflog(repository, operands[0]),
+        YardCall::Reflog => refs::reflog(repository, operands[0], false),
+        YardCall::TimedReflog => refs::reflog(repository, operands[0], true),
+        YardCall::WorktreeList => Reply::ok(worktrees(repository, dir)),
         YardCall::ShowRef => {
-            if local(repository, operands[0]).is_some() {
+            if refs::exists(repository, operands[0]) {
                 Reply::ok("")
             } else {
                 Reply::fail(1, "")
             }
         }
-        YardCall::Upstream => match local(repository, operands[0]) {
+        YardCall::RemoteBranches => refs::remote_branches(repository),
+        YardCall::Upstream => match refs::local(repository, operands[0]) {
             Some(branch) => {
                 let upstream = repository.yard.upstreams.get(branch);
                 Reply::ok(format!("{}\n", upstream.map_or("", String::as_str)))
@@ -312,22 +374,58 @@ pub(super) fn answer(
             None => Reply::ok(""),
         },
         YardCall::Added => added(repository, operands[0]),
+        YardCall::IsAncestor => {
+            let pair = format!("{} {}", operands[0], operands[1]);
+            match repository.yard.ancestry.get(&pair) {
+                Some(true) => Reply::ok(""),
+                Some(false) => Reply::fail(1, ""),
+                None => {
+                    // git names the first of the two it holds no commit of: as a commit's name
+                    // where it is a full id, and as an object's otherwise. `HEAD` names one once
+                    // the branch has a commit.
+                    let committed = repository.head.commit.is_some();
+                    let held = |commit: &&str| {
+                        (*commit == "HEAD" && committed) || holds_commit(repository, commit)
+                    };
+                    let unknown = operands[..2].iter().find(|commit| !held(commit));
+                    let named = unknown.unwrap_or(&operands[0]);
+                    let kind = if full_id(named) { "commit" } else { "object" };
+                    Reply::fail(128, format!("fatal: Not a valid {kind} name {named}\n"))
+                }
+            }
+        }
+        YardCall::CommitOf => match commit_of(&repository.yard, operands[0]) {
+            Some(commit) => Reply::ok(format!("{commit}\n")),
+            None => Reply::fail(1, ""),
+        },
     }
 }
 
-/// The local branch `refs/heads/<branch>` names: the one checked out or one the scenario holds
-/// beside it.
-fn local<'a>(repository: &Repository, reference: &'a str) -> Option<&'a str> {
-    reference
-        .strip_prefix("refs/heads/")
-        .filter(|branch| held(repository, branch))
+/// The full id of the commit `revision` names in `yard`: the one it scripts for it, or the
+/// revision itself where it is a full commit id that an ancestry pair names.
+fn commit_of(yard: &Yard, revision: &str) -> Option<String> {
+    if let Some(commit) = yard.revisions.get(revision) {
+        return Some(commit.clone());
+    }
+    let named = (yard.ancestry.keys()).any(|pair| pair.split(' ').any(|each| each == revision));
+    (full_id(revision) && named).then(|| revision.to_owned())
 }
 
-/// Whether `branch` is a local branch of the repository: the one checked out or one the scenario
-/// holds beside it.
-fn held(repository: &Repository, branch: &str) -> bool {
-    repository.branch.as_deref() == Some(branch)
-        || repository.yard.branches.iter().any(|each| each == branch)
+/// Whether `revision` is a full commit id.
+fn full_id(revision: &str) -> bool {
+    revision.len() == 40
+        && revision
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// Whether the repository holds the commit whose full id is `commit`: the one checked out, one a
+/// revision names, or one an ancestry pair names.
+fn holds_commit(repository: &Repository, commit: &str) -> bool {
+    let yard = &repository.yard;
+    repository.head.commit.as_deref() == Some(commit)
+        || yard.revisions.values().any(|each| each == commit)
+        || commit_of(yard, commit).is_some()
 }
 
 /// What `log --first-parent --diff-filter=A --format=%ct -- <path>` prints: the time of each
@@ -345,71 +443,37 @@ fn added(repository: &Repository, path: &str) -> Reply {
     Reply::ok(times.map(|at| at.to_string() + "\n").collect::<String>())
 }
 
-/// What `config --type=bool --get <name>` prints of `value`: `true` for `true`, `yes`, `on` in
-/// any case and a number other than 0, `false` for `false`, `no`, `off`, 0 and the empty value,
-/// and git's error for any other.
-fn flag(name: &str, value: &str) -> Reply {
-    let word = value.to_ascii_lowercase();
-    let read = match word.as_str() {
-        "true" | "yes" | "on" => Some(true),
-        "" | "false" | "no" | "off" => Some(false),
-        _ => word.parse::<i64>().ok().map(|number| number != 0),
+/// What `worktree list --porcelain` prints: each worktree's path, HEAD and branch, each ended by
+/// a blank line; where the scenario lists none, the worktree the call runs in.
+fn worktrees(repository: &Repository, dir: &Path) -> String {
+    let own = || Worktree {
+        path: top_level(repository, dir),
+        head: repository
+            .head
+            .commit
+            .clone()
+            .unwrap_or_else(|| "0".repeat(40)),
+        branch: repository.branch.clone(),
     };
-    match read {
-        Some(read) => Reply::ok(format!("{read}\n")),
-        None => Reply::fail(
-            128,
-            format!("fatal: bad boolean config value '{value}' for '{name}'\n"),
-        ),
-    }
-}
-
-/// What `reflog show --format=%gs <reference> --` prints: the subject of each entry of the
-/// branch's reflog, newest first, or git's `bad revision` where the scenario gives none.
-fn reflog(repository: &Repository, reference: &str) -> Reply {
-    let subjects = reference
-        .strip_prefix("refs/heads/")
-        .and_then(|branch| repository.yard.reflogs.get(branch));
-    match subjects {
-        Some(subjects) => Reply::ok(
-            subjects
-                .iter()
-                .flat_map(|subject| [subject.as_str(), "\n"])
-                .collect::<String>(),
-        ),
-        None => Reply::fail(128, format!("fatal: bad revision '{reference}'\n")),
-    }
-}
-
-/// The branch and path fields of porcelain v2 that Yard reads. Modes and object
-/// ids stand in for the contents, which the scenario does not script.
-fn status(repository: &Repository) -> Reply {
-    use std::fmt::Write as _;
-    if repository.yard.stalled_status {
-        loop {
-            std::thread::park();
-        }
-    }
-    let branch = repository.branch.as_deref().unwrap_or("(detached)");
-    let mut out = format!("# branch.head {branch}\0");
-    let mut entries = repository.status.iter().collect::<Vec<_>>();
-    entries.sort_by_key(|e| (e.code == "??", &e.path));
-    for entry in entries {
-        let path = &entry.path;
-        if entry.code == "??" {
-            if !repository.yard.ignored.contains(path) {
-                let _ = write!(out, "? {path}\0");
+    let listed = if repository.yard.worktrees.is_empty() {
+        vec![own()]
+    } else {
+        repository.yard.worktrees.clone()
+    };
+    let mut printed = String::new();
+    for worktree in &listed {
+        let _ = writeln!(
+            printed,
+            "worktree {}\nHEAD {}",
+            worktree.path, worktree.head
+        );
+        match &worktree.branch {
+            Some(branch) => {
+                let _ = writeln!(printed, "branch refs/heads/{branch}");
             }
-        } else {
-            let code = entry.code.replace(' ', ".").replace('R', "A");
-            let _ = write!(out, "1 {code} N... 100644 100644 100644 0 0 {path}\0");
-            if let Some(from) = &entry.from {
-                let _ = write!(out, "1 D. N... 100644 000000 000000 0 0 {from}\0");
-            }
+            None => printed.push_str("detached\n"),
         }
+        printed.push('\n');
     }
-    Reply {
-        optional_lock: Some(super::INDEX_LOCK),
-        ..Reply::ok(out)
-    }
+    printed
 }

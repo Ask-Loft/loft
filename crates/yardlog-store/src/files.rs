@@ -7,8 +7,9 @@ use std::path::{Path, PathBuf};
 use loft_ports::journal::Changes;
 use loft_ports::path::RelPath;
 use loft_ports::sync::read_if_present;
-use yardlog::YardLog;
 use yardlog::codec::ROOT;
+use yardlog::log::Root;
+use yardlog::{Format, YardLog};
 
 use crate::YardStoreError;
 
@@ -48,6 +49,11 @@ impl Folder {
         &self.rel
     }
 
+    /// The path from the top of the worktree of the folder's file `name`.
+    pub(crate) fn rel_path(&self, name: &str) -> RelPath {
+        RelPath::new(format!("{}/{name}", self.rel))
+    }
+
     pub(crate) fn path(&self) -> PathBuf {
         self.tree.join(&self.rel)
     }
@@ -62,16 +68,33 @@ impl Folder {
         self.read(ROOT)
     }
 
+    /// Yard Log's root alone, read from its bytes as they are, with no lock taken: none where
+    /// Yard Log was never opened, and the format of a root newer than this `loft` reads.
+    pub(crate) fn read_root(&self) -> Result<Option<Result<Root, Format>>, YardStoreError> {
+        let Some(bytes) = self.root()? else {
+            return Ok(None);
+        };
+        let unreadable = |error| YardStoreError::Unreadable {
+            folder: self.rel.clone(),
+            error,
+        };
+        let format = yardlog::codec::read_format(&bytes).map_err(unreadable)?;
+        if !format.is_known() {
+            return Ok(Some(Err(format)));
+        }
+        let root = yardlog::codec::read_root(&bytes).map_err(unreadable)?;
+        Ok(Some(Ok(root)))
+    }
+
     /// The files of `log` whose bytes differ from those `read` met in the folder under the same
     /// lock, by their paths from the top of the worktree; a file the read did not meet is written.
     pub(crate) fn changes(&self, read: &Read, log: &YardLog) -> Changes {
         let mut changes = Changes::default();
         for (name, text) in log.files() {
             if read.get(&name).map(Vec::as_slice) != Some(text.as_bytes()) {
-                changes.write.insert(
-                    RelPath::new(format!("{}/{name}", self.rel)),
-                    text.into_bytes(),
-                );
+                changes
+                    .write
+                    .insert(self.rel_path(&name), text.into_bytes());
             }
         }
         changes

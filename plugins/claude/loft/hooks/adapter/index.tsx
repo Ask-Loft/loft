@@ -1,5 +1,6 @@
 // Yard Client's hooks: once `loft yard protocol` shows that the `loft` the plugin runs speaks a
-// protocol this mod speaks, they register Yard's tools, keep a page server running, send the
+// protocol this mod speaks, they register Yard's tools, which the Yard home records once a session
+// for `loft yard doctor`, keep a page server running, send the
 // agent's questions, plans and tasks to Yard Log and the session's events to the page server.
 // Otherwise they leave Claude Code as it is and tell the person once (the Features "Yard's tools",
 // "Keep the mod and loft in step" and "Start with the session"). Where the protocol is one this
@@ -24,6 +25,7 @@ import { askQuestions, ownDialog, presentPlan, waitOn } from './asking/asking'
 import { capture, checkCapture } from './asking/capture'
 import { descriptor, INDEPENDENT, LISTENS, OBSERVATIONS } from './contract'
 import { registerEvents } from './events/events'
+import { flushAtBeat, startFlush } from './flushing'
 import { flush } from './outbox'
 import { registerDraw } from './pane/draw'
 import { registerCommand, registerPane, showBeside } from './pane/follow'
@@ -32,12 +34,12 @@ import { beat, BEAT } from './server'
 import { callerOf, checkKey, continued, pageNoted, PLUGIN, prepare, reset, run, state } from './state'
 import { mirrorCreated, mirrorUpdated } from './tasks'
 import { endAssigned } from './events/task-writes'
-import { argumentsOf, commandOf, specOf, startedPage, toolsOf, type ToolName } from './tools'
+import { actionsOf, argumentsOf, commandOf, specOf, startedPage, toolsOf, type ToolName } from './tools'
 
 /** The plugin's version: the same as the `loft` it is released with (`tests/project/plugins/mod.rs`). */
 export const PLUGIN_VERSION = '3.0.0-alpha.3'
 /** The oldest and the newest yard protocol this mod speaks. */
-export const PROTOCOLS = { oldest: 1, newest: 6 } as const
+export const PROTOCOLS = { oldest: 1, newest: 7 } as const
 
 function protocolRange({ oldest, newest }: { oldest: number; newest: number }): string {
   return `${oldest}${newest === oldest ? '' : `–${newest}`}`
@@ -77,6 +79,22 @@ export async function ensureYardAtTurn($: EngineInterface): Promise<void> {
   if (state.isOn) await relist($)
   else if (!state.checked.has(checkKey(session, root))) await ensureYard($, root, session)
   if (state.isOn) state.listed.add(session)
+  if (state.isOn) void recordRegistration($, root)
+}
+
+/**
+ * Has the Yard home record, once a session, that the mod registered Yard's tools in it, so that
+ * `loft yard doctor --session` can tell whether the session sees them (the Feature "Yard's tools").
+ * It runs after any record of the session a `/clear` or a resume continues; a `loft` that keeps no
+ * such record refuses it, and is let be.
+ */
+async function recordRegistration($: EngineInterface, cwd: string): Promise<void> {
+  const session = await continued($)
+  if (state.registered.has(session)) return
+  state.registered.add(session)
+  const tools = toolsOf(state.settings.protocol ?? PROTOCOLS.oldest).map(name => `mcp__${PLUGIN}__${name}`)
+  const stdin = JSON.stringify({ session, tools })
+  await yard($, state.settings, cwd, ['claude', 'hook', '--registered'], { stdin, beyond: false }).catch(() => undefined)
 }
 
 /**
@@ -89,8 +107,9 @@ async function relist($: EngineInterface): Promise<void> {
   await registerTools($, toolsOf(state.settings.protocol ?? PROTOCOLS.oldest).filter(name => !listed.has(`mcp__${PLUGIN}__${name}`)))
 }
 
+/** Registers the tools `names`, `yard_assembly` offering the actions the `loft` the mod runs has. */
 async function registerTools($: EngineInterface, names: readonly ToolName[]): Promise<void> {
-  await Promise.all(names.map(name => $.tool.register(specOf(name))))
+  await Promise.all(names.map(name => $.tool.register(specOf(name, state.settings.actions))))
 }
 
 async function enable($: EngineInterface, cwd: string, session: string): Promise<boolean> {
@@ -138,8 +157,10 @@ export async function turnOnIfAsked($: EngineInterface): Promise<void> {
 async function turnOn($: EngineInterface, cwd: string, doc: Doc, protocol: number): Promise<true> {
   state.waits = false
   state.settings.protocol = protocol
+  state.settings.actions = actionsOf(doc)
   state.adapter = protocol >= 2 ? descriptor(PLUGIN_VERSION, protocol) : undefined
   await registerTools($, toolsOf(protocol))
+  void recordRegistration($, cwd)
   if (protocol >= INDEPENDENT) state.box.relay = state.settings
   else state.box.tokenPath = await tokenPathOf($, doc.home)
   // Where `loft` translates the observation format this mod writes, it is sent observations;
@@ -164,10 +185,13 @@ async function turnOn($: EngineInterface, cwd: string, doc: Doc, protocol: numbe
     $.ui.toast(`The loft plugin's yardListen setting waits for a newer loft: loft ${String(doc.loft ?? '')} speaks the yard protocol ${protocol}, so the page opens on this machine alone until loft is brought up to date.`, { timeoutMs: 15000 })
   }
   void beat($, state.settings, state.server, state.box, await continued($), cwd)
+  startFlush($, state.settings, state.flushing, cwd)
   $.clock.every(BEAT, async () => {
     state.server.ticks += 1
-    void beat($, state.settings, state.server, state.box, await continued($), await $.session.cwd())
+    const current = await $.session.cwd()
+    void beat($, state.settings, state.server, state.box, await continued($), current)
     void flush($, state.box)
+    flushAtBeat($, state.settings, state.flushing, current)
   })
   // On once nothing is left that may fail: Yard Client is never turned off again.
   state.isOn = true
@@ -282,7 +306,7 @@ async function versionOf($: EngineInterface, cwd: string): Promise<string> {
 /** Serves one of Yard's tools with the document of its `loft yard` command. */
 async function callTool($: EngineInterface, name: ToolName, e: Record<string, unknown>, signal: AbortSignal) {
   if (!state.isOn) return { deny: 'Yard Client is off in this session.' }
-  const checked = argumentsOf(name, e)
+  const checked = argumentsOf(name, e, state.settings.actions)
   if ('fault' in checked) return { deny: checked.fault }
   const agentId = typeof e.agentId === 'string' ? e.agentId : undefined
   const prepared = capture(agentId, signal, async () => {
@@ -299,7 +323,8 @@ async function callTool($: EngineInterface, name: ToolName, e: Record<string, un
     ? await waitOn($, ready.cwd, ready.caller, String(checked.args.submission), signal)
     : ready.ran
   if (!succeeded(ran)) return { deny: failureOf(ran) }
-  // A started Assembly is shown on the page, as the page is shown beside the session.
+  // A started Assembly is shown on the page, as the page is shown beside the session; a
+  // sub-assembly started from its main's session is not (`startedPage`).
   const page = name === 'yard_assembly' ? startedPage(ran.doc) : undefined
   if (page !== undefined) showBeside($, page)
   return { result: JSON.stringify(ran.doc) }

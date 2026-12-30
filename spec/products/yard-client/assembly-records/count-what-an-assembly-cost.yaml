@@ -83,3 +83,36 @@ requirements:
         name: "The sum under no gate is the sum of every totals file's counts under no gate."
       - key: 01a23ee0-f587-7082-b34d-76cda364a101
         name: "Each agent is summed apart: the main agent of each host, each subagent by its session, its id and its type, and each T3 delegate by its session and its launcher, each for every model and provider it ran on."
+  - key: 01a2bc0a-10bc-7633-9fb1-b7ae04fa35c5
+    statement:
+      form: ubiquitous
+      system: "The page server"
+      shall: "give the page a main Assembly's total for its whole intent: the main's own sums and the sums of each of its sub-assemblies, each sub-assembly apart."
+    body: "Each sub-assembly's requests are counted in its own Yard Log's sums, and never in the main's, so the whole intent's total adds them up with each request counted once. History counts the sub-assemblies and not their main for the same reason."
+    criteria:
+      - key: 01a2bc0a-10bc-7633-9fb1-b7afbc179dfa
+        name: "The whole intent's total is the main's own total and the total of each sub-assembly that started, shipped and dropped ones included."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7b05c006ea1
+        name: "A sub-assembly's sums are those of its own Yard Log, by its stages, its sessions and its agents."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7b174353305
+        name: "A sub-assembly's request is counted once, in its own sums, and never in the main's own sums."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7b277c4464d
+        name: "A sub-assembly not yet started adds nothing to the total."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7b3bec46b9c
+        name: "Where the page server serves no tree that holds a sub-assembly's Yard Log and the Yard home keeps no record of it under `shipped/`, the total names that sub-assembly and is marked partial."
+      - key: 01a2bc2b-34fd-70b3-a409-144e712d61d7
+        name: "A shipped sub-assembly whose Yard Log no served tree holds is summed from the record of what it took that the Yard home keeps under `shipped/`, and the total is not marked partial for it."
+  - key: 01a2bc0a-10bc-7633-9fb1-b7b460eca7ac
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "count toward a main Assembly's task for a sub-assembly the sub-assembly's total, under the sub-assembly's sessions and agents."
+    criteria:
+      - key: 01a2bc0a-10bc-7633-9fb1-b7b5e4d1d7a0
+        name: "A read of the main gives the task's tokens as the sub-assembly's total."
+      - key: 01a2bc2b-34fd-70b3-a409-144feeca023c
+        name: "Where no worktree holds a shipped sub-assembly's Yard Log, a read of the main gives the task's tokens from the record of what the sub-assembly took that the Yard home keeps under `shipped/`."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7b66c31968a
+        name: "The task's agents are the sub-assembly's sessions and their agents, and never the main agent."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7b7ee4e69c4
+        name: "The main's own sums by task leave out the tokens of a task for a sub-assembly, which count once, in the sub-assembly's sums."

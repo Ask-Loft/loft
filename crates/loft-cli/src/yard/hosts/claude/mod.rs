@@ -12,22 +12,25 @@
 //! A session in which Yard Client waits to be asked is answered by `waiting` until it asks.
 //!
 //! With `--observations` it relays a batch of the Loft mod's observations through the translator
-//! instead (`observations`), and with `--post` an earlier mod's own request.
+//! instead (`observations`), with `--post` an earlier mod's own request, and with `--registered`
+//! it records that the mod registered Yard's tools in a session (`tools`).
 
 mod acting;
 mod command;
 mod handoff;
 mod hook;
 mod legacy;
+mod notices;
 mod observations;
 mod plan;
 mod provider;
 mod runs;
 mod session;
 mod store;
+mod tools;
 mod waiting;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use clap::{Args, Subcommand};
 use serde_json::{Value, json};
@@ -40,8 +43,9 @@ use crate::yard::failure::Failure;
 use crate::yard::hosts::hook_replies;
 use crate::yard::page::post::{self, to_running};
 use hook::Hook;
+pub use tools::{Seen, seen};
 
-const SCHEMA: &str = "loft-yard-claude-hook/4";
+const SCHEMA: &str = "loft-yard-claude-hook/5";
 
 /// Why a relay did not post what it was given.
 const UNPOSTED: &str = "The verified Yard server did not accept the post.";
@@ -63,6 +67,10 @@ pub struct Input {
     /// Translate a batch of the Loft mod's observations and relay the events they come to.
     #[arg(long, hide = true, conflicts_with = "post")]
     observations: bool,
+    /// Record that the Loft mod registered Yard's tools in a session, as the input
+    /// `{session, tools}` names them.
+    #[arg(long, hide = true, conflicts_with_all = ["post", "observations"])]
+    registered: bool,
     /// The id of the Claude Code process that runs the hook, by which a session's end hands it on
     /// to the session start that continues it.
     #[arg(long, value_name = "PID")]
@@ -81,8 +89,14 @@ pub fn run(action: Action) -> Finished {
     }
     if input.observations {
         return match observations::relay(&input.source) {
-            Ok(()) => posted(&input, &json!({})),
+            Ok(()) => finished(&input, "posted", Some(&json!({}))),
             Err(refused) => refused.stop().exit(SCHEMA, input.output.json()),
+        };
+    }
+    if input.registered {
+        return match register(&input.source) {
+            Ok(()) => finished(&input, "recorded", None),
+            Err(message) => Stop::one("claude-hook", message).exit(SCHEMA, input.output.json()),
         };
     }
     let answered = crate::yard::input::json(&input.source)
@@ -123,21 +137,30 @@ fn relay(input: &Input, path: &str) -> Finished {
     } else {
         answer
     };
-    posted(input, &answer)
+    finished(input, "posted", Some(&answer))
 }
 
-/// What a relay finished with once the page server took what it relayed, and `answer`, the
-/// part of the page server's answer the mod reads.
-fn posted(input: &Input, answer: &Value) -> Finished {
+/// Records that the mod registered Yard's tools in a session now, as the object `{session, tools}`
+/// in the file `source` names them, unless a registration of that session is kept already.
+fn register(source: &Path) -> Result<(), String> {
+    let at = crate::yard::now().map_err(Failure::message)?;
+    let given = crate::yard::input::json(source).map_err(Failure::message)?;
+    let registered = tools::Registered::read(&given, at)?;
+    let store = store::Store::of_home().ok_or("no Yard home is known")?;
+    let path = store.of_session(store::ACTIVITY, registered.session());
+    store.change(&path, |kept: &mut session::Session| {
+        kept.register(registered);
+    })
+}
+
+/// What a relay finished with once the page server took what it relayed, with `answer`, the
+/// part of the page server's answer the mod reads, or a record once it is kept, as `outcome`.
+fn finished(input: &Input, outcome: &'static str, answer: Option<&Value>) -> Finished {
     if input.output.json() {
-        json::print(&json::result(
-            SCHEMA,
-            "posted",
-            json!({ "answer": answer }),
-            Vec::new(),
-        ));
+        let fields = answer.map_or_else(|| json!({}), |answer| json!({ "answer": answer }));
+        json::print(&json::result(SCHEMA, outcome, fields, Vec::new()));
     }
-    Finished::success("posted")
+    Finished::success(outcome)
 }
 
 /// The edits under `spec/` of `agent`'s session that the command hooks heard, for a command's

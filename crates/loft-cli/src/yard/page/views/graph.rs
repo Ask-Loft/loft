@@ -5,7 +5,8 @@
 //! the change touches. A decision whose subjects changed is changed, and draws its subject edges
 //! as its own document holds them, so that a subject it lost has no edge. Beside the diagram, the
 //! diff gives the words of every added, changed and removed node and decision, before and after,
-//! and the subjects each decision gained and lost.
+//! and the subjects each decision gained and lost; and the `mentions` between what the diagram
+//! draws, which it draws no edge for, so that a sub-assembly's part can follow them.
 
 mod around;
 mod edges;
@@ -29,7 +30,7 @@ use serde_json::{Value, json};
 use super::graph_copies::{Copies, gained_interfaces, other_documents};
 use super::words;
 pub use around::around;
-use edges::edges;
+use edges::{edges, mentions};
 pub use impact::impact;
 
 /// One keyed node of a document: what a box or a tree line shows of it, and the node above it.
@@ -159,6 +160,7 @@ pub fn report(base: &Document, document: &Document) -> Value {
     };
     let decided = decisions(&decided, &documents);
     let edges = edges(&shown, &decided, &documents);
+    let mentions = mentions(&shown, &decided, document);
     // Only a decision's entry in the diff lists its subjects; its box needs none.
     let (boxes, listed): (Vec<Value>, Vec<Value>) = decided
         .into_iter()
@@ -174,6 +176,7 @@ pub fn report(base: &Document, document: &Document) -> Value {
         "nodes": nodes(&shown, &marked, &now, &then),
         "decisions": boxes,
         "edges": edges,
+        "mentions": mentions,
         "diff": (diff(&marked, &pinned.pins(), &now, &then).into_iter())
             .chain(listed)
             .chain(other_documents(base, document))

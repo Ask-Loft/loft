@@ -15,9 +15,20 @@ export const DEFAULT_PORT = 7411
 /**
  * The plugin's settings: the words that run loft, the base branch and the page server's port.
  * `notIp` holds each entry of `yardListen` that `loft yard serve --listen` refuses, which `listen`
- * leaves out, so that one typo does not keep the page server from starting.
+ * leaves out, so that one typo does not keep the page server from starting. `protocol` and
+ * `actions` are what `loft yard protocol` reported: the yard protocol, and the actions of `loft yard
+ * assembly` that `yard_assembly` offers.
  */
-export type Settings = { words: string[]; base: string; port: number; listen: string[]; notIp?: string[]; wildcards?: string[]; protocol?: number }
+export type Settings = {
+  words: string[]
+  base: string
+  port: number
+  listen: string[]
+  notIp?: string[]
+  wildcards?: string[]
+  protocol?: number
+  actions?: readonly string[]
+}
 
 function addressesOf(setting: unknown): string[] {
   return typeof setting === 'string' ? setting.split(/[\s,]+/).filter(address => address !== '') : []

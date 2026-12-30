@@ -1,0 +1,85 @@
+key: 01a298c6-b80c-7559-bb4f-e54c4070bf0b
+slug: a-sub-assembly-merges-into-its-main-assembly-s-base-branch
+title: "A sub-assembly merges into its main Assembly's base branch"
+context: "A feature of a week or more, carried on one branch, merges late into a base that moved under it, and nobody builds on it until it lands. Its work is split into parts, each on a branch of its own. A wave merges into its parent's branch, which is its base, and the format had kept room for child Assemblies on their parent's own branch."
+state:
+  kind: accepted
+  selectedOption: 01a298c6-b80c-7559-bb4f-e550f93e2db2
+  outcome: "A sub-assembly's branch is cut from its main's base branch and records it as its own base; its Yard Log names the main as its parent, and it merges into that base by a pull request of its own."
+drivers:
+  - key: 01a298c6-b80c-7559-bb4f-e54d012b71e7
+    kind: local
+    label: "Early in the base"
+    statement: "Each part reaches the base, and the people who build on it, as soon as it ships."
+  - key: 01a298c6-b80c-7559-bb4f-e54e99d4ad7e
+    kind: local
+    label: "Small merges"
+    statement: "No large merge gathers on one branch while the parts are built."
+  - key: 01a298c6-b80c-7559-bb4f-e54f77a24829
+    kind: local
+    label: "One way to split"
+    statement: "An Assembly splits one way, which the agent and the person learn once."
+options:
+  - key: 01a298c6-b80c-7559-bb4f-e550f93e2db2
+    title: "Into the main's base"
+    description: "Each sub-assembly's branch is cut from the main's base and merges into it, and the main and the others at work rebase after each merge."
+  - key: 01a298c6-b80c-7559-bb4f-e551ace27d43
+    title: "Into the main's branch"
+    description: "Each part merges into the main's branch, as a wave merges into its parent's, and the main merges into its base once."
+  - key: 01a298c6-b80c-7559-bb4f-e552d5508a66
+    title: "On the main's branch"
+    description: "Each part is a child Assembly kept on the main's branch under `.yard/<branch>/.assemblies/`, worked by a subagent."
+assessments:
+  - option: 01a298c6-b80c-7559-bb4f-e550f93e2db2
+    driver: 01a298c6-b80c-7559-bb4f-e54d012b71e7
+    rating: supports
+    rationale: "each part merges into the base once it ships"
+  - option: 01a298c6-b80c-7559-bb4f-e550f93e2db2
+    driver: 01a298c6-b80c-7559-bb4f-e54e99d4ad7e
+    rating: supports
+    rationale: "the main's branch holds little, and each part's merge is its own"
+  - option: 01a298c6-b80c-7559-bb4f-e550f93e2db2
+    driver: 01a298c6-b80c-7559-bb4f-e54f77a24829
+    rating: supports
+    rationale: "an Assembly splits only into sub-assemblies, and waves stay with plain Yard Logs"
+  - option: 01a298c6-b80c-7559-bb4f-e551ace27d43
+    driver: 01a298c6-b80c-7559-bb4f-e54d012b71e7
+    rating: conflicts
+    rationale: "no part reaches the base before the main merges"
+  - option: 01a298c6-b80c-7559-bb4f-e551ace27d43
+    driver: 01a298c6-b80c-7559-bb4f-e54e99d4ad7e
+    rating: conflicts
+    rationale: "the main's branch gathers every part before one merge"
+  - option: 01a298c6-b80c-7559-bb4f-e551ace27d43
+    driver: 01a298c6-b80c-7559-bb4f-e54f77a24829
+    rating: supports
+    rationale: "it is the way waves already split work"
+  - option: 01a298c6-b80c-7559-bb4f-e552d5508a66
+    driver: 01a298c6-b80c-7559-bb4f-e54d012b71e7
+    rating: conflicts
+    rationale: "a child merges only with its parent"
+  - option: 01a298c6-b80c-7559-bb4f-e552d5508a66
+    driver: 01a298c6-b80c-7559-bb4f-e54e99d4ad7e
+    rating: conflicts
+    rationale: "the parent's branch holds all the work until it merges"
+  - option: 01a298c6-b80c-7559-bb4f-e552d5508a66
+    driver: 01a298c6-b80c-7559-bb4f-e54f77a24829
+    rating: conflicts
+    rationale: "children and waves would be two ways to split work"
+consequences:
+  - key: 01a298c6-b80c-7559-bb4f-e553c8560e76
+    kind: benefit
+    statement: "A split feature's parts reach the base one by one, while the rest is built."
+  - key: 01a298c6-b80c-7559-bb4f-e55499034e92
+    kind: cost
+    statement: "The main and each sub-assembly at work rebase after each merge."
+  - key: 01a298c6-b80c-7559-bb4f-e555a833da9d
+    kind: obligation
+    statement: "A sub-assembly's base branch is its main's base branch, where a wave's is its parent's branch."
+subjects:
+  - role: affected
+    node: 01a2377e-15ef-72f6-a525-6c9c9e07da5a
+  - role: affected
+    node: 01a288ff-9939-705b-aa7c-fa57aa794139
+  - role: outcome
+    node: 01a298c6-b80d-72be-b5a4-7ab18d331de7

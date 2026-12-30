@@ -20,7 +20,7 @@ use std::path::Path;
 use clap::Args;
 use serde_json::{Value, json};
 use yardlog::assembly::standing::{State, standing};
-use yardlog::assembly::titles;
+use yardlog::assembly::{answered, titles};
 use yardlog::record::assembly::{Assembly, Cycle};
 use yardlog::record::line::Station;
 use yardlog::{Actor, Agent, YardLog};
@@ -34,7 +34,7 @@ use crate::yard::caller::Caller;
 use crate::yard::failure::{self, Failure};
 use crate::yard::working_tree::{Follows, target};
 
-pub const SCHEMA: &str = "loft-yard-assembly-brief/1";
+pub const SCHEMA: &str = "loft-yard-assembly-brief/2";
 const BRIEFED: &str = "briefed";
 const NONE: &str = "none";
 const PLAIN: &str = "The branch's Yard Log is a plain one, so no brief";
@@ -102,7 +102,13 @@ fn attempt(dir: &Path, args: BriefArgs) -> Result<(&'static str, Value), Failure
             "The Assembly stands at no station of its line",
         ));
     };
-    briefed(&log, &dir, assembly, (cycle, station), &mut fields);
+    briefed(
+        (&log, &branch),
+        &dir,
+        assembly,
+        (cycle, station),
+        &mut fields,
+    );
     fields["workedEarlier"] = json!(worked_earlier(&log, cycle, caller.agent.as_ref()));
     Ok((BRIEFED, fields))
 }
@@ -126,9 +132,9 @@ fn none(mut fields: Value, note: &str) -> (&'static str, Value) {
 }
 
 /// Puts into `fields` the brief of `station`, where the Assembly in the directory `tree` whose
-/// Yard Log is `log` is in `cycle`.
+/// Yard Log is `log`, on `branch`, is in `cycle`.
 fn briefed(
-    log: &YardLog,
+    (log, branch): (&YardLog, &Branch),
     tree: &Path,
     assembly: &Assembly,
     (cycle, station): (&Cycle, &Station),
@@ -157,8 +163,9 @@ fn briefed(
         ),
     ];
     text.extend(returned::sections(log, assembly, (cycle, station), fields));
-    text.extend(inputs::of(log, assembly, station, tree));
-    text.push(reminders::of(station));
+    text.extend(inputs::of(log, assembly, station, (tree, branch)));
+    let main = answered::asked(log).is_some_and(|intent| !intent.split.is_empty());
+    text.push(reminders::of(station, main));
     fields["text"] = json!(text.join("\n\n"));
 }
 

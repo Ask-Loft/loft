@@ -2,11 +2,15 @@
 //! sends them. The tree's current branch's Yard Log reads as `loft yard read` gives it, with
 //! every version of each block; one carried from another branch reads the same way, marked as
 //! inherited, and takes no answer or decision. Answers are recorded through the same rules as
-//! `loft yard answer`, on the channel `page`. Each session's activity says whether the session
-//! has stopped, unheard for a minute, so that the page ends what it left going on.
+//! `loft yard answer`, on the channel `page`, and so are the person's comments (`comment`). Each
+//! session's activity says whether the session has stopped, unheard for a minute, so that the
+//! page ends what it left going on.
 
 pub mod assembly;
+pub mod comment;
+mod intent;
 pub mod markdown;
+mod sub_assemblies;
 pub mod token_sums;
 
 use std::path::{Path, PathBuf};
@@ -26,6 +30,7 @@ use crate::yard::branch::{Branch, log_of};
 use crate::yard::caller::{Caller, Continuations};
 use crate::yard::commands::answer::{OUTCOME, PARTLY, Recorded, answer_input, record};
 use crate::yard::commands::consultation;
+use crate::yard::commands::read::following::Following;
 use crate::yard::commands::read::{
     SCHEMA as READ_SCHEMA, named_nodes, settler, shown, with_models,
 };
@@ -33,6 +38,7 @@ use crate::yard::failure::Failure;
 use crate::yard::page::render_log::Selection;
 use crate::yard::page::served::is_served;
 use crate::yard::page::{render_spec_diff, sessions};
+use crate::yard::session::guard::pinned;
 use crate::yard::session::session_files;
 
 const ANSWER_SCHEMA: &str = "loft-yard-answer/1";
@@ -148,7 +154,10 @@ fn inherited(place: &Place, branch: &str, beyond: Beyond) -> Result<Value, Failu
 
 /// Yard Log as a read with every version renders it, recording nothing, with its Markdown
 /// rendered, every submission it sent, the spec nodes an Assembly's tasks and decisions name with
-/// those around them, the activity its sessions keep, the sums of their token totals and of their
+/// those around them, where the tree's own Assembly's branch stands against its base, the merges
+/// of sub-assemblies that moved that base and the commit of that branch that holds each state root
+/// it pinned, a main's sub-assemblies, the activity its
+/// sessions keep, the sums of their token totals, with a main's whole intent's, and of their
 /// consultation files, and whether it is `inherited` from the branch the tree's was cut from.
 fn shown_with_versions(branch: &Branch, held: Held, inherited: bool) -> Result<Value, Failure> {
     let selection = Selection {
@@ -165,15 +174,28 @@ fn shown_with_versions(branch: &Branch, held: Held, inherited: bool) -> Result<V
     // The nodes are read from what is held, which the read then takes.
     let nodes = named_nodes(&held)
         .and_then(|keys| render_spec_diff::around(log_of(&held)?, branch.tree(), &keys));
+    // Only the tree's own branch stands against its base where the tree's HEAD is.
+    let following = (!inherited).then(|| Following::of(branch, &held, true));
+    let (subs, split) = sub_assemblies::of(branch, &held).unzip();
     let mut fields = shown(branch, held, &selection, &continuations)?.0;
     if let Some(nodes) = nodes {
         fields["yardLog"]["assembly"]["nodes"] = nodes;
+    }
+    if let Some(following) = following {
+        following.put(&mut fields);
+        pinned::put(branch, &mut fields);
+    }
+    if let Some(subs) = subs {
+        fields["yardLog"]["assembly"]["subAssemblies"] = subs;
     }
     markdown::render_document(&mut fields);
     let activity = session_files::read(&branch.store, SessionFile::Activity);
     let totals = session_files::read(&branch.store, SessionFile::Tokens);
     with_models(&mut fields, &totals);
     fields["tokenSums"] = token_sums::sums(&totals, &activity);
+    if let Some(split) = split {
+        split.put(&mut fields["tokenSums"]);
+    }
     layout.fill(&mut fields["tokenSums"]);
     fields["consultationSums"] = consultation::report(&branch.store, &activity, &stages).into();
     fields["activity"] = Value::Array(activity);
@@ -183,12 +205,12 @@ fn shown_with_versions(branch: &Branch, held: Held, inherited: bool) -> Result<V
 
 /// What the page sent, as JSON, with the branch of the served tree it names: `{ tree, branch }`,
 /// where the branch is the one the tree is on, since the page changes only that branch's Yard Log
-/// and never one it inherited.
+/// and never one it inherited. A branch that cannot be located is answered by `fail`.
 fn sent_to_branch(
     home: &Home,
     body: &[u8],
     port: u16,
-    schema: &str,
+    fail: impl FnOnce(Failure) -> Response,
 ) -> Result<(Value, Branch), Response> {
     let Ok(sent) = serde_json::from_slice::<Value>(body) else {
         return Err(Response::refused(
@@ -198,8 +220,7 @@ fn sent_to_branch(
         ));
     };
     let tree = served_tree(home, sent["tree"].as_str())?;
-    let branch = Branch::locate(&tree, Beyond { port })
-        .map_err(|failure| answer_failure(failure, schema))?;
+    let branch = Branch::locate(&tree, Beyond { port }).map_err(fail)?;
     if sent["branch"].as_str() != Some(branch.store.branch()) {
         return Err(Response::refused(
             409,
@@ -214,7 +235,8 @@ fn sent_to_branch(
 /// answer as `loft yard answer` takes it, and keeps in `sessions` the end of each session's plan
 /// mode that an approval makes.
 pub fn answer(home: &Home, sessions: &Sessions, body: &[u8], port: u16) -> Response {
-    let (sent, branch) = match sent_to_branch(home, body, port, ANSWER_SCHEMA) {
+    let failed = |failure| answer_failure(failure, ANSWER_SCHEMA);
+    let (sent, branch) = match sent_to_branch(home, body, port, failed) {
         Ok(found) => found,
         Err(refused) => return refused,
     };

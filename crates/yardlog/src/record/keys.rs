@@ -50,6 +50,8 @@ record_keys! {
     SubmissionKey,
     /// The key of an answer to a question, or of the outcome of an approval or a plan.
     ResponseKey,
+    /// The key of the person's comment on a block that waited on them.
+    CommentKey,
     /// The key of one cycle of an Assembly: one visit to a station.
     CycleKey,
     /// The key of one pause of an Assembly.

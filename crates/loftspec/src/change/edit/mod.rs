@@ -1,6 +1,7 @@
 //! Editing a document held in memory by key: finding a node or a decision, detaching a node with
-//! every node beneath it, inserting such a subtree under a parent at a position, and moving a
-//! node to another parent or position. Each edit is checked whole before it changes anything,
+//! every node beneath it, inserting such a subtree under a parent at a position, moving a node to
+//! another parent or position, and replacing a node's own content in place. Each edit is checked
+//! whole before it changes anything,
 //! so a refused edit leaves the document as it was. No edit sets or changes a slug its caller
 //! does not give: the codec writes each node where its parent and its slug place it.
 //!
@@ -86,6 +87,8 @@ pub enum Refusal {
         path: SpecPath,
         holder: Option<NodeId>,
     },
+    #[error("a {0} without a key names no node to replace")]
+    Keyless(NodeKind),
 }
 
 /// The refusal of a Component at the root without a slug, naming its key where it has one.
@@ -211,6 +214,24 @@ pub fn move_node(
     Ok(())
 }
 
+/// Gives the node that carries `with`'s key the own content `with` holds, every field but the
+/// nodes beneath it: the node keeps every node beneath it, its place in its parent's list and,
+/// as a root Component replaced by a Component, its slug.
+///
+/// # Errors
+///
+/// [`Refusal::Keyless`] when `with` has no key, and [`Refusal::UnknownNode`] when the document
+/// holds no node of its key.
+pub fn replace(document: &mut Document, with: OwnedNode) -> Result<(), Refusal> {
+    let node = with.node();
+    let id = node.id().ok_or(Refusal::Keyless(node.kind()))?;
+    let steps = path(document, id).ok_or(Refusal::UnknownNode(id))?;
+    let ((_, position), parent) = steps.split_last().expect("a node is beneath the root");
+    let old = take(document, &steps);
+    put(document, parent, *position, with.adopting(old));
+    Ok(())
+}
+
 fn check_insert(
     document: &Document,
     parent: &Parent,
@@ -288,10 +309,10 @@ fn check_keys(document: &Document, subtree: &Subtree) -> Result<(), Refusal> {
     Ok(())
 }
 
-/// The steps to `parent`; none for the root.
 /// The parent of `node` and the keys of the nodes of its kind there, in order, `node`'s among
 /// them; none when the document does not hold it.
-pub(crate) fn siblings(document: &Document, node: NodeId) -> Option<(Parent, Vec<Option<Key>>)> {
+#[must_use]
+pub fn siblings(document: &Document, node: NodeId) -> Option<(Parent, Vec<Option<Key>>)> {
     let steps = path(document, node)?;
     let above = &steps[..steps.len() - 1];
     let (parent, nodes) = if above.is_empty() {

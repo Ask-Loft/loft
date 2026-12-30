@@ -1,0 +1,50 @@
+key: 01a298c6-b80d-72be-b5a4-7a15557605f4
+slug: yard-client-reads-the-base-as-git-last-fetched-it
+title: "Yard Client reads the base as git last fetched it"
+context: "An Assembly follows its base, so that it rebases while the work is young. Someone else's merge into the base reaches the machine only once git fetches it, and `loft` reaches no network for git."
+state:
+  kind: accepted
+  selectedOption: 01a298c6-b80d-72be-b5a4-7a185da02335
+  outcome: "Yard Client reads the base from the remote-tracking branch that the local base branch tracks, as it stands, and keeps the Assembly's merge base with it apart from `git.yaml`, which is taken against the local base branch; the agent fetches the base at each station's start and between tasks."
+drivers:
+  - key: 01a298c6-b80d-72be-b5a4-7a1623c64e20
+    kind: local
+    label: "No network for git"
+    statement: "`loft` runs no git command that reaches the network."
+  - key: 01a298c6-b80d-72be-b5a4-7a17d9dc6932
+    kind: local
+    label: "Fresh enough"
+    statement: "An Assembly learns of a move of its base before it would rebase."
+options:
+  - key: 01a298c6-b80d-72be-b5a4-7a185da02335
+    title: "As last fetched"
+    description: "Yard Client reads the remote-tracking branch as it stands, and the agent fetches at each station's start and between tasks."
+  - key: 01a298c6-b80d-72be-b5a4-7a190dea7d7b
+    title: "Fetched by Yard Client"
+    description: "Yard Client fetches the base while an Assembly is at work."
+assessments:
+  - option: 01a298c6-b80d-72be-b5a4-7a185da02335
+    driver: 01a298c6-b80d-72be-b5a4-7a1623c64e20
+    rating: supports
+    rationale: "Yard Client only reads the refs git keeps"
+  - option: 01a298c6-b80d-72be-b5a4-7a185da02335
+    driver: 01a298c6-b80d-72be-b5a4-7a17d9dc6932
+    rating: supports
+    rationale: "the agent fetches at the moments it would rebase"
+  - option: 01a298c6-b80d-72be-b5a4-7a190dea7d7b
+    driver: 01a298c6-b80d-72be-b5a4-7a1623c64e20
+    rating: conflicts
+    rationale: "it fetches in the background of every session"
+  - option: 01a298c6-b80d-72be-b5a4-7a190dea7d7b
+    driver: 01a298c6-b80d-72be-b5a4-7a17d9dc6932
+    rating: supports
+    rationale: "a move shows without any agent's step"
+consequences:
+  - key: 01a298c6-b80d-72be-b5a4-7a1ab365cbcf
+    kind: cost
+    statement: "A move of the base shows on the page only once an agent or the person has fetched it."
+subjects:
+  - role: affected
+    node: 01a27faa-6a6f-7318-bcf5-2eebe000361c
+  - role: outcome
+    node: 01a298c6-b80d-72be-b5a4-7a44370d91e4

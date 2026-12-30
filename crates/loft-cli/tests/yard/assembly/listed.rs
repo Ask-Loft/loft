@@ -16,9 +16,10 @@ fn listed(yard: &Yard) -> Value {
     served.get("/api/trees").json()
 }
 
-/// `yard` on `branch`, at `at` seconds past [`EPOCH`].
+/// `yard` on `branch`, beside the local branch `develop`, at `at` seconds past [`EPOCH`].
 fn moved_to(yard: &mut Yard, branch: &str, at: u64) {
     yard.git = GitScenario::clean_on(branch)
+        .with_branch("develop")
         .with_config("user.name", "Ada Reader")
         .with_config("user.email", "ada@example.com");
     yard.clock = Clock::fixed(EPOCH + at);

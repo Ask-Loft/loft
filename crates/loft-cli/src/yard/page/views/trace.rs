@@ -1,10 +1,12 @@
 //! The `trace` view: the counts and outcome of the document `loft reconcile` prints, with the
 //! criteria under each Feature or Interface whose file the branch added or changed against
-//! the base revision. Each gives its Requirements with their statements. Each criterion names
-//! its Requirement and records how the branch changed it, its tests and its rules. The view
-//! omits the repository-wide lists of tests and findings.
+//! the base revision. A main Assembly's view covers too each Feature or Interface that holds a
+//! criterion of its whole approved spec diff, though the base now holds it as a sub-assembly merged
+//! it (the Feature "Ship a split feature"). Each gives its Requirements with their statements. Each
+//! criterion names its Requirement and records how the branch changed it, its tests and its rules.
+//! The view omits the repository-wide lists of tests and findings.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use loftspec::base::content::statement::Statement;
@@ -21,13 +23,14 @@ use crate::tree::opened::Opened;
 use crate::tree::{base, reconcile, status};
 
 /// What a `trace` view is computed over: the tree under `root`, opened, the repository's
-/// `state`, and the `base` revision.
+/// `state`, the `base` revision, and the criteria it covers beside the branch's, `covered`.
 pub struct Over<'a> {
     pub git: &'a GitCommand,
     pub root: &'a Path,
     pub opened: &'a Opened,
     pub state: RepoState,
     pub base: &'a str,
+    pub covered: &'a BTreeSet<Key>,
 }
 
 /// The report of a `trace` view: the tree is read once, for the reconciliation, the nodes
@@ -63,7 +66,7 @@ pub fn report(over: &Over<'_>) -> Result<Value, Stop> {
         let in_branch = sites
             .get(id.key())
             .is_some_and(|site| base.files.get(&site.path) != over.opened.files.get(&site.path));
-        if in_branch {
+        if in_branch || holds_any(node, over.covered) {
             owners.push(owner(document, node, &links));
         }
     });
@@ -74,6 +77,18 @@ pub fn report(over: &Over<'_>) -> Result<Value, Stop> {
         "features": features,
         "interfaces": interfaces,
     }))
+}
+
+/// Whether `node` holds beneath it a criterion whose key is one of `keys`.
+fn holds_any(node: Node<'_>, keys: &BTreeSet<Key>) -> bool {
+    let mut holds = false;
+    if !keys.is_empty() {
+        node.walk(&mut |below| {
+            holds |= below.kind() == NodeKind::Criterion
+                && below.id().is_some_and(|id| keys.contains(&id.key()));
+        });
+    }
+    holds
 }
 
 /// What each node's record carries beside its words, by its key: how it differs from the base, the

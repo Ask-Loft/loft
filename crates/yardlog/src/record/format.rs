@@ -9,7 +9,7 @@ pub struct Format(u32);
 
 impl Format {
     /// The format this `loft` writes, and the newest it reads.
-    pub const CURRENT: Self = Self(4);
+    pub const CURRENT: Self = Self(5);
 
     /// The first format in which a version of a task records its cycle and the version it repeats.
     pub const WITH_CYCLES: Self = Self(4);
@@ -43,6 +43,15 @@ impl Format {
     pub fn is_known(self) -> bool {
         self <= Self::CURRENT
     }
+
+    /// The format that adds a wave's `parent` to the root.
+    pub const PARENT: Self = Self(5);
+
+    /// The format that adds to an Assembly's merge the station it found the Assembly at.
+    pub const MERGE_STATION: Self = Self(5);
+
+    /// The format that adds the person's comments on a block that waits on them.
+    pub const COMMENTS: Self = Self(5);
 }
 
 impl fmt::Display for Format {

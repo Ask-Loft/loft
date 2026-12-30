@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loft-yard-assembly-size-1.json",
+  "title": "The result of `loft yard assembly size --format json`, version 1: the size of a piece of work, from the repository's shipped Assemblies of a like reach or from its reach, with the figures it came from, or the error that stopped the command",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "outcome",
+        "tree",
+        "commonDir",
+        "size",
+        "source",
+        "reach",
+        "reachSize",
+        "compared",
+        "bounds",
+        "errors"
+      ],
+      "properties": {
+        "tree": {
+          "description": "The top of the worktree whose `.yard/` was read",
+          "type": "string"
+        },
+        "commonDir": {
+          "description": "The repository's git common directory, by which Yard Client's home keeps the records of the Assemblies that shipped in it",
+          "type": "string"
+        },
+        "size": {
+          "description": "The work's size",
+          "$ref": "#/$defs/size"
+        },
+        "source": {
+          "description": "`history` where at least three shipped Assemblies were compared, and the size is the one their median days from start to merge fall in; `reach` where fewer were, and the size is the one the reach gives",
+          "enum": [
+            "history",
+            "reach"
+          ]
+        },
+        "reach": {
+          "description": "The work's reach, as given",
+          "$ref": "#/$defs/reach"
+        },
+        "reachSize": {
+          "description": "The size the reach alone gives: the smallest whose bounds hold each of its five figures, else XL",
+          "$ref": "#/$defs/size"
+        },
+        "compared": {
+          "description": "Each shipped Assembly of the repository whose own reach gives the size the work's reach gives, a main Assembly left out, by when it merged",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "name",
+              "reach",
+              "days",
+              "size"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "reach": {
+                "$ref": "#/$defs/reach"
+              },
+              "days": {
+                "description": "The calendar days from its start to its merge, rounded up",
+                "type": "integer",
+                "minimum": 0
+              },
+              "size": {
+                "description": "The size its days fall in",
+                "$ref": "#/$defs/size"
+              }
+            }
+          }
+        },
+        "bounds": {
+          "description": "The bounds of S, M and L, from the smallest: at most these Features, Requirements, criteria, parts, tasks and days from start to merge; XL is all that lies beyond L",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "size",
+              "features",
+              "requirements",
+              "criteria",
+              "parts",
+              "tasks",
+              "days"
+            ],
+            "properties": {
+              "size": {
+                "$ref": "#/$defs/size"
+              },
+              "features": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "requirements": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "criteria": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "parts": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tasks": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "days": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "schema": {
+          "const": "loft-yard-assembly-size/1"
+        },
+        "outcome": {
+          "description": "`sized`: the work's size was given",
+          "const": "sized"
+        },
+        "errors": {
+          "type": "array",
+          "maxItems": 0
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "outcome",
+        "errors"
+      ],
+      "properties": {
+        "schema": {
+          "const": "loft-yard-assembly-size/1"
+        },
+        "outcome": {
+          "const": "error"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/error"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "size": {
+      "enum": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ]
+    },
+    "reach": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "features",
+        "requirements",
+        "parts",
+        "tasks"
+      ],
+      "properties": {
+        "features": {
+          "description": "The Features added, changed or removed",
+          "type": "integer",
+          "minimum": 0
+        },
+        "requirements": {
+          "description": "The Requirements added, changed or removed",
+          "type": "integer",
+          "minimum": 0
+        },
+        "criteria": {
+          "description": "The criteria added, changed or removed; a shipped Assembly whose record an earlier `loft` kept without them has none, and is compared as one of no criteria",
+          "type": "integer",
+          "minimum": 0
+        },
+        "parts": {
+          "description": "The parts of the code touched",
+          "type": "integer",
+          "minimum": 0
+        },
+        "tasks": {
+          "description": "The tasks taken",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "byte": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "message",
+        "sites"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "repository",
+            "git",
+            "store"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "byte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sites": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/site"
+          }
+        }
+      }
+    }
+  }
+}

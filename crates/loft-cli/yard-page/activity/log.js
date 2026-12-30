@@ -33,7 +33,8 @@ import { waitingIn } from './waiting.js';
  *   place?: { repository: string, main: boolean },
  *   chosen?: { stage?: string, block?: string },
  *   onChoose?: (stage: string, block?: string) => void,
- *   marks?: import('./blocks.js').Marks, replaced?: Map<string, import('./yard-log.js').Replaced>,
+ *   marks?: import('./blocks.js').Marks, gap?: import('./blocks.js').Marks,
+ *   replaced?: Map<string, import('./yard-log.js').Replaced>,
  *   onBlock?: (key: string) => void, bannered?: boolean, begun?: boolean,
  *   isAssembly?: boolean }} LogContext
  * `bannered` says the Yard Log's banners stand above the view already, as above an Assembly's line.
@@ -142,6 +143,7 @@ export function timelineContext(log, context) {
     branch: log.yardLog?.branch,
     onAnswer: answering ? (block) => answering(block.key) : undefined,
     marks: context.marks,
+    gap: context.gap,
     replaced: context.replaced,
     onBlock: context.onBlock,
     order: prefs.order(),

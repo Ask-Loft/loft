@@ -1,0 +1,103 @@
+key: 01a298c6-b80d-72be-b5a4-7a681684f97a
+slug: ship-a-split-feature
+name: "Ship a split feature"
+body: |
+  A sub-assembly ships as any Assembly does, by a pull request into its base, which is its main's base. Once its merge is recorded, the main hears of it: its task for the sub-assembly is done with the merge commit, and the main tells its own agent and each other sub-assembly at work that their base moved. The sub-assembly's agent records the merge as any Assembly's does; where its session has ended, the main's agent, which checks its sub-assemblies' pull requests with the forge's own command line, records it instead.
+
+  Until then, each merged part is kept from the system's users as its `hiddenBy` says. Once every sub-assembly has merged or been dropped, the main rebases onto a base that holds them, and its own last task makes the feature available to the system's users and removes what kept each part from them. The main then proves its whole intent at its QA, as the users will meet it, and ships by pull request. Where nothing is left, as where no part needed keeping from the users, its branch holds no commit its base lacks and a pull request would hold nothing, so the main ships on its sub-assemblies' merges once the person approves its ship request, with no pull request of its own. Where `.yard/` is committed, the main's branch holds the commits of its Yard Log, so it ships them by pull request, and its Yard Log reaches the base, where a publish labels it.
+tags:
+  - yard-command
+  - needs-repository
+  - git
+realizes:
+  - 01a12ff0-f5e5-7095-8fa8-24b80bc83d86
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71b305365c69
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a298c6-b80d-72be-b5a4-7a690839719e
+    statement:
+      form: event_driven
+      when: "an agent records the merge of a sub-assembly's pull request"
+      system: "`loft yard assembly pr`"
+      shall: "make the main Assembly's task for the sub-assembly done, with the merge commit as the commit that completed it."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a6a4b86a587
+        name: "The main's Yard Log is the one that the worktree on the main's branch holds."
+      - key: 01a298c6-b80d-72be-b5a4-7a6b9e5b581d
+        name: "The main's task is written in an Act of the main's Yard Log, apart from the sub-assembly's."
+      - key: 01a298c6-b80d-72be-b5a4-7a6c72cbae89
+        name: "Where no worktree on the main's branch holds the main's Yard Log, the merge is recorded in the sub-assembly alone, and the result says that the main was not told."
+  - key: 01a298c6-b80d-72be-b5a4-7a6dff851609
+    statement:
+      form: event_driven
+      when: "an agent records the merge of a sub-assembly's pull request"
+      system: "`loft yard assembly pr`"
+      shall: "record in the main Assembly's Yard Log that its base moved, with the sub-assembly's name and its merge commit."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a6eb664f2b6
+        name: "A read of the main gives the move among its base's moves."
+  - key: 01a298d5-86f0-75c5-89ca-82c8a5f44dc3
+    statement:
+      form: event_driven
+      when: "an agent of a main Assembly records the merge of a sub-assembly's pull request, naming the main's task for it"
+      system: "`loft yard assembly pr`"
+      shall: "make the task done and record the move in the main's Yard Log, as the sub-assembly's own record of its merge does."
+    criteria:
+      - key: 01a298d5-86f0-75c5-89ca-82c904c52608
+        name: "The merge is recorded in the sub-assembly's Yard Log too, where a worktree on its branch holds it."
+      - key: 01a298d5-86f0-75c5-89ca-82cabcb0255f
+        name: "A merge recorded already for the task is left as it is."
+      - key: 01a298d5-86f0-75c5-89ca-82cb3cfa3ed0
+        name: "A task that names no sub-assembly, or one that has not started, is refused, naming the task."
+  - key: 01a298d5-86f0-75c5-89ca-82cccb89ac42
+    statement:
+      form: ubiquitous
+      system: "QA's proof of a main Assembly"
+      shall: "cover each criterion of the main's whole approved spec diff, its sub-assemblies' parts included, with the tests linked to it and whether they pass."
+    criteria:
+      - key: 01a298d5-86f0-75c5-89ca-82cd8aeffce4
+        name: "A criterion of a sub-assembly's part that the base now holds is covered as the main's own."
+      - key: 01a298d5-86f0-75c5-89ca-82ce2b6dd011
+        name: "A criterion of a dropped sub-assembly's part is covered as the main's own."
+      - key: 01a298d5-86f0-75c5-89ca-82cf3db56c08
+        name: "A criterion with no linked test reads as not verified."
+  - key: 01a298c6-b80d-72be-b5a4-7a70fe406e66
+    statement:
+      form: event_driven
+      when: "an agent ships a main Assembly whose branch holds no commit its base lacks, with its gate ship approved passed"
+      system: "`loft yard assembly ship`"
+      shall: "record the Assembly as shipped on its sub-assemblies' merges and close its Yard Log as shipped."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a71cc3a9e30
+        name: "The record names each shipped sub-assembly with its merge commit, and each dropped one with its drop."
+      - key: 01a298c6-b80d-72be-b5a4-7a7348e3fb39
+        name: "A read of the Assembly gives it as shipped, with no pull request."
+  - key: 01a298c6-b80d-72be-b5a4-7a74eb595a03
+    statement:
+      form: unwanted
+      if: "an agent ships with `loft yard assembly ship` an Assembly that is not a main, whose branch holds a commit its base lacks, a sub-assembly of which is neither shipped nor dropped, or whose gate ship approved has not passed"
+      system: "`loft yard assembly ship`"
+      shall: "refuse and name which."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a7584b75141
+        name: "An Assembly with no split is refused, saying to ship it by pull request."
+      - key: 01a298c6-b80d-72be-b5a4-7a7609f65849
+        name: "A branch that holds a commit its base lacks is refused, naming the commit and saying to ship by pull request."
+      - key: 01a298c6-b80d-72be-b5a4-7a775fa21c68
+        name: "A sub-assembly that is neither shipped nor dropped is named."
+      - key: 01a298d5-86f0-75c5-89ca-82d07fb75b8d
+        name: "A main whose gate ship approved has not passed is refused, naming the gate."
+      - key: 01a298c6-b80d-72be-b5a4-7a78694a98a9
+        name: "No file is changed."
+  - key: 01a298c7-c249-765e-8074-7437f128b3f4
+    statement:
+      form: event_driven
+      when: "an agent drops a sub-assembly with the person's reason"
+      system: "`loft yard close`"
+      shall: "drop the main Assembly's task for the sub-assembly, with the drop's reason."
+    criteria:
+      - key: 01a298c7-c249-765e-8074-743805085446
+        name: "The main's task is written in an Act of the main's Yard Log, apart from the sub-assembly's."
+      - key: 01a298c7-c249-765e-8074-7439cee64f3b
+        name: "Where no worktree on the main's branch holds the main's Yard Log, the drop is recorded in the sub-assembly alone, and the result says that the main was not told."

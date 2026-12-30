@@ -174,6 +174,14 @@ Doctor checks Claude Code project settings and local [managed settings files](ht
 Check the effective policy in Claude Code if your organization also manages settings
 remotely. Verify a custom `loftCommand` separately. Doctor never runs that setting.
 
+Doctor reports each MCP server named `loft` in Claude Code's configuration, in `.claude.json`,
+a `.mcp.json` or the managed `managed-mcp.json`, as a fault, enabled or not: the Loft mod's
+Yard tools take that name, so such a server hides them. Rename it, for example to
+`loft-server`. With `--session ID`, doctor says whether that Claude Code session sees the
+tools: seen once the session called one, registered where the mod registered them and the
+session called none, and unknown where the Yard home keeps nothing of it. Claude Code may hold
+registered tools back until a tool search names them, and doctor gives a search that loads them.
+
 After recovery, run `loft yard page` again in the original worktree and use the address
 it prints. A pending question keeps its original submission. Reconnect to it instead of
 sending a duplicate. The page can work even while automatic notifications are unavailable.
@@ -269,6 +277,12 @@ rest. It names an observation the same way where the page server can't read its 
 holds another event under its id; any other event the server rejects names none, and is sent again. A `loft` that reports no observation format, or another one, gets the mod's own events, as
 before. Once a session has worked where Loft is used, `loft` goes on hearing of it wherever it
 moves, until it ends.
+
+`loft yard protocol` also lists, in `assemblyActions` (from `loft-yard-protocol/6`), each action
+`loft yard assembly` runs. The mod's `yard_assembly` offers only those, or, for a `loft` that lists
+none, the actions of protocols 6 and 7: `start`, `back`, `pause`, `resume` and `pr`. A call naming
+another is refused, naming `action`, and runs nothing. Where a `loft yard` command refuses a call's
+usage, exiting 2, the tool error gives what `loft` printed on standard error.
 
 The guards need none of the mod's events to have arrived: the hooks keep each edit under `spec/`
 they hear, so the next call is judged by it at once, and they judge a call even where they cannot

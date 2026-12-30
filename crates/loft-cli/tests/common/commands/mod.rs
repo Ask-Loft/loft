@@ -3,6 +3,7 @@
 //! command to a rule read it; the first argument is the subcommand, which names its schema.
 
 mod fixture;
+mod split;
 
 use loftspec::model::node::Node;
 
@@ -43,7 +44,7 @@ pub type Entry = (&'static str, &'static [&'static str], Fixture, &'static str);
 
 /// Each command by the slug of its Feature, with the arguments that run it, its fixture and its
 /// schema. `import v1` keeps the schema `import`, released before a second import source existed.
-pub const COMMANDS: [Entry; 52] = [
+pub const COMMANDS: [Entry; 57] = [
     (
         "the-yard-provider-hook",
         &["yard", "hook", "--provider", "grok-build"],
@@ -337,6 +338,13 @@ pub const COMMANDS: [Entry; 52] = [
         Fixture::Clean,
         "yard-assembly-pr",
     ),
+    // Over the clean fixture the branch has no Yard Log, so the ship is refused for it.
+    (
+        "ship-a-split-feature",
+        &["yard", "assembly", "ship", "--session", "s1"],
+        Fixture::Clean,
+        "yard-assembly-ship",
+    ),
     // Over the clean fixture the branch has no Yard Log, so the brief gives none.
     (
         "start-each-station-from-its-inputs",
@@ -352,12 +360,57 @@ pub const COMMANDS: [Entry; 52] = [
         Fixture::Clean,
         "yard-assembly-check",
     ),
+    // Over the clean fixture no Assembly has shipped, so the work is sized from its reach.
+    (
+        "size-the-work",
+        &[
+            "yard",
+            "assembly",
+            "size",
+            "--features",
+            "1",
+            "--requirements",
+            "3",
+            "--criteria",
+            "9",
+            "--parts",
+            "1",
+            "--tasks",
+            "2",
+            "--session",
+            "s1",
+        ],
+        Fixture::Clean,
+        "yard-assembly-size",
+    ),
+    // In the sub-assembly's worktree, the part of its main's approved spec diff is written onto
+    // the tree.
+    (
+        "write-a-sub-assembly-s-part-onto-its-tree",
+        &["yard", "assembly", "part", "--session", "s1"],
+        Fixture::SubAssembly,
+        "yard-assembly-part",
+    ),
     // The protocol needs no repository.
     (
         "loft-yard-protocol",
         &["yard", "protocol"],
         Fixture::Empty,
         "yard-protocol",
+    ),
+    // A flush reads the outbox alone: it needs no repository.
+    (
+        "loft-yard-flush",
+        &["yard", "flush"],
+        Fixture::Empty,
+        "yard-flush",
+    ),
+    // A status reads the outbox alone: it needs no repository.
+    (
+        "loft-yard-status",
+        &["yard", "status"],
+        Fixture::Empty,
+        "yard-status",
     ),
     // A continuation is the machine's: it needs no repository.
     (

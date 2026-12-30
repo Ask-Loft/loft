@@ -62,25 +62,3 @@ fn the_yard_skill_tells_the_agent_to_plan_at_the_start_of_each_branch_that_build
         "At the start of a branch that builds a change, call `EnterPlanMode` before its first code",
     ]);
 }
-
-#[test]
-fn the_yard_skill_tells_the_agent_to_propose_waves_for_large_work() {
-    says(&[
-        "Work that spans more than one subsystem, or more than eight tasks, is large",
-        "Propose splitting it into waves in the plan of a parent branch; the person's approval of that plan approves them",
-        "Each wave runs on a branch cut from the parent branch, with a Yard Log of its own",
-        "The parent's Yard Log keeps one stage for each wave, active while the wave runs and done once it is merged",
-        "closes its Yard Log, then merges into the parent branch",
-        "The parent merges into its own base after the last wave",
-    ]);
-}
-
-#[test]
-fn the_yard_skill_tells_the_agent_to_end_each_wave_with_a_review() {
-    says(&[
-        "End each wave with a review of the wave's changes as its last task",
-        "Fix the review's confirmed findings as `regular` tasks and list them in the stage's issue note",
-        "Ask the person, as one decision point, about the findings you dispute or that would change the scope",
-        "A wave's review is `/simplify`, then `/code-review`",
-    ]);
-}

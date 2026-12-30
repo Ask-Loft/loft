@@ -12,17 +12,35 @@ export function succeeded(ran: Ran): ran is Ran & { doc: Doc } {
   return ran.doc !== undefined && ran.exitCode === 0 && ran.doc.outcome !== 'error' && ran.doc.outcome !== 'refused'
 }
 
+/** The exit code of a `loft` command that refuses its usage, which prints no document. */
+const USAGE = 2
+
+/** What `loft` says, on a usage error, of a subcommand or an argument it does not have. */
+const LACKS = /unrecognized subcommand|unexpected argument|unrecognized argument/
+
 /**
- * The command's own message for a run that did not succeed; for output that does not read as a
- * document, the bytes printed, where Claude Code cut them short, and what the command said on
- * standard error.
+ * A usage error's message: that `loft` refused the call's usage, with what it said, and, where it
+ * lacks what the mod asked of it, to bring it up to date with the mod.
+ */
+function usageOf(said: string): string {
+  if (said === '') return "loft refused the call's usage, and printed nothing on standard error"
+  const update = LACKS.test(said) ? ' Bring `loft` up to date with the mod.' : ''
+  return `loft refused the call's usage: ${said}${update}`
+}
+
+/**
+ * The command's own message for a run that did not succeed; for a usage error, what the command said
+ * on standard error; for output that does not read as a document, the bytes printed, where Claude
+ * Code cut them short, and what the command said on standard error.
  */
 export function failureOf(ran: Ran): string {
   if (ran.unrun !== undefined) return ran.unrun
   const errors = Array.isArray(ran.doc?.errors) ? (ran.doc.errors as { message?: unknown }[]) : []
   const messages = errors.map(error => String(error.message ?? '')).filter(message => message !== '')
-  if (messages.length > 0) return messages.join('; ')
+  const told = messages.join('; ')
   const said = ran.stderr.trim()
+  if (ran.exitCode === USAGE) return usageOf(told || said)
+  if (told !== '') return told
   if (ran.doc === undefined) {
     const printed = ran.printed ?? 0
     const cut = ran.truncated ? `, cut short by Claude Code after ${printed} bytes` : ''
@@ -57,7 +75,9 @@ export function argvOf(settings: Settings, args: readonly string[], beyond: bool
   // A write and an Assembly's start may open Yard Log, which records its base branch.
   const opens = args[0] === 'write' || (args[0] === 'assembly' && args[1] === 'start')
   const base = opens ? ['--default-base', settings.base] : []
-  const where = beyond ? [...base, '--port', String(settings.port)] : []
+  // The size of a piece of work names no page, and its command takes no port.
+  const pageless = args[0] === 'assembly' && args[1] === 'size'
+  const where = beyond && !pageless ? [...base, '--port', String(settings.port)] : []
   const host = (settings.protocol ?? 1) >= 2 && args.includes('--session') ? ['--host', HOST] : []
   return loftArgv(settings, ['yard', ...args, ...host, ...where])
 }

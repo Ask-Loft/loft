@@ -59,6 +59,20 @@ impl Failure {
         }
     }
 
+    /// What it says: its messages, joined, as a command that acts on another worktree's Yard Log
+    /// beside its own gives why that one took no record.
+    pub fn said(&self) -> String {
+        let errors = match self {
+            Self::Usage(message) => return message.clone(),
+            Self::Stopped(stop) => &stop.errors,
+            Self::Refused { errors, .. } | Self::Partial { errors, .. } => errors,
+        };
+        let messages: Vec<&str> = (errors.iter())
+            .filter_map(|error| error["message"].as_str())
+            .collect();
+        messages.join("; ")
+    }
+
     /// Ends the command: the document `--format json` asked for, the lines on standard error,
     /// and the exit code.
     pub fn finish(self, schema: &str, as_json: bool) -> Finished {

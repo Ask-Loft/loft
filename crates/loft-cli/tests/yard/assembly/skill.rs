@@ -1,9 +1,11 @@
 //! The `assembly` skill, composed for Claude Code: one `SKILL.md` of at most 500 lines whose
-//! frontmatter holds its name and description alone, whose shared source names no host, and which
-//! teaches the start, Intent, Specify, the wait at each gate and sending an Assembly back.
+//! frontmatter holds its name and description alone, beside the references it links, whose shared
+//! source names no host, and which teaches the start, Intent, Specify, the wait at each gate and
+//! sending an Assembly back.
 
 use std::fs;
 
+use crate::common::skill::disclosure::{disclosed, names};
 use crate::common::workspace;
 
 const SKILL: &str = "plugins/claude/loft/skills/assembly";
@@ -45,13 +47,30 @@ pub(super) fn says(phrases: &[&str]) {
     }
 }
 
+/// Holds the package, its references included, to each phrase, read with every run of white
+/// space one space.
+pub(super) fn teaches(phrases: &[&str]) {
+    let text = disclosed(&format!("{SKILL}/SKILL.md"), &format!("{SKILL}/references"));
+    for phrase in phrases {
+        assert!(
+            text.contains(phrase),
+            "the assembly skill does not say: {phrase}"
+        );
+    }
+}
+
 #[test]
-fn the_assembly_skill_is_one_skill_md_of_at_most_500_lines_holding_its_name_and_description() {
-    let files: Vec<String> = fs::read_dir(workspace().join(SKILL))
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-        .collect();
-    assert_eq!(files, ["SKILL.md"]);
+fn the_assembly_skill_is_one_skill_md_of_at_most_500_lines_beside_the_references_it_links() {
+    assert_eq!(names(SKILL), ["SKILL.md", "references"]);
+    let references = names(&format!("{SKILL}/references"));
+    assert_eq!(references, ["following-the-base.md", "split-features.md"]);
+    for reference in references {
+        let link = format!("](references/{reference})");
+        assert!(
+            skill().contains(&link),
+            "SKILL.md does not link {reference}"
+        );
+    }
     let lines = skill().lines().count();
     assert!(lines <= 500, "{lines} lines");
     let fields: Vec<String> = frontmatter()
@@ -83,7 +102,11 @@ fn the_assembly_skill_s_description_names_a_repository_that_uses_loft() {
 
 #[test]
 fn the_shared_assembly_source_names_no_host_or_native_tool() {
-    let lower = read(&format!("{SOURCE}/SKILL.md")).to_ascii_lowercase();
+    let shared = disclosed(
+        &format!("{SOURCE}/SKILL.md"),
+        &format!("{SOURCE}/references"),
+    );
+    let lower = shared.to_ascii_lowercase();
     for native in ["claude", "codex", "mcp__", "yard_", "/loft:"] {
         assert!(!lower.contains(native), "shared source names {native}");
     }
@@ -109,6 +132,17 @@ fn the_assembly_skill_tells_the_agent_to_cut_the_branch_with_git_switch_and_star
 #[test]
 fn the_assembly_skill_tells_the_agent_to_name_the_branch_as_the_repository_names_its_branches() {
     says(&["Name the branch as the repository names its"]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_start_again_naming_the_base_where_the_repository_lacks_it()
+{
+    teaches(&[
+        "Where the start is refused for a base branch the repository lacks, start it again naming \
+         as its `base` the branch you cut the Assembly's branch from.",
+        "give the `base` only where a start was refused for a base branch the repository lacks, \
+         naming the branch you cut the Assembly's branch from.",
+    ]);
 }
 
 #[test]
@@ -395,6 +429,15 @@ fn the_assembly_skill_tells_the_agent_to_merge_nothing_and_record_the_merge_the_
 }
 
 #[test]
+fn the_assembly_skill_tells_the_agent_to_record_a_merge_at_whichever_station_the_assembly_stands() {
+    teaches(&[
+        "reports the pull request merged, record the merge",
+        "at whichever station the Assembly stands, as where the person sent it back from Ship and \
+         then merged its pull request",
+    ]);
+}
+
+#[test]
 fn the_assembly_skill_says_dropping_is_final() {
     says(&["Only the person drops an Assembly", "Dropping is final"]);
 }
@@ -419,5 +462,15 @@ fn the_assembly_skill_says_a_rejection_names_the_station_to_revise_in() {
     says(&[
         "A rejection names the station to work in next",
         "revise the work\nthere",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_a_gate_that_ends_a_station_moves_its_stages_so_the_agent_writes_neither()
+{
+    teaches(&[
+        "A gate that ends a station moves the stages by itself",
+        "marks that station's stage `done` and makes the next station's stage `active`",
+        "Write neither.",
     ]);
 }

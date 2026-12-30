@@ -1,0 +1,89 @@
+key: 01a2bc0a-10be-7187-b2ae-a3e28c9b8cca
+slug: see-what-a-sub-assembly-took-from-its-main
+name: "See what a sub-assembly took from its main"
+body: |
+  A sub-assembly is an Assembly like any other, except that it has a main and that its main does its Intent and its Specify. Its record still stands on what it took: the intent, the main's with the sub-assembly's own aims, and the specification, its part of the main's approved spec diff, each as the main accepted it. Its criteria lead to the tasks that build them and to the tests that prove them, as an Assembly's do, and QA's proof covers them.
+tags:
+  - yard-command
+  - needs-repository
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a2bc0a-10be-7187-b2ae-a3e36284c6b7
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show above each station's record of a sub-assembly the intent it took from its main, marked as accepted in the main."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3e4b8150ef6
+        name: "The intent gives the main's agreed intent, with the aims the split gives the sub-assembly under What it takes."
+      - key: 01a2bc0a-10be-7187-b2ae-a3e54336b6f4
+        name: "The intent reads as accepted in the main, with who agreed the main's intent and when."
+      - key: 01a2bc0a-10be-7187-b2ae-a3e6ec00b6ac
+        name: "A link beside the intent names the main Assembly and shows the main's intent."
+  - key: 01a2bc0a-10be-7187-b2ae-a3e7526e7ad5
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show below a sub-assembly's intent, as its Specification card, its part of the main's approved spec diff, marked as accepted in the main."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3e87f2987ea
+        name: "The card holds each node of the part as the main's approved spec diff has it, from the sub-assembly's start, before the sub-assembly records a `spec-change` view."
+      - key: 01a2bc0a-10be-7187-b2ae-a3e92c29ebc1
+        name: "The card has the panels of an Assembly's spec diff: The intent, answered, by the sub-assembly's aims, then the Impact and the Scope."
+      - key: 01a2bc0a-10be-7187-b2ae-a3ea46f28c6d
+        name: "The card reads as accepted in the main, with who approved the main's spec diff and when."
+      - key: 01a2bc0a-10be-7187-b2ae-a3eb1c6c1773
+        name: "A link beside the card shows the main's spec diff."
+      - key: 01a2bc0a-10be-7187-b2ae-a3ec17b5ba5e
+        name: "Where the main's revised spec diff changed the part, the card shows the part as it stands now, and the earlier part among its earlier versions."
+  - key: 01a2bc0a-10be-7187-b2ae-a3ed7874707d
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show in the records of a sub-assembly's Intent and Specify that its main accepted them."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3eeafa081f2
+        name: "The record of a sub-assembly's Intent says that the main agreed its intent, with a link to the main's Intent."
+      - key: 01a2bc0a-10be-7187-b2ae-a3efabd5a2f4
+        name: "The record of a sub-assembly's Specify says that the main approved its part, with a link to the main's Specify."
+      - key: 01a2bc0a-10be-7187-b2ae-a3f00a72d4dc
+        name: "The record of a sub-assembly's Specify shows the `spec-change` view the sub-assembly recorded of its part."
+  - key: 01a2bc0a-10be-7187-b2ae-a3f195036122
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "lead each criterion of a sub-assembly's part to the tasks of the sub-assembly's Build that build it, as it leads an Assembly's criteria."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3f27b761bc7
+        name: "The Scope of the sub-assembly's Specification card lists each criterion of the part with the tasks of the sub-assembly that build it and how far they are."
+      - key: 01a2bc0a-10be-7187-b2ae-a3f32b5eed7d
+        name: "Picking such a criterion shows the sub-assembly's Build record with the task open, in view and lit."
+      - key: 01a2bc0a-10be-7187-b2ae-a3f4f19ce688
+        name: "A criterion that the sub-assembly's QA proof shows with a passing test reads as proven in the Scope."
+  - key: 01a2bc0a-10be-7187-b2ae-a3f5050c14f2
+    statement:
+      form: event_driven
+      when: "an agent reads a sub-assembly"
+      system: "`loft yard read`"
+      shall: "give the sub-assembly's spec diff as its part of the main's approved spec diff, with the main's approval of it."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3f6dff5e8f5
+        name: "The read gives the approval of the main's spec diff, with who gave it and when."
+      - key: 01a2bc0a-10be-7187-b2ae-a3f7e8d2d3bc
+        name: "Each criterion of the part names the tasks of the sub-assembly's Build that serve it, its Requirement or its Feature."
+      - key: 01a2bc0a-10be-7187-b2ae-a3f85dc89c84
+        name: "The read gives the part from the sub-assembly's start, before the sub-assembly records a `spec-change` view."
+  - key: 01a2bc0a-10be-7187-b2ae-a3f90f8d4b44
+    statement:
+      form: ubiquitous
+      system: "QA's proof of a sub-assembly"
+      shall: "cover each criterion that its part adds or changes, with the tests linked to it and whether they pass."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3fa78613ca7
+        name: "A criterion of the part that the base already holds as the main's approved spec diff has it, as another sub-assembly shipped it, is left out."
+      - key: 01a2bc0a-10be-7187-b2ae-a3fb2caf41e1
+        name: "A criterion of the part with no linked test reads as not verified."

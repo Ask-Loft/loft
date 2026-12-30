@@ -30,7 +30,7 @@ requirements:
       - key: 01a23be9-04b6-7011-83c3-f7ffcd1c9c48
         name: "A later record of the same pull request replaces its state, and the earlier states stay in Yard Log's history."
       - key: 01a23be9-04b6-7011-83c3-f800c6a66e8c
-        name: "A pull request recorded for an Assembly whose gate ship approved has not passed is refused."
+        name: "A pull request recorded `open` or `closed` for an Assembly whose gate ship approved has not passed is refused, naming the gate."
   - key: 01a278f2-4c35-7293-b39e-09a4521326af
     statement:
       form: unwanted
@@ -47,6 +47,21 @@ requirements:
       - key: 01a278f2-4c35-7293-b39e-09a86c85f4b1
         name: "A merged pull request with no merge commit is refused."
       - key: 01a278f2-4c35-7293-b39e-09a9ad1d96a2
+        name: "No file is changed."
+  - key: 01a29d45-27e4-7097-b243-e2be2d03fac3
+    statement:
+      form: unwanted
+      if: "an agent records a pull request whose address is not an absolute `http` or `https` address"
+      system: "`loft yard assembly pr`"
+      shall: "refuse the record, naming the address, since the page links the address it records."
+    criteria:
+      - key: 01a29d45-27e4-7097-b243-e2bff49235d9
+        name: "An address of another scheme, such as `javascript:`, `data:` or `file:`, in any case of its letters, is refused."
+      - key: 01a29d45-27e4-7097-b243-e2c06d598fca
+        name: "An address with no scheme, with no host, or holding a blank or a control character is refused."
+      - key: 01a29d45-27e4-7097-b243-e2c1fe4e6e5c
+        name: "A record made from the main Assembly for a sub-assembly's merge is held to the same rule."
+      - key: 01a29d45-27e4-7097-b243-e2c285c76801
         name: "No file is changed."
   - key: 01a23be9-04b6-7011-83c3-f8015660a50e
     statement:
@@ -70,6 +85,33 @@ requirements:
         name: "The merge records its commit, when it was merged, and that the agent learned of it from the forge."
       - key: 01a23be9-04b6-7011-83c3-f80677d3afb4
         name: "A shipped Assembly is at no station, and every gate of it reads as passed."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7830d3af19b
+        name: "A merge is recorded at any station once the person has approved a ship request of the Assembly in any of its cycles, though a return has since unpassed the gate ship approved."
+      - key: 01a2bc0a-10bc-7633-9fb1-b784de74a64b
+        name: "A merge recorded for an Assembly whose ship request the person never approved is refused, naming the gate ship approved."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7853fb0b898
+        name: "The merge records the station the Assembly was at when the merge was recorded."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7862da3f8f6
+        name: "The cycle under way ends as ended by the merge, at whichever station it is."
+  - key: 01a2bc0a-10bc-7633-9fb1-b7873c6c9633
+    statement:
+      form: event_driven
+      when: "an Assembly is shipped by the record of its merge or by `loft yard assembly ship`"
+      system: "Yard Client"
+      shall: "close, in the write that ships it, each stage and each task of the Assembly that is still open."
+    criteria:
+      - key: 01a2bc0a-10bc-7633-9fb1-b78867deeee1
+        name: "Each stage that is `active` is marked `done`."
+      - key: 01a2bc0a-10bc-7633-9fb1-b78938af53f1
+        name: "Each stage that is `planned` is marked `dropped`."
+      - key: 01a2bc0a-10bc-7633-9fb1-b78a2c6a78c0
+        name: "Each task that is `active` is marked `done`."
+      - key: 01a2bc0a-10bc-7633-9fb1-b78bc1615a80
+        name: "Each task that is `open` is marked `dropped`, with the ship as its reason."
+      - key: 01a2bc0a-10bc-7633-9fb1-b78cdb31bc19
+        name: "No stage or task of a shipped Assembly's Yard Log reads as `active`."
+      - key: 01a2bc0a-10bc-7633-9fb1-b78dc4721ed8
+        name: "An Assembly read as shipped because the base branch holds its Yard Log reads each stage and task still open there as closed in the same way."
   - key: 01a23be9-04b6-7011-83c3-f80756d43460
     statement:
       form: event_driven

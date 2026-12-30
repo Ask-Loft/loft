@@ -1,10 +1,22 @@
-//! The two documents the rest of an Assembly's work answers to: the intent, and the spec diff
-//! with its answer to the intent.
+//! The two documents the rest of an Assembly's work answers to: the intent, with the work's size
+//! and its split, and the spec diff with its answer to the intent, which gives each sub-assembly
+//! of the split its part and the task of Build that works it, and by which a move of its base
+//! touches it.
 
 mod answer;
+mod base_move;
 mod beyond;
 mod intent;
+mod main_returns;
+mod main_unsplit;
+mod parts;
+mod size;
+mod sizing;
 mod specify;
+mod split;
+mod sub_assembly_part;
+pub(super) mod sub_assembly_start;
+mod sub_assembly_tasks;
 
 use serde_json::{Value, json};
 use yardlog::YardLog;

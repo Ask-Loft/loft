@@ -87,8 +87,9 @@ function chosenCount(body, answer) {
  * @param {import('../activity/yard-log.js').Block} block
  * @param {string} key the submission's key
  * @param {Scope} scope
+ * @param {Node | null} [after] what follows the answer, apart from it, such as the field of a comment
  */
-export function questionForm(block, key, scope) {
+export function questionForm(block, key, scope, after = null) {
   const body = block.version.body;
   const prefix = prefixOf(scope);
   const answer = answerOf(draftOf(key), block.key);
@@ -152,7 +153,7 @@ export function questionForm(block, key, scope) {
   };
   own.sync(answer);
   follow(scope, fieldset, key, sync);
-  return h('div', { class: 'question-card' }, head, fieldset);
+  return h('div', { class: 'question-card' }, head, fieldset, after);
 }
 
 /**

@@ -1,19 +1,23 @@
 //! Shipping and dropping an Assembly (the Features "Ship an Assembly" and "Drop an Assembly").
 //! The agent records the pull request of the ship request as the forge gives it, each record kept
-//! beside the earlier ones, once the person approved the ship request; a pull request recorded as
-//! merged, with its merge commit, records the merge, ends the cycle as merged and closes Yard Log
-//! as shipped. A drop closes Yard Log as any close does and records the person's reason and the
+//! beside the earlier ones, once the person approved the ship request, and as open only while no
+//! move of the base waits on the person (the Feature "Follow the base"); a pull request recorded as
+//! merged, with its merge commit, records the merge with the station it found the Assembly at, ends
+//! the cycle as merged, closes each stage and task still open and closes Yard Log as shipped; it is
+//! taken at any station once the person approved a ship request in any cycle, as a return may leave
+//! Ship before the merge. A drop closes Yard Log as any close does and records the person's reason and the
 //! branch's head, ending the cycle as dropped; it is final, and the closing of its pull request is
 //! the only record a dropped Assembly takes afterwards.
 
 use super::Facts;
-use crate::actor::act::{Actor, Agent, Time};
+use crate::actor::act::{Act, Actor, Agent, Time};
 use crate::assembly::advance::end_current;
-use crate::assembly::gates::passing;
-use crate::log::YardLog;
-use crate::record::assembly::{Dropped, Ending, Merged, PullRequest};
-use crate::record::body::words;
-use crate::record::keys::{BlockKey, PullKey};
+use crate::assembly::base_move;
+use crate::assembly::gates::{ever_approved, passing};
+use crate::log::{Block, YardLog};
+use crate::record::assembly::{Assembly, Dropped, Ending, Merged, PullRequest};
+use crate::record::body::{Body, Status, TaskState, words};
+use crate::record::keys::{BlockKey, CycleKey, PullKey};
 use crate::record::line::{GateId, SHIP_APPROVED};
 
 words! {
@@ -75,8 +79,17 @@ pub enum Unshipped {
     NoCommit,
     #[error("a pull request gives its address, and this one is blank")]
     NoAddress,
+    #[error(
+        "a pull request's address is an absolute `http` or `https` address, as the forge gives \
+         it, with no blank in it, and this one is not"
+    )]
+    NotWeb,
     #[error("a pull request gives its number, which is 1 or more")]
     NoNumber,
+    /// A move of the base waits on the person (the Feature "Follow the base"), as the message
+    /// says.
+    #[error("the pull request is not recorded as open: {0}")]
+    BaseMoved(String),
 }
 
 /// Why a drop was refused; nothing is recorded.
@@ -97,8 +110,8 @@ pub enum Undropped {
 /// # Errors
 ///
 /// Yard Log is plain or closed; the Assembly is shipped; it is dropped and `pull` does not close
-/// its pull request; the person has not approved the ship request; or `pull` leaves out what its
-/// state needs.
+/// its pull request; the gate ship approved has not passed, or for a merge the person never
+/// approved a ship request; or `pull` leaves out what its state needs.
 pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u64), Unshipped> {
     let assembly = log.assembly().ok_or(Unshipped::Plain)?;
     let request = if assembly.dropped.is_some() {
@@ -106,16 +119,29 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
             return Err(Unshipped::Dropped);
         }
         request_of(log, pull.number).ok_or(Unshipped::Unapproved)?
-    } else if assembly.merged.is_some() {
+    } else if assembly.merge_recorded() {
         return Err(Unshipped::Shipped);
     } else if log.is_closed() {
         return Err(Unshipped::Closed);
     } else {
+        // A merge is a fact the forge reports: it is taken at any station once the person
+        // approved a ship request in any cycle, though a return has since unpassed the gate.
         let gate = GateId::parse(SHIP_APPROVED).expect("the gate of Ship");
-        let (block, _) = passing(log, &gate).ok_or(Unshipped::Unapproved)?;
-        block.key
+        let approved = if pull.state == PullState::Merged {
+            ever_approved(log, &gate)
+        } else {
+            passing(log, &gate)
+        };
+        approved.ok_or(Unshipped::Unapproved)?.0.key
     };
-    let merge = whole(pull)?;
+    let station =
+        (log.assembly().and_then(|assembly| assembly.current())).map(|cycle| cycle.station.clone());
+    let merge = pull.checked()?;
+    if pull.state == PullState::Open
+        && let Some(waits) = base_move::move_waits(log, &facts.base)
+    {
+        return Err(Unshipped::BaseMoved(waits));
+    }
     let act = super::act(log, pull.at, Actor::Agent(pull.agent.clone()));
     let key = PullKey::mint();
     let record = PullRequest {
@@ -134,35 +160,108 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
             act: act.clone(),
             commit,
             at,
+            station,
         });
         end_current(assembly, Ending::Merged, &act, facts);
+        close_open(log, &act);
         super::respond::withdraw_open(log, &act);
         log.root.closed = Some(act);
     }
     Ok((key, log.root.revision))
 }
 
-/// Checks that `pull` holds what its state needs, and gives its merge where it is merged: every
-/// pull request its address and its number, an open one the commit pushed and a merged one the
-/// merge commit. A commit of blanks alone counts as none.
-fn whole(pull: &Pull) -> Result<Option<Merge>, Unshipped> {
-    if pull.url.trim().is_empty() {
-        return Err(Unshipped::NoAddress);
-    }
-    if pull.number == 0 {
-        return Err(Unshipped::NoNumber);
-    }
-    let is_given = |commit: &str| !commit.trim().is_empty();
-    match pull.state {
-        PullState::Open if !pull.commit.as_deref().is_some_and(is_given) => {
-            Err(Unshipped::NoCommit)
+/// The reason a task still open as the Assembly ships is dropped with.
+pub const SHIPPED: &str = "The Assembly shipped.";
+
+/// Closes with `act` each stage and each task of `log` still open, as the write that ships an
+/// Assembly does, and as a read of an Assembly the base branch holds reads it: a stage `active`
+/// is made `done` and one `planned` `dropped`; a task `active` is made `done` and one `open`
+/// `dropped`, with [`SHIPPED`] as its reason, recording the cycle the Assembly was last in.
+pub fn close_open(log: &mut YardLog, act: &Act) {
+    let cycle = (log.assembly().and_then(Assembly::current)).map(|cycle| cycle.key);
+    for file in &mut log.stages {
+        close(&mut file.stage, act, None);
+        for block in &mut file.blocks {
+            close(block, act, cycle);
         }
-        PullState::Merged => (pull.merge.clone())
-            .filter(|(commit, _)| is_given(commit))
-            .map(Some)
-            .ok_or(Unshipped::NoMergeCommit),
-        PullState::Open | PullState::Closed => Ok(None),
     }
+}
+
+/// Closes the stage or the task `block` with `act` where it is still open; a task's new version
+/// records `cycle`.
+fn close(block: &mut Block, act: &Act, cycle: Option<CycleKey>) {
+    let (body, cycle) = match &block.current().body {
+        Body::Stage(stage) => {
+            let status = match stage.status {
+                Status::Active => Status::Done,
+                Status::Planned => Status::Dropped,
+                Status::Done | Status::Dropped => return,
+            };
+            let mut stage = stage.clone();
+            stage.status = status;
+            (Body::Stage(stage), None)
+        }
+        Body::Task(task) if task.state.is_unfinished() => {
+            let mut task = task.clone();
+            if task.state == TaskState::Active {
+                task.state = TaskState::Done;
+            } else {
+                task.state = TaskState::Dropped;
+                task.reason = Some(SHIPPED.to_owned());
+            }
+            (Body::Task(task), cycle)
+        }
+        _ => return,
+    };
+    block.push_version(body, act, cycle);
+}
+
+impl Pull {
+    /// Checks that the record holds what its state needs, and gives its merge where it is merged:
+    /// every pull request its address, a web address, and its number, an open one the commit
+    /// pushed and a merged one the merge commit. A commit of blanks alone counts as none.
+    ///
+    /// # Errors
+    ///
+    /// The record leaves out what its state needs, or its address is no web address.
+    pub fn checked(&self) -> Result<Option<Merge>, Unshipped> {
+        if self.url.trim().is_empty() {
+            return Err(Unshipped::NoAddress);
+        }
+        if !is_web_address(&self.url) {
+            return Err(Unshipped::NotWeb);
+        }
+        if self.number == 0 {
+            return Err(Unshipped::NoNumber);
+        }
+        let is_given = |commit: &str| !commit.trim().is_empty();
+        match self.state {
+            PullState::Open if !self.commit.as_deref().is_some_and(is_given) => {
+                Err(Unshipped::NoCommit)
+            }
+            PullState::Merged => (self.merge.clone())
+                .filter(|(commit, _)| is_given(commit))
+                .map(Some)
+                .ok_or(Unshipped::NoMergeCommit),
+            PullState::Open | PullState::Closed => Ok(None),
+        }
+    }
+}
+
+/// Whether `url` is an absolute `http` or `https` address, as a forge gives a pull request's: the
+/// scheme, in any case, then `//` and a host, with no blank or control character anywhere. Every
+/// other address is none, whatever its scheme, so that no page that links a pull request by its
+/// address can be made to run a script or open a file.
+fn is_web_address(url: &str) -> bool {
+    let Some((scheme, rest)) = url.split_once("://") else {
+        return false;
+    };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    ["http", "https"]
+        .iter()
+        .any(|web| scheme.eq_ignore_ascii_case(web))
+        && !host.is_empty()
+        && !url.chars().any(|c| c.is_whitespace() || c.is_control())
 }
 
 /// The ship request a pull request numbered `number` serves: the one an earlier record of it

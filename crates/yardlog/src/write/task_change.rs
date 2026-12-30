@@ -186,6 +186,7 @@ pub fn input(id: &Handle, stage: &Handle, task: Task) -> Input {
             kind: Some(task.kind),
             task,
             closes: None,
+            clears_sub_assembly: false,
         },
     }
 }

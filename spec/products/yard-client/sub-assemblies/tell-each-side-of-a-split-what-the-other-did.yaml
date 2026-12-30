@@ -1,0 +1,110 @@
+key: 01a2bc0a-10be-7187-b2ae-a3af870c6be1
+slug: tell-each-side-of-a-split-what-the-other-did
+name: "Tell each side of a split what the other did"
+body: |
+  A main Assembly and each of its sub-assemblies run in sessions of their own, and a session that sits idle hears nothing that another one writes. When one side does what the other has to act on, a sub-assembly's merge or its return of the main, or the main's return and its approval again, Yard Client keeps a notice for the other side's last session, and the session's next hook gives it to the agent, so that the person relays nothing between them. On Claude Code, the Claude Yard hook gives it.
+
+  A notice wakes no session. A session that never runs again is never told, and the work's Yard Log and page still say what happened. Sessions on another machine are not told either, since a notice is kept in the Yard home of the machine whose `loft` recorded what it tells.
+tags:
+  - yard-command
+  - needs-repository
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71b305365c69
+  - 01a183e9-dfcb-7796-a0a4-3ca11fc1a795
+requirements:
+  - key: 01a2bc0a-10be-7187-b2ae-a3b0d9db571a
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "take as an Assembly's last session the latest session whose main agent's working stage lies in the Assembly's Yard Log."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3b115711395
+        name: "A session that continues that session, as after `/clear`, counts as it."
+      - key: 01a2bc0a-10be-7187-b2ae-a3b2e3f52576
+        name: "A session whose main agent writes the Assembly's Yard Log while its working stage lies in another Yard Log, as a sub-assembly's agent writes its main's, is never the Assembly's last session."
+      - key: 01a2bc2b-34ff-763c-b4b2-ff869eb4f448
+        name: "A sub-assembly's own session is its last session once its main agent's working stage lies in the sub-assembly's Yard Log, though the main's agent made the sub-assembly's first stages active when it started it."
+      - key: 01a2bc0a-10be-7187-b2ae-a3b335473385
+        name: "An Assembly in whose Yard Log no session's main agent has had its working stage has no last session, and no notice is kept for it."
+  - key: 01a2bc0a-10be-7187-b2ae-a3b45cf11538
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "keep each notice in its home for the one session it is kept for, until a hook of that session gives it."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3b5ea7f1a78
+        name: "Notices lie in the Yard home, never under `.yard/` or elsewhere in the working tree."
+      - key: 01a2bc0a-10be-7187-b2ae-a3b666f473f3
+        name: "No notice is kept for the session whose command recorded what the notice tells."
+      - key: 01a2bc0a-10be-7187-b2ae-a3b781b0f735
+        name: "A notice names the Assembly it tells of by its name, its key and its branch."
+  - key: 01a2bc0a-10be-7187-b2ae-a3b8da337c1b
+    statement:
+      form: event_driven
+      when: "an agent records the merge of a sub-assembly's pull request"
+      system: "Yard Client"
+      shall: "keep a notice for the main Assembly's last session that the sub-assembly merged, with its name and its merge commit."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3b9da38a3a4
+        name: "The notice names each sub-assembly not yet started whose `waitsOn` names only sub-assemblies that have merged, this one among them, and says to start it."
+      - key: 01a2bc0a-10be-7187-b2ae-a3ba517d1e85
+        name: "Where every sub-assembly of the split has merged or been dropped, the notice says so."
+      - key: 01a2bc0a-10be-7187-b2ae-a3bbdd74b5d9
+        name: "Where no worktree on the main's branch holds the main's Yard Log, no notice is kept for the main."
+  - key: 01a2bc0a-10be-7187-b2ae-a3bc40d2c7c5
+    statement:
+      form: event_driven
+      when: "an agent of a sub-assembly sends its main Assembly back with the person's reason"
+      system: "Yard Client"
+      shall: "keep a notice for the main's last session that the main was sent back, with the station it went to, the reason and the sub-assembly whose agent recorded the return."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3bdcac36b10
+        name: "The notice says that the main's sub-assemblies at work are paused until the main's spec diff is approved again."
+      - key: 01a2bc0a-10be-7187-b2ae-a3be5da05069
+        name: "A return of the main that the main's own last session records keeps no notice for the main."
+  - key: 01a2bc0a-10be-7187-b2ae-a3bfa53f477b
+    statement:
+      form: event_driven
+      when: "a main Assembly is sent back to Intent or Specify while sub-assemblies of it are at work"
+      system: "Yard Client"
+      shall: "keep a notice for the last session of each sub-assembly the return pauses that the sub-assembly is paused until the main's spec diff is approved again, with the main's return and its reason."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3c09ec9da79
+        name: "A shipped or dropped sub-assembly gets no notice."
+      - key: 01a2bc0a-10be-7187-b2ae-a3c1b0a0c98b
+        name: "The sub-assembly whose agent recorded the return gets no notice of it."
+      - key: 01a2bc0a-10be-7187-b2ae-a3c209118f6c
+        name: "The notice says that nothing is done on the sub-assembly while it is paused."
+  - key: 01a2bc0a-10be-7187-b2ae-a3c38ab66b03
+    statement:
+      form: event_driven
+      when: "the gate spec approved of a main Assembly passes again after the main was sent back to Intent or Specify"
+      system: "Yard Client"
+      shall: "keep a notice for the last session of each sub-assembly the return paused that the sub-assembly resumed."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3c4b5e889dd
+        name: "A sub-assembly whose part is unchanged is told that it resumes at its station."
+      - key: 01a2bc0a-10be-7187-b2ae-a3c5f9b9f6a1
+        name: "A sub-assembly whose part changed is told that it went back to Specify, with the nodes that changed, and that `loft yard assembly part` writes its new part."
+      - key: 01a2bc0a-10be-7187-b2ae-a3c62ef63f30
+        name: "The notice names the main's approval and the person who gave it."
+  - key: 01a2bc0a-10be-7187-b2ae-a3c75bcf1c62
+    statement:
+      form: event_driven
+      when: "a SessionStart, UserPromptSubmit or PostToolUse hook of a session's main agent is received while Yard Client keeps a notice for that session"
+      system: "the Claude Yard hook"
+      shall: "give the agent each notice kept for the session as additional context, and then keep it no longer."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3c892cc6db4
+        name: "The output is Claude Code's `hookSpecificOutput` with the hook's event name and the notices as `additionalContext`, after the briefing where the hook gives one."
+      - key: 01a2bc0a-10be-7187-b2ae-a3c9c591bfa0
+        name: "Each notice is given once, at the first such hook of its session."
+      - key: 01a2bc0a-10be-7187-b2ae-a3ca8ef3d43c
+        name: "Notices kept for one session are given together, the oldest first."
+      - key: 01a2bc0a-10be-7187-b2ae-a3cbf577dd66
+        name: "A notice kept for a session is given at a hook of the session that continues it."
+      - key: 01a2bc0a-10be-7187-b2ae-a3cc31b83263
+        name: "A subagent's hook gives no notice and leaves each notice kept."
+      - key: 01a2bc0a-10be-7187-b2ae-a3cd2b39b601
+        name: "Nothing starts a session or a turn to give a notice, so a session that never runs again is never given it."

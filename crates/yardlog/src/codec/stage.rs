@@ -1,5 +1,5 @@
 //! A stage's file, `<stage key>.yaml`: the stage's key, id and versions, then its blocks in
-//! order, each with its versions and the person's answers or outcomes.
+//! order, each with its versions, the person's answers or outcomes and their comments.
 
 use loft_common::yaml::{Node, Out, Position};
 
@@ -7,9 +7,9 @@ use super::acts::{Field, read_act, read_arrival, text, token, write_act};
 use super::bodies::{read_body, write_body};
 use super::reader::{Fields, Read, at, each};
 use crate::actor::act::Channel;
-use crate::log::{Block, Given, Response, Run, RunEnd, StageFile, Version};
+use crate::log::{Block, Comment, Given, Response, Run, RunEnd, StageFile, Version};
 use crate::record::body::{Kind, Verdict};
-use crate::record::keys::{BlockKey, CycleKey, Key, ResponseKey, RunKey, VersionKey};
+use crate::record::keys::{BlockKey, CommentKey, CycleKey, Key, ResponseKey, RunKey, VersionKey};
 use crate::record::line::StationId;
 
 pub(super) fn write(file: &StageFile) -> Out {
@@ -90,28 +90,50 @@ fn write_block(block: &Block) -> Out {
         let responses = block.responses.iter().map(write_response).collect();
         fields.push(("responses", Out::Sequence(responses)));
     }
+    if !block.comments.is_empty() {
+        let comments = block.comments.iter().map(write_comment).collect();
+        fields.push(("comments", Out::Sequence(comments)));
+    }
     Out::Mapping(fields)
 }
 
+fn write_comment(comment: &Comment) -> Out {
+    let mut fields: Vec<Field> = vec![("key", token(&comment.key))];
+    fields.extend(write_act(&comment.act, comment.arrived));
+    fields.push(("channel", token(&comment.channel.as_str())));
+    fields.push(("text", text(&comment.text)));
+    Out::Mapping(fields)
+}
+
+fn read_comment(node: &Node) -> Read<Comment> {
+    let mut fields = Fields::of(node)?;
+    let comment = Comment {
+        key: CommentKey::new(fields.key("key")?),
+        act: read_act(&mut fields)?,
+        arrived: read_arrival(&mut fields)?,
+        channel: fields.word("channel", Channel::parse)?,
+        text: fields.text("text")?,
+    };
+    fields.finish()?;
+    Ok(comment)
+}
+
 fn versions(block: &Block) -> Out {
-    Out::Sequence(
-        block
-            .versions
-            .iter()
-            .map(|version| {
-                let mut fields: Vec<Field> = vec![("key", token(&version.key))];
-                fields.extend(write_act(&version.act, version.arrived));
-                if let Some(cycle) = version.cycle {
-                    fields.push(("cycle", token(&cycle)));
-                }
-                if let Some(repeats) = version.repeats {
-                    fields.push(("repeats", token(&repeats)));
-                }
-                fields.extend(write_body(&version.body));
-                Out::Mapping(fields)
-            })
-            .collect(),
-    )
+    Out::Sequence(block.versions.iter().map(write_version).collect())
+}
+
+/// One version's record, as its stage's file holds it.
+pub(crate) fn write_version(version: &Version) -> Out {
+    let mut fields: Vec<Field> = vec![("key", token(&version.key))];
+    fields.extend(write_act(&version.act, version.arrived));
+    if let Some(cycle) = version.cycle {
+        fields.push(("cycle", token(&cycle)));
+    }
+    if let Some(repeats) = version.repeats {
+        fields.push(("repeats", token(&repeats)));
+    }
+    fields.extend(write_body(&version.body));
+    Out::Mapping(fields)
 }
 
 fn write_response(response: &Response) -> Out {
@@ -168,6 +190,7 @@ pub(super) fn read(node: &Node) -> Read<StageFile> {
             number: None,
             versions,
             responses: Vec::new(),
+            comments: Vec::new(),
         },
         blocks,
         runs,
@@ -193,6 +216,7 @@ fn read_block(node: &Node) -> Read<Block> {
     for node in fields.list("responses")? {
         responses.push(read_response(kind, node)?);
     }
+    let comments = each(fields.list("comments")?, read_comment)?;
     fields.finish()?;
     Ok(Block {
         key,
@@ -201,6 +225,7 @@ fn read_block(node: &Node) -> Read<Block> {
         number,
         versions,
         responses,
+        comments,
     })
 }
 

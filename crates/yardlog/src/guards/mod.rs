@@ -11,11 +11,18 @@ use std::path::{Component, Path};
 
 use crate::modes::Mode;
 use crate::record::assembly::Assembly;
-use crate::record::line::{GateId, SPEC_APPROVED, StationId};
 
+mod commit;
+mod following;
+mod part;
 mod paused;
+mod specify;
 #[cfg(test)]
 mod tests;
+
+pub use following::{Follow, Integration, Unseen, active_tasks, follow_rule};
+pub use part::SubPart;
+pub use specify::past_specify;
 
 /// Where a file lies, for the guards.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -102,6 +109,8 @@ pub enum Action {
     PlanSent,
     /// Sending an approval.
     ApprovalSent,
+    /// A rebase, a merge or a pull that brings an Assembly's base into its branch.
+    FollowBase(Follow),
     /// Any other tool call, which only the pause of an Assembly holds.
     ToolCall,
 }
@@ -120,7 +129,7 @@ impl Action {
             Self::Commit { files, .. } => files.iter().all(|file| file.place() != Place::Spec),
             Self::TurnEnd { kept_going } => *kept_going,
             Self::ToolCall => true,
-            Self::StageActive | Self::PlanSent | Self::ApprovalSent => false,
+            Self::StageActive | Self::PlanSent | Self::ApprovalSent | Self::FollowBase(_) => false,
         }
     }
 }
@@ -145,6 +154,25 @@ pub struct Facts<'a> {
     pub plans: Plans,
     /// The Assembly whose Yard Log holds the action; none where Yard Log is plain.
     pub assembly: Option<&'a Assembly>,
+    /// A rebase or a merge that brings the Assembly's base into its branch, stopped in the tree;
+    /// none where neither is, where the one stopped brings no base, or where no rule asks.
+    pub stopped: Option<Stop<'a>>,
+    /// Where the sub-assembly whose Yard Log holds the action stands on its way to its gate spec
+    /// approved; none where Yard Log is no sub-assembly's.
+    pub part: Option<&'a SubPart>,
+}
+
+/// A rebase or a merge of an Assembly's base stopped in its tree, as the guards read it: the paths
+/// git holds as unmerged, which an edit under `spec/` may change; the paths a commit that
+/// continues it may hold under `spec/`: those, and the paths of the commit a rebase replays, which
+/// git holds as merged once their resolution is staged; and the paths it changes against the
+/// commit checked out, with the new files an edit writes beside them, which an agent in `spec` may
+/// edit outside `spec/` as it may those git holds as unmerged.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Stop<'a> {
+    pub unmerged: &'a [String],
+    pub continued: &'a [String],
+    pub changed: &'a [String],
 }
 
 /// Where the specification stands on its way through the spec gate.
@@ -159,6 +187,9 @@ pub struct Gate {
     pub approval: Approval,
     /// Whether the latest plan the person approved pre-approves the specification's edits.
     pub preapproved: bool,
+    /// Whether the tree's state root is the one the Assembly's gate spec approved, standing passed,
+    /// pinned last: the state the commit of `spec/` made once the person approved holds.
+    pub pinned_at_root: bool,
 }
 
 /// What Yard Log's plans say, for the agent that acts.
@@ -187,6 +218,8 @@ pub enum Rule {
     BuildWithoutPlan,
     SpecOutsideSpecify,
     AssemblyPaused,
+    FollowBaseMidTask,
+    FollowBaseUnasked,
 }
 
 impl Rule {
@@ -206,6 +239,8 @@ impl Rule {
             Self::BuildWithoutPlan => "build-without-approved-plan",
             Self::SpecOutsideSpecify => "spec-outside-specify",
             Self::AssemblyPaused => "assembly-paused",
+            Self::FollowBaseMidTask => "follow-base-mid-task",
+            Self::FollowBaseUnasked => "follow-base-unasked",
         }
     }
 
@@ -215,11 +250,18 @@ impl Rule {
         !matches!(self, Self::BuildWithoutPlan)
     }
 
-    /// Whether the rule refuses at every level the repository may choose: the rule that keeps an
-    /// Assembly's `spec/` to Specify, and the one that holds an Assembly the person paused.
+    /// Whether the rule refuses at every level the repository may choose: each of an Assembly's,
+    /// which keep its `spec/` to Specify, hold it while the person paused it, and hold a rebase or
+    /// a merge of its base.
     #[must_use]
     pub const fn always(self) -> bool {
-        matches!(self, Self::SpecOutsideSpecify | Self::AssemblyPaused)
+        matches!(
+            self,
+            Self::SpecOutsideSpecify
+                | Self::AssemblyPaused
+                | Self::FollowBaseMidTask
+                | Self::FollowBaseUnasked
+        )
     }
 }
 
@@ -271,23 +313,14 @@ pub fn judge(mode: Mode, action: &Action, facts: Facts) -> Option<Breach> {
     }
     match action {
         Action::ToolCall => None,
+        Action::FollowBase(follow) => following::follow(mode, follow, facts.assembly),
         Action::Edit(files) => edit(mode, files, facts),
         Action::Commit {
             files,
             left_behind,
             ignored,
-        } => commit(mode, files, left_behind, ignored, facts),
-        Action::TurnEnd { kept_going } => (mode == Mode::Spec
-            && !kept_going
-            && !matches!(facts.gate.approval, Approval::Open | Approval::Approved)
-            && !facts.gate.preapproved)
-            .then(|| {
-                breach(
-                    Rule::TurnEndInSpec,
-                    "the turn would end in `spec` with no approval of the specification sent.",
-                    gate(facts.gate, false),
-                )
-            }),
+        } => commit::commit(mode, files, left_behind, ignored, facts),
+        Action::TurnEnd { kept_going } => part::turn_end(mode, *kept_going, facts),
         Action::StageActive | Action::PlanSent => (mode == Mode::Spec).then(|| {
             breach(
                 Rule::StageOrPlanInSpec,
@@ -337,37 +370,6 @@ fn gate(facts: Gate, commit: bool) -> Vec<String> {
     steps
 }
 
-/// The station of `assembly` where it stands at one other than Specify, the station the gate
-/// spec approved ends: `spec/` changes at Specify alone. None for a plain Yard Log, a shipped
-/// Assembly and a line with no such gate.
-fn past_specify(assembly: Option<&Assembly>) -> Option<&StationId> {
-    let assembly = assembly.filter(|assembly| assembly.merged.is_none())?;
-    let station = &assembly.current()?.station;
-    let (_, specify) = assembly
-        .line
-        .station_of_gate(&GateId::parse(SPEC_APPROVED).ok()?)?;
-    (&specify.id != station).then_some(station)
-}
-
-/// The breach of a change of `spec/` by an agent in `mode`, where the Assembly stands past
-/// Specify; the rule holds whatever the repository's level.
-fn outside_specify(mode: Mode, facts: Facts) -> Option<Breach> {
-    let station = past_specify(facts.assembly)?;
-    Some(Breach {
-        rule: Rule::SpecOutsideSpecify,
-        mode,
-        what: format!(
-            "`spec/` is changed while the Assembly is at `{station}`, and `spec/` changes only \
-             once the Assembly is sent back to Specify."
-        )
-        .into(),
-        steps: vec![
-            "Leave `spec/` as the person approved it, or ask the person to send the Assembly back to Specify."
-                .to_owned(),
-        ],
-    })
-}
-
 fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
     let breach = |rule, what: &'static str, steps| Breach {
         rule,
@@ -378,7 +380,7 @@ fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
     let places: Vec<Place> = files.iter().map(File::place).collect();
     let spec = places.contains(&Place::Spec);
     let elsewhere = places.contains(&Place::Elsewhere);
-    if spec && let Some(breach) = outside_specify(mode, facts) {
+    if spec && let Some(breach) = specify::edit(mode, files, facts) {
         return Some(breach);
     }
     if spec && elsewhere {
@@ -392,7 +394,7 @@ fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
         ));
     }
     match mode {
-        Mode::Spec if elsewhere => Some(breach(
+        Mode::Spec if elsewhere && !specify::carried_elsewhere(files, facts) => Some(breach(
             Rule::CodeInSpec,
             "a file outside `spec/` is edited before the specification passes its gate.",
             gate(facts.gate, true),
@@ -423,73 +425,4 @@ fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
         }
         _ => None,
     }
-}
-
-fn commit(
-    mode: Mode,
-    files: &[File],
-    left_behind: &[String],
-    ignored: &[String],
-    facts: Facts,
-) -> Option<Breach> {
-    let breach = |rule, what: &'static str, steps| Breach {
-        rule,
-        mode,
-        what: what.into(),
-        steps,
-    };
-    let spec: Vec<&str> = files
-        .iter()
-        .filter(|file| file.place() == Place::Spec)
-        .filter_map(|file| file.path.as_deref())
-        .collect();
-    if spec.is_empty() {
-        return None;
-    }
-    if let Some(breach) = outside_specify(mode, facts) {
-        return Some(breach);
-    }
-    let facts = facts.gate;
-    if files.iter().any(|file| file.place() == Place::Elsewhere) {
-        return Some(breach(
-            Rule::SpecAndCodeInOneCommit,
-            "one commit holds files under `spec/` and files elsewhere in the tree.",
-            vec![format!(
-                "Commit {} alone, then the other files.",
-                spec.join(", ")
-            )],
-        ));
-    }
-    let mut steps: Vec<String> = [
-        (
-            ignored,
-            "Remove the files git ignores under `spec/`, or stop ignoring them: {}.",
-        ),
-        (
-            left_behind,
-            "Stage all of `spec/` with `git add spec/`: {} differ.",
-        ),
-    ]
-    .into_iter()
-    .filter(|(paths, _)| !paths.is_empty())
-    .map(|(paths, step)| step.replace("{}", &paths.join(", ")))
-    .collect();
-    if !steps.is_empty() {
-        steps.push("Commit `spec/` again.".to_owned());
-        return Some(breach(
-            Rule::SpecCommitDiffersFromTree,
-            "the commit would not hold `spec/` as the working tree holds it, the state the gate checked.",
-            steps,
-        ));
-    }
-    let open = facts.checks_pass != Some(true)
-        || !facts.view_at_root
-        || !(facts.preapproved || facts.approval == Approval::Approved);
-    open.then(|| {
-        breach(
-            Rule::SpecCommitBeforeGate,
-            "`spec/` is committed before the specification passes its gate.",
-            gate(facts, false),
-        )
-    })
 }

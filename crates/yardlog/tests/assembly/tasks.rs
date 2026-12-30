@@ -5,7 +5,7 @@
 //! again, as they stand, Build's tasks left to do.
 
 use serde_json::{Value, json};
-use yardlog::assembly::placement::place;
+use yardlog::assembly::standing::placement::place;
 use yardlog::input::read_batch;
 use yardlog::log::Version;
 use yardlog::query::executions;

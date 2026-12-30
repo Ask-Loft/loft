@@ -1,10 +1,10 @@
-//! Two copies of an Assembly's root merged: one `assembly` section, with every cycle, pause and
-//! return either holds, and the earlier drop.
+//! Two copies of an Assembly's root merged: one `assembly` section, with every cycle, pause,
+//! return and merge base either holds, and the earlier drop.
 
 mod tasks;
 
 use yardlog::merge::merge_root;
-use yardlog::record::assembly::{Cycle, Dropped};
+use yardlog::record::assembly::{Cycle, Dropped, MergeBase};
 use yardlog::record::keys::CycleKey;
 use yardlog::record::line::StationId;
 use yardlog::{Act, Actor, YardLog};
@@ -88,6 +88,30 @@ fn a_drop_either_copy_holds_is_kept_the_earlier_where_both_hold_one() {
     ours.root.assembly.as_mut().unwrap().dropped = Some(dropped(30, "earlier"));
     let merged = merge_root(Some(&base.root), &ours.root, &theirs.root);
     assert_eq!(merged.assembly.unwrap().dropped.unwrap().reason, "earlier");
+}
+
+#[test]
+fn each_merge_base_either_copy_kept_is_kept_once_in_the_order_of_its_act() {
+    let (base, mut ours, mut theirs) = copies();
+    let kept = |seconds: u64, commit: &str| MergeBase {
+        act: Act {
+            at: at(seconds),
+            revision: 2,
+            actor: Actor::Agent(main_agent()),
+        },
+        commit: commit.to_owned(),
+    };
+    let first = kept(10, "aaaa");
+    for copy in [&mut ours, &mut theirs] {
+        copy.root.assembly.as_mut().unwrap().merge_bases = vec![first.clone()];
+    }
+    (ours.root.assembly.as_mut().unwrap().merge_bases).push(kept(30, "cccc"));
+    (theirs.root.assembly.as_mut().unwrap().merge_bases).push(kept(20, "bbbb"));
+    let merged = merge_root(Some(&base.root), &ours.root, &theirs.root);
+    let commits: Vec<String> = (merged.assembly.unwrap().merge_bases.into_iter())
+        .map(|kept| kept.commit)
+        .collect();
+    assert_eq!(commits, ["aaaa", "bbbb", "cccc"]);
 }
 
 #[test]

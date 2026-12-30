@@ -8,12 +8,13 @@ use loftspec::change::publish::ReadTree;
 use loftspec::codec::Files;
 use loftspec::inspect::lint::Severity;
 use loftspec_store::repository::GitCommand;
-use yardlog::assembly::gates::returned_since;
-use yardlog::guards::{Approval, Gate, Plans};
+use yardlog::assembly::gates::{self, returned_since};
+use yardlog::guards::{Action, Approval, Gate, Plans};
 use yardlog::log::{Block, Given, Happened, Response};
+use yardlog::modes::Mode;
 use yardlog::record::body::{Body, Kind, Recorded, Verdict, View};
 use yardlog::strictness::Level;
-use yardlog::{Act, Agent, Time, YardLog, query};
+use yardlog::{Agent, Time, YardLog, query};
 
 /// The level `loft.guards` names in the local configuration of the repository at `root`, and
 /// the value where it names none of the three; `enforce` where git cannot tell.
@@ -32,6 +33,22 @@ pub struct Read {
     pub checks: bool,
 }
 
+impl Read {
+    /// What a guard reads of the tree for `actions` of an agent in `mode`, `viewed` where the
+    /// write that holds them records a `spec-change` view of the tree as it now stands: only a
+    /// commit of `spec/` and the rules of `spec` read where the gate stands, and the checks only
+    /// for a commit of `spec/`. No rule over a rebase, a merge or a pull of the base reads either.
+    pub fn of(actions: &[Action], mode: Mode, viewed: bool) -> Self {
+        let commits_spec = (actions.iter())
+            .any(|action| matches!(action, Action::Commit { .. }) && !action.inert());
+        let gated = (actions.iter()).any(|action| !matches!(action, Action::FollowBase(_)));
+        Self {
+            root: gated && !viewed && (mode == Mode::Spec || commits_spec),
+            checks: commits_spec,
+        }
+    }
+}
+
 /// Where the specification of the tree at `root` stands on its way through the spec gate, as
 /// Yard Log `log` holds it, with the tree read once, and only for what `read` asks: the view
 /// recorded last, by time and then revision, and the approval placed directly after it in its
@@ -47,7 +64,7 @@ pub fn gate(log: &YardLog, root: &Path, read: Read) -> Gate {
             file.blocks.iter().enumerate().filter_map(|(place, block)| {
                 let recorded = spec_change(block)?;
                 Some((
-                    when(&block.current().act),
+                    block.current().act.when(),
                     recorded,
                     file.blocks.get(place + 1),
                 ))
@@ -57,6 +74,8 @@ pub fn gate(log: &YardLog, root: &Path, read: Read) -> Gate {
     let tree_root = files.as_ref().filter(|_| read.root).and_then(state_root);
     let view_at_root = tree_root.is_some()
         && view.and_then(|(_, recorded, _)| recorded.state_root.clone()) == tree_root;
+    let pinned_at_root = tree_root.is_some()
+        && gates::standing_pin(log).map(|pin| &pin.state_root) == tree_root.as_ref();
     let approval = view
         .and_then(|(viewed, _, next)| {
             next.filter(|block| {
@@ -69,6 +88,7 @@ pub fn gate(log: &YardLog, root: &Path, read: Read) -> Gate {
         view_at_root,
         approval,
         preapproved: preapproved(log),
+        pinned_at_root,
     }
 }
 
@@ -104,14 +124,9 @@ pub fn state_root_at(root: &Path) -> Option<String> {
 
 /// The state root of the tree `files`, where its specification reads and its references
 /// resolve.
-fn state_root(files: &Files) -> Option<String> {
+pub fn state_root(files: &Files) -> Option<String> {
     let tree = ReadTree::read(files).ok()?;
     tree.roots().ok().map(|(_, state)| state.to_string())
-}
-
-/// When an Act was made, by its time and then its revision.
-fn when(act: &Act) -> (Time, u64) {
-    (act.at, act.revision)
 }
 
 /// When the block was last sent, in the latest submission that holds it, where it was.
@@ -125,7 +140,7 @@ fn sent(log: &YardLog, block: &Block) -> Option<(Time, u64)> {
                 .changes
                 .iter()
                 .find(|change| change.what == Happened::Sent)?;
-            Some(when(&send.act))
+            Some(send.act.when())
         })
         .max()
 }
@@ -187,12 +202,12 @@ fn preapproved(log: &YardLog) -> bool {
                 .map(move |response| (block, response))
         })
         .filter(|(_, response)| approves(response))
-        .max_by_key(|(_, response)| when(&response.act))
+        .max_by_key(|(_, response)| response.act.when())
         .is_some_and(|(block, latest)| {
             // The plan's decision since its last send or rewrite is an approval, and the latest
             // approval was given since: two approvals of one send both count.
             query::counted(log, block)
-                .is_some_and(|counted| approves(counted) && when(&counted.act) <= when(&latest.act))
+                .is_some_and(|counted| approves(counted) && counted.act.when() <= latest.act.when())
                 && !returned_since(log, block, latest)
                 && matches!(&block.current().body, Body::Plan(plan) if plan.preapproves_spec_edits)
         })

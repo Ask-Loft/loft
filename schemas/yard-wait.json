@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "loft-yard-wait-3.json",
-  "title": "The result of `loft yard wait --format json`, version 3: the submission once it is no longer open, or still open once the timeout passed, with its blocks and their answers and outcomes; or why the wait was refused",
+  "title": "The result of `loft yard wait --format json`, version 3: the submission once it is no longer open, once the person commented on one of its blocks, or still open once the timeout passed, with its blocks and their answers, outcomes and comments; or why the wait was refused",
   "oneOf": [
     {
       "type": "object",
@@ -50,6 +50,13 @@
           "description": "Whether this wait took the submission up from a session that stopped",
           "type": "boolean"
         },
+        "comments": {
+          "description": "With the outcome `commented`, the person's comments on the submission's blocks that no earlier wait of this agent returned, in the order made; the submission stays open",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/commented"
+          }
+        },
         "schema": {
           "const": "loft-yard-wait/3"
         },
@@ -57,6 +64,7 @@
           "type": "string",
           "enum": [
             "answered",
+            "commented",
             "pending",
             "withdrawn",
             "closed"
@@ -555,6 +563,109 @@
                   "type": "string"
                 }
               }
+            },
+            "gap": {
+              "description": "The gap in the spec a sub-assembly raised in its main's Yard Log: the sub-assembly, by its number in the split, its name and its branch, and the nodes of its part the gap stands on, each by its key, kind and name",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "subAssembly",
+                "nodes"
+              ],
+              "properties": {
+                "subAssembly": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "number",
+                    "name",
+                    "branch"
+                  ],
+                  "properties": {
+                    "number": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "branch": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "nodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "key",
+                      "kind",
+                      "name"
+                    ],
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "baseMove": {
+              "description": "The move of an Assembly's base a base-move question asks about: the commit of the base it names, whether the branch held it when the question was sent, and the files and the spec nodes of the Assembly the move touched then",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "commit",
+                "held",
+                "files",
+                "nodes"
+              ],
+              "properties": {
+                "commit": {
+                  "type": "string"
+                },
+                "held": {
+                  "type": "boolean"
+                },
+                "files": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "nodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "key",
+                      "kind",
+                      "name"
+                    ],
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         },
@@ -655,6 +766,115 @@
                   },
                   "because": {
                     "description": "Why; a draft may leave it out",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "size": {
+              "description": "An intent's size, where it came from and the reach it was sized by; a size the main Assembly's split gave a sub-assembly has no reach",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "size",
+                "source"
+              ],
+              "properties": {
+                "size": {
+                  "enum": [
+                    "S",
+                    "M",
+                    "L",
+                    "XL"
+                  ]
+                },
+                "source": {
+                  "description": "Whether the size came from what earlier Assemblies of the repository took, from the reach alone, or, for a sub-assembly, from its main Assembly's split",
+                  "enum": [
+                    "history",
+                    "reach",
+                    "split"
+                  ]
+                },
+                "reach": {
+                  "description": "The Features, Requirements and criteria the work changes, the parts of the code it touches and the tasks it takes, as the agent estimated them; a reach an earlier `loft` recorded holds no criteria",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "features",
+                    "requirements",
+                    "parts",
+                    "tasks"
+                  ],
+                  "properties": {
+                    "features": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "requirements": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "criteria": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "parts": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "tasks": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            },
+            "split": {
+              "description": "The sub-assemblies an intent's work splits into, in order; a draft may leave out any of their fields",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "number"
+                ],
+                "properties": {
+                  "number": {
+                    "description": "The sub-assembly's number, counted from 1",
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "aims": {
+                    "description": "The numbers of the intent's aims it meets",
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "size": {
+                    "enum": [
+                      "S",
+                      "M",
+                      "L",
+                      "XL"
+                    ]
+                  },
+                  "waitsOn": {
+                    "description": "The numbers of the sub-assemblies before it whose merges it waits on before it starts; absent where it waits on none",
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "hiddenBy": {
+                    "description": "How its part is kept from the system's users until the main Assembly ships",
                     "type": "string"
                   }
                 }
@@ -805,6 +1025,19 @@
             "commit": {
               "description": "The branch's head commit when the task was made done",
               "type": "string"
+            },
+            "subAssembly": {
+              "description": "The number of the sub-assembly of a main Assembly's split that works the task; absent where the task is the main's own work",
+              "type": "integer",
+              "minimum": 1
+            },
+            "subAssemblyKey": {
+              "description": "The key of the sub-assembly's Yard Log, once it has started",
+              "type": "string"
+            },
+            "subAssemblyBranch": {
+              "description": "The sub-assembly's branch, once it has started",
+              "type": "string"
             }
           }
         },
@@ -912,6 +1145,82 @@
         },
         "body": {
           "$ref": "#/$defs/body"
+        }
+      }
+    },
+    "comment": {
+      "description": "The person's words on a block that waited on them, without a verdict",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "act",
+        "channel",
+        "text"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "act": {
+          "$ref": "#/$defs/act"
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "page",
+            "terminal"
+          ]
+        },
+        "arrived": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "commented": {
+      "description": "A comment the person made on a block of the submission since the waiting agent's last wait returned one, with the block it names",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "block",
+        "id",
+        "act",
+        "channel",
+        "text"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "block": {
+          "description": "The key of the block the comment names",
+          "type": "string"
+        },
+        "id": {
+          "description": "The id of the block the comment names",
+          "type": "string"
+        },
+        "act": {
+          "$ref": "#/$defs/act"
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "page",
+            "terminal"
+          ]
+        },
+        "arrived": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
         }
       }
     },
@@ -1046,6 +1355,13 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/response"
+          }
+        },
+        "comments": {
+          "description": "The person's comments on the block while it waited on them, in the order made",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/comment"
           }
         },
         "times": {

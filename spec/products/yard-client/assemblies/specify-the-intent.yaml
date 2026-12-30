@@ -4,7 +4,7 @@ name: "Specify the intent"
 body: |
   At Specify the agent projects the intent onto the specification's structure: Products, Feature Groups, Features, Requirements, criteria, terms, decisions and every other kind of node. It finds the blast radius of the intent on what the specification already holds: the Requirements and criteria that change or go, and the decisions that a new decision supersedes or retires. It asks the person about corner cases and about whatever it cannot decide itself.
 
-  The spec diff is the one `loft` computes from the tree the agent edited, measured from where the branch left its base as `loft status --base` measures it, and never the agent's account of it. So the change never depends on someone listing every place it touches. `spec/` changes only at Specify. Once the spec diff is approved it is pinned, and Build and QA leave `spec/` as it was approved.
+  The spec diff is the one `loft` computes from the tree the agent edited, measured from where the branch left its base as `loft status --base` measures it, and never the agent's account of it. So the change never depends on someone listing every place it touches. `spec/` changes only at Specify. Once the spec diff is approved it is pinned, and Build and QA leave `spec/` as it was approved. The pin holds the approved state by its state root, since `spec/` is committed only after the person approves it and a rebase may rewrite that commit later: the commit that holds the approved state is found by that root, as the commit of `spec/` made after the approval or its rewrite after a rebase.
 
   The agent sends the spec diff with its answer to the intent and no prose. The answer names for each point of the intent the nodes that meet it, which is the one thing `loft` cannot read from the change. What the change holds beyond the intent is what no point names, so `loft` finds it by itself and asks for the decision behind it.
 realizes:
@@ -120,7 +120,9 @@ requirements:
       - key: 01a23be7-429d-77c1-ae82-1495b038d5f9
         name: "An edit under `spec/` at Build, QA or Ship is refused."
       - key: 01a23be7-429d-77c1-ae82-14962319b419
-        name: "A commit that changes `spec/` at a station other than Specify is refused."
+        name: "A commit that changes `spec/` at a station other than Specify is refused, unless the `spec/` it holds has the state root of the Assembly's pinned spec diff, as the commit of `spec/` made after the person approved it has."
+      - key: 01a29d45-27e4-7097-b243-e2c3f0039e55
+        name: "A commit that concludes a merge, a cherry-pick or a revert and changes `spec/` at a station other than Specify is refused as any such commit is, though the rule on commits that hold `spec/` and other files lets it through, but for the `spec/` paths that a stopped rebase or merge of the base brings."
       - key: 01a23be7-429d-77c1-ae82-1497060a60ac
         name: "An edit under `spec/` at Specify is held only to the rules of the agent's mode."
       - key: 01a23be7-429e-70cb-86c3-8b1bed97787b
@@ -132,7 +134,7 @@ requirements:
       form: event_driven
       when: "the gate spec approved of an Assembly passes"
       system: "Yard Client"
-      shall: "pin the Assembly's spec diff by the state root and the commit of its view."
+      shall: "pin the Assembly's spec diff by the state root of its view."
     criteria:
       - key: 01a23be7-429e-70cb-86c3-8b1ea820db0a
         name: "Build and QA read the pinned spec diff."
@@ -140,3 +142,84 @@ requirements:
         name: "A cycle of Specify that the Assembly is sent back to ends with a new spec diff, which the person approves again and which is pinned in its turn."
       - key: 01a27d4d-a8b0-754c-a82e-f11aeb992003
         name: "From a return to Specify or to Intent until the gate passes again, the spec diff is the latest `spec-change` view recorded at Specify, and not the one pinned before, so that the person decides the diff they are shown."
+      - key: 01a2bc0a-10bc-7633-9fb1-b78ed3286dba
+        name: "A view recorded while `spec/` holds uncommitted changes is pinned by its state root."
+  - key: 01a2bc0a-10bc-7633-9fb1-b78fb39d093f
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "take as the commit of an Assembly's pinned spec diff the earliest commit of the Assembly's branch whose `spec/` holds the pinned state root."
+    body: "The skill has the agent commit `spec/` only once the person approves the spec diff, so the commit checked out when the view was recorded does not hold the approved `spec/`, and a rebase later rewrites the commit that does. The state root names the approved state wherever it lands."
+    criteria:
+      - key: 01a2bc0a-10bc-7633-9fb1-b7909af2de45
+        name: "A spec diff approved before `spec/` was committed leads to the commit that then committed `spec/` at the approved state, and not to the commit checked out when its view was recorded."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7913f21d454
+        name: "The commit is found again at each read, so a commit of `spec/` made after the approval needs no new view, no new approval and no return."
+      - key: 01a2bc0a-10bc-7633-9fb1-b792bff5a261
+        name: "The commits searched run from the branch's merge base with its base, that merge base included, to the branch's head."
+      - key: 01a2bc0a-10bc-7633-9fb1-b793f292931c
+        name: "A pinned spec diff that changes nothing leads to the branch's merge base with its base, whose `spec/` holds its state root."
+      - key: 01a2bc0a-10bc-7633-9fb1-b79438b6d0a9
+        name: "After a rebase rewrites the commit that held the pinned state root, the pin leads to the rewritten commit, whose `spec/` holds the same state root."
+      - key: 01a2bc0a-10bc-7633-9fb1-b79559a8ed52
+        name: "A commit that the branch no longer holds, such as one a rebase replaced that only git's reflog keeps, is never taken."
+      - key: 01a2bc0a-10bc-7633-9fb1-b796c9607a32
+        name: "A pinned spec diff reads the same once git drops the commits that a rebase replaced."
+      - key: 01a2bc0a-10bc-7633-9fb1-b79721ca7f59
+        name: "A pin that an earlier `loft` recorded with the commit of its view leads to the commit its state root finds, as any pin does."
+  - key: 01a2bc0a-10bc-7633-9fb1-b7989c3caa38
+    statement:
+      form: state_driven
+      while: "git can search an Assembly's branch, no rebase is stopped in its worktree, and no commit of it since its merge base with its base holds the state root of the Assembly's pinned spec diff"
+      system: "Yard Client"
+      shall: "give the pinned spec diff by its state root alone, saying that no commit of the branch holds it."
+    body: "This is so between the person's approval and the commit of `spec/`, and after a rebase that brought a change of `spec/` from the base."
+    criteria:
+      - key: 01a2bc0a-10bc-7633-9fb1-b79936054891
+        name: "A brief that gives the pinned spec diff names its state root and says that no commit of the branch holds it."
+      - key: 01a2bc0a-10bc-7633-9fb1-b79a73500e06
+        name: "The page names the approved spec diff's state root and says that no commit of the branch holds it."
+      - key: 01a2bc0a-10bc-7633-9fb1-b79bc3e90ffb
+        name: "No commit that the branch does not hold is given in its place."
+  - key: 01a2c0dd-e469-74a2-910e-49873c37ae10
+    statement:
+      form: state_driven
+      while: "git gives an Assembly's branch no merge base with its base as git last fetched the base, or fails to give one"
+      system: "Yard Client"
+      shall: "give the pinned spec diff by its state root alone, neither naming a commit nor saying that no commit of the branch holds it."
+    body: "The commits searched start at that merge base, so without one no commit of the branch can be searched, as where the branch shares no history with its base. Saying that no commit holds the approved state would then be a guess, and would have a sub-assembly advise a return of its main that nothing calls for."
+    criteria:
+      - key: 01a2c0dd-e469-74a2-910e-49888ef8a63d
+        name: "A read gives the pinned spec diff neither a `commit` nor `committed: false`."
+      - key: 01a2c0dd-e469-74a2-910e-4989edc42ff6
+        name: "A read gives no pin a `commit`."
+      - key: 01a2c0dd-e469-74a2-910e-498ac02e5643
+        name: "Where git gives no merge base, a brief that gives the pinned spec diff says that git gives the branch no merge base with its base as git last fetched it, naming the base."
+      - key: 01a2c0dd-e469-74a2-910e-498b457b86f0
+        name: "Where git fails to give the merge base, the brief names the base and git's error."
+      - key: 01a2c0dd-e469-74a2-910e-498c9984efa6
+        name: "The brief does not say that no commit of the branch holds the state root."
+      - key: 01a2c0dd-e469-74a2-910e-498d097c417c
+        name: "A sub-assembly's brief names the main's branch that git could not search, and why."
+      - key: 01a2c0dd-e469-74a2-910e-498e3da18f0a
+        name: "A sub-assembly's brief says to bring its part onto its branch once git can search the main's branch."
+      - key: 01a2c0f3-8469-7312-b7de-9143127c73ba
+        name: "The page names the approved spec diff's state root alone."
+  - key: 01a2c0dd-e469-74a2-910e-498f62ceb0b2
+    statement:
+      form: state_driven
+      while: "a rebase is stopped in the worktree of an Assembly's branch and no commit of the branch searched holds the state root of the Assembly's pinned spec diff"
+      system: "Yard Client"
+      shall: "give the pinned spec diff by its state root alone, neither naming a commit nor saying that no commit of the branch holds it."
+    body: "The detached head of a stopped rebase holds only the commits replayed so far, so the commit that holds the approved state may be one still to be replayed."
+    criteria:
+      - key: 01a2c0dd-e469-74a2-910e-4990a86385bd
+        name: "A read made while the rebase is stopped gives the pinned spec diff neither a `commit` nor `committed: false`."
+      - key: 01a2c0dd-e469-74a2-910e-49912e8c0f93
+        name: "A brief that gives the pinned spec diff says that a rebase is stopped in the branch's worktree and that the branch's commits are searched once it ends."
+      - key: 01a2c0dd-e469-74a2-910e-499217ca7a94
+        name: "A brief given while the rebase is stopped does not say that no commit of the branch holds the state root."
+      - key: 01a2c0f3-8469-7312-b7de-91446a1eedbc
+        name: "A sub-assembly's brief given while a rebase is stopped in the main's worktree says so, and to bring its part onto its branch once git can search the main's branch."
+      - key: 01a2c0f3-8469-7312-b7de-9145f13ec724
+        name: "The page names the approved spec diff's state root alone."

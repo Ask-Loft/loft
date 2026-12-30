@@ -13,5 +13,7 @@ mod files;
 mod git_contract;
 mod home;
 mod leases;
+mod outbox;
+mod position;
 mod reached_contract;
 mod session_files;

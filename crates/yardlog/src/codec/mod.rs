@@ -1,15 +1,19 @@
 //! Yard Log as files: `yardlog.yaml` and one `<stage key>.yaml` for each stage, in the strict
 //! YAML that `loft` writes for `spec/`, laid out canonically, so that Yard Log holding the same
 //! records always gives the same bytes and a change to one block rewrites only its stage's file
-//! and the root.
+//! and the root; and, in `connected`, the JSON forms connected mode sends to Yard Server and keeps
+//! until it is taken.
 
 mod acts;
 mod answer;
 mod assembly;
 mod bodies;
+pub mod connected;
 mod intent;
 pub mod labels;
 mod partial;
+pub mod position;
+mod question;
 mod reader;
 mod root;
 pub mod session;
@@ -22,6 +26,7 @@ use loft_common::yaml::{self, Node, Position, Value};
 
 pub use partial::{Partial, read as read_partial};
 pub use reader::ReadError;
+pub(crate) use stage::write_version;
 
 use crate::actor::lineage::Lineage;
 use crate::log::{StageFile, YardLog};
@@ -265,8 +270,10 @@ impl YardLog {
             )?;
             let recorded = keys_under(node, &["blocks", "versions", "cycle"]);
             let repeated = keys_under(node, &["blocks", "versions", "repeats"]);
-            self.may_record("cycle", name, &recorded)?;
-            self.may_record("repeats", name, &repeated)?;
+            let comments = keys_under(node, &["blocks", "comments", "key"]);
+            self.may_record(("cycle", Format::WITH_CYCLES), name, &recorded)?;
+            self.may_record(("repeats", Format::WITH_CYCLES), name, &repeated)?;
+            self.may_record(("comments", Format::COMMENTS), name, &comments)?;
             // A merge of two Yard Logs opened apart keeps the tasks of both and the Assembly of
             // one, so a task of the other goes on recording a cycle left out with its Assembly.
             if self.root.merged.is_empty() {
@@ -276,15 +283,15 @@ impl YardLog {
         Ok(())
     }
 
-    /// Refuses the first of the keys that the file `name` records in the `field` of a task's
-    /// version, where Yard Log is of a format older than the one that adds that field.
+    /// Refuses the first of the keys that the file `name` records in `field`, where Yard Log is of
+    /// a format older than `first`, the one that adds that field.
     fn may_record(
         &self,
-        field: &str,
+        (field, first): (&str, Format),
         name: &str,
         recorded: &[(Position, Key)],
     ) -> Result<(), FileError> {
-        let (format, first) = (self.root.format, Format::WITH_CYCLES);
+        let format = self.root.format;
         match recorded.first() {
             Some((position, _)) if format < first => Err(FileError {
                 file: name.to_owned(),

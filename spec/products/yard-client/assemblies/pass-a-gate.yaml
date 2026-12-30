@@ -1,7 +1,7 @@
 key: 01a2377e-15ef-72f6-a525-6caa5acc45da
 slug: pass-a-gate
 name: "Pass a gate"
-body: "Each gate is one block that the agent sends for the person's decision and that names the gate it serves: the intent serves intent agreed, the `approval` of the spec diff serves spec approved, the plan serves plan approved and the ship request serves ship approved. The gate passes when the person approves that block, on the page or in the terminal, and at no other time. The agent never passes a gate itself, even where there is nothing to approve. Each version of the block is kept, so a gate shows every version it took to reach it."
+body: "Each gate is one block that the agent sends for the person's decision and that names the gate it serves: the intent serves intent agreed, the `approval` of the spec diff serves spec approved, the plan serves plan approved and the ship request serves ship approved. The gate passes when the person approves that block, on the page or in the terminal, and at no other time, but for a sub-assembly's gates intent agreed and spec approved, which pass by the person's approval of its main's intent and spec diff, as 'Start a sub-assembly' and 'Accept a sub-assembly's part in its main' state. The agent never passes a gate itself, even where there is nothing to approve. Each version of the block is kept, so a gate shows every version it took to reach it."
 realizes:
   - 01a16469-559e-73c4-85f2-71a7729da1ec
   - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
@@ -78,6 +78,30 @@ requirements:
         name: "A gate whose block is rejected stays unpassed."
       - key: 01a23be9-04b6-7011-83c3-f7cac99625d8
         name: "A passed gate stays passed until the Assembly is sent back to the station that the gate ends or opens, or to a station before it."
+  - key: 01a2bc0a-10bc-7633-9fb1-b77abd6cc8e7
+    statement:
+      form: event_driven
+      when: "a gate that ends a station passes and the Assembly moves on to the next station"
+      system: "Yard Client"
+      shall: "mark each `active` stage of the station the gate ends `done`, and make the next station's stage `active` for the agent that sent the block that serves the gate."
+    body: "A stage is active while its station's work runs. A gate that ends a station ends that work and starts the next station's, so its stages follow the gate rather than wait for the agent to write them."
+    criteria:
+      - key: 01a2bc0a-10bc-7633-9fb1-b77b8e7264bb
+        name: "Once intent agreed passes, the stage of Intent is `done` and the stage of Specify is `active`."
+      - key: 01a2bc0a-10bc-7633-9fb1-b77c5cd3a5df
+        name: "Once spec approved passes, the stage of Specify is `done` and the stage of Build is `active`."
+      - key: 01a2bc0a-10bc-7633-9fb1-b77dec16d30c
+        name: "Where the next station has more than one stage, its last stage is made `active`, whatever its status was."
+      - key: 01a2bc0a-10bc-7633-9fb1-b77e61a332c0
+        name: "Where another block waits on the person when the gate passes, the stages change once the Assembly moves on, and not before."
+      - key: 01a2bc0a-10bc-7633-9fb1-b77fcbc7d691
+        name: "A stage made `active` by a passed gate moves no agent out of `spec` or `plan`."
+      - key: 01a2bc0a-10bc-7633-9fb1-b780fdbf700c
+        name: "A sub-assembly starts with its stage of Intent `done` and its stage of Specify `active`, for the agent that started it."
+      - key: 01a2bc0a-10bc-7633-9fb1-b781c700af36
+        name: "A sub-assembly whose gate spec approved passes by its `spec-change` view changes its stages in the same way, for the agent that recorded the view."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7821fc02a43
+        name: "A gate that opens a station, plan approved or ship approved, changes no stage."
   - key: 01a23be9-04b6-7011-83c3-f7cbb6563721
     statement:
       form: unwanted

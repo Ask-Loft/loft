@@ -269,12 +269,26 @@ test('the spec diff gives the note the agent wrote on its view beneath what it i
   assert.ok(!note().closest('.document-whole'), 'in the opening');
 });
 
-test('an approved spec diff names the state root and the commit that pin it', () => {
+test('an approved spec diff names the state root that pins it and the commit of the branch that holds it, or that none does', () => {
   const made = delivered();
-  const pin = view(made).shown.querySelector('.document.spec-diff .document-pin');
-  assert.equal(pin.textContent, 'Pinned at the state root f00dfeed0123 and the commit c0ffee0123.');
+  const pin = () => view(made).shown.querySelector('.document.spec-diff .document-pin');
+  assert.equal(pin().textContent, 'Pinned at the state root f00dfeed0123, which the commit c0ffee0123 holds.');
+  delete made.assembly.specDiff.commit;
+  made.assembly.specDiff.committed = false;
+  assert.equal(pin().textContent, 'Pinned at the state root f00dfeed0123, which no commit of the branch holds yet.');
   made.assembly.specDiff.pinned = false;
-  assert.ok(!view(made).shown.querySelector('.document.spec-diff .document-pin'));
+  assert.ok(!pin());
+});
+
+test("an approved spec diff whose branch git could not search names its state root alone, in its document and in Build's record", () => {
+  const made = delivered();
+  // A read gives neither the commit that holds the state root nor that none does.
+  delete made.assembly.specDiff.commit;
+  assert.equal(made.assembly.specDiff.committed, undefined);
+  const pin = view(made).shown.querySelector('.document.spec-diff .document-pin');
+  assert.equal(pin.textContent, 'Pinned at the state root f00dfeed0123.');
+  const works = view(made, 'build', 'c5').shown.querySelector('.build-record .works-from');
+  assert.equal(works.textContent, 'Works from the specification pinned at the state root f00dfeed0123.');
 });
 
 test('each earlier version of the spec diff is offered with its outcome, and one approved after the first shows the nodes it holds that the first did not', () => {
@@ -858,7 +872,7 @@ test('each version of a block sent for approval shows who approved or rejected i
 test("Build's record works from the pinned spec diff and shows its plan, and its tasks how many are done of the plan's", () => {
   const made = delivered();
   const build = view(made, 'build', 'c5').shown.querySelector('.build-record');
-  assert.equal(build.querySelector('.works-from').textContent, 'Works from the specification pinned at the state root f00dfeed0123 and the commit c0ffee0123.');
+  assert.equal(build.querySelector('.works-from').textContent, 'Works from the specification pinned at the state root f00dfeed0123, which the commit c0ffee0123 holds.');
   const plan = build.querySelector('.task-list > .build-plan');
   assert.equal(plan, build.querySelector('.task-list').firstElementChild, 'the plan heads the list');
   assert.match(plan.querySelector('summary').textContent, /^The planAda ReaderApproved/);
@@ -938,7 +952,7 @@ test('a task is folded to its title unless it is active', () => {
   }
 });
 
-test('the agent that worked on a task is its assignee, or where it has none the agent that made it active', () => {
+test("the agent that worked on a task is its assignee, or where it has none the agent that made it active, except on a main's task for a sub-assembly, which names the sub-assembly", () => {
   const made = delivered();
   const { importing } = made.blocks;
   const agent = () => taskRows(made)[1].querySelector('.task-agent');
@@ -952,6 +966,10 @@ test('the agent that worked on a task is its assignee, or where it has none the 
   delete importing.version.body.assignee;
   importing.executions = [];
   assert.equal(name(), 'main agent', 'a task done that was never active is the work of the agent that says so');
+  made.assembly.subAssemblies = [{ number: 1, name: 'Import' }];
+  Object.assign(importing.version.body, { subAssembly: 1, assignee: MAIN });
+  importing.executions = [{ started: T('12:10'), ended: T('12:12'), by: MAIN }];
+  assert.equal(name(), 'Sub-assembly 1. Import', "a main's task for a sub-assembly, whoever made it active");
 });
 
 test('a task with no assignee that no agent has started says that no agent works on it yet', () => {
@@ -1544,6 +1562,16 @@ test('the shipping shows the commit pushed, the pull request, the merge with its
   assert.match(shipping.querySelector('.merge').textContent, /^Merged as 4444444444, .*; the agent learned of it from the forge\.$/);
   assert.equal(shipping.querySelector('.publish p').textContent, 'Published, labeled A-1, binding 2 nodes of its specification.');
   assert.deepEqual([...shipping.querySelectorAll('.labeled-nodes .label')].map((label) => label.textContent), ['F-9', 'AC-40']);
+});
+
+test("the shipping's pull request whose address is no web address gives its number and links to nothing", () => {
+  const made = delivered();
+  for (const url of ['javascript:alert(document.domain)', ' javascript:alert(1)', 'JAVASCRIPT:alert(1)', 'data:text/html,x', '//forge.example/shelf/pull/12', 'forge.example/shelf/pull/12']) {
+    for (const pull of made.assembly.pulls) pull.url = url;
+    const pull = view(made, 'ship', 'c9').shown.querySelector('.shipping .pull');
+    assert.equal(pull.querySelector('a'), null, url);
+    assert.match(pull.textContent, /^Pull request #12 merged/, url);
+  }
 });
 
 test("a dropped Assembly's Ship record shows whether its pull request was closed", () => {

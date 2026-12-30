@@ -1,12 +1,13 @@
 //! How an Assembly ends a cycle or ends for good: sent back to an earlier station, shipped
 //! through its pull request, dropped for the person's reason, and kept from the base branch once
-//! dropped.
+//! dropped; and what Yard Client keeps of it once shipped, by which later work is sized.
 
 mod back;
 mod check;
 mod drop;
 mod labels;
 mod ship;
+mod shipped;
 mod under_lock;
 
 use std::process::Output;

@@ -2,6 +2,7 @@
 mod activation;
 mod evidence;
 mod legacy;
+mod tools;
 use std::fs;
 use std::process::Command;
 

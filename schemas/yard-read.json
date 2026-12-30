@@ -165,6 +165,26 @@
               "description": "The base branch Yard Log records: the one it is merged into, whose tip decides whether the merge closed it",
               "type": "string"
             },
+            "parent": {
+              "description": "A wave's or a sub-assembly's parent: the key of the parent's Yard Log, the key of its stage that opened this one and, for a sub-assembly, the key of the main's task for it",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "openedBy"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "openedBy": {
+                  "type": "string"
+                },
+                "task": {
+                  "type": "string"
+                }
+              }
+            },
             "openedAs": {
               "type": "string"
             },
@@ -674,6 +694,109 @@
                   "type": "string"
                 }
               }
+            },
+            "gap": {
+              "description": "The gap in the spec a sub-assembly raised in its main's Yard Log: the sub-assembly, by its number in the split, its name and its branch, and the nodes of its part the gap stands on, each by its key, kind and name",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "subAssembly",
+                "nodes"
+              ],
+              "properties": {
+                "subAssembly": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "number",
+                    "name",
+                    "branch"
+                  ],
+                  "properties": {
+                    "number": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "branch": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "nodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "key",
+                      "kind",
+                      "name"
+                    ],
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "baseMove": {
+              "description": "The move of an Assembly's base a base-move question asks about: the commit of the base it names, whether the branch held it when the question was sent, and the files and the spec nodes of the Assembly the move touched then",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "commit",
+                "held",
+                "files",
+                "nodes"
+              ],
+              "properties": {
+                "commit": {
+                  "type": "string"
+                },
+                "held": {
+                  "type": "boolean"
+                },
+                "files": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "nodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "key",
+                      "kind",
+                      "name"
+                    ],
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         },
@@ -798,6 +921,105 @@
                   },
                   "becauseHtml": {
                     "description": "The page server's only: `because` as HTML",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "size": {
+              "description": "An intent's size, where it came from and the reach it was sized by; a size the main Assembly's split gave a sub-assembly has no reach",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "size",
+                "source"
+              ],
+              "properties": {
+                "size": {
+                  "$ref": "#/$defs/size"
+                },
+                "source": {
+                  "description": "Whether the size came from what earlier Assemblies of the repository took, from the reach alone, or, for a sub-assembly, from its main Assembly's split",
+                  "enum": [
+                    "history",
+                    "reach",
+                    "split"
+                  ]
+                },
+                "reach": {
+                  "description": "The Features, Requirements and criteria the work changes, the parts of the code it touches and the tasks it takes, as the agent estimated them; a reach an earlier `loft` recorded holds no criteria",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "features",
+                    "requirements",
+                    "parts",
+                    "tasks"
+                  ],
+                  "properties": {
+                    "features": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "requirements": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "criteria": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "parts": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "tasks": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            },
+            "split": {
+              "description": "The sub-assemblies an intent's work splits into, in order; a draft may leave out any of their fields",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "number"
+                ],
+                "properties": {
+                  "number": {
+                    "description": "The sub-assembly's number, counted from 1",
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "aims": {
+                    "description": "The numbers of the intent's aims it meets",
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "size": {
+                    "$ref": "#/$defs/size"
+                  },
+                  "waitsOn": {
+                    "description": "The numbers of the sub-assemblies before it whose merges it waits on before it starts; absent where it waits on none",
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "hiddenBy": {
+                    "description": "How its part is kept from the system's users until the main Assembly ships",
                     "type": "string"
                   }
                 }
@@ -969,6 +1191,19 @@
             "commit": {
               "description": "The branch's head commit when the task was made done",
               "type": "string"
+            },
+            "subAssembly": {
+              "description": "The number of the sub-assembly of a main Assembly's split that works the task; absent where the task is the main's own work",
+              "type": "integer",
+              "minimum": 1
+            },
+            "subAssemblyKey": {
+              "description": "The key of the sub-assembly's Yard Log, once it has started",
+              "type": "string"
+            },
+            "subAssemblyBranch": {
+              "description": "The sub-assembly's branch, once it has started",
+              "type": "string"
             }
           }
         },
@@ -1126,6 +1361,39 @@
         }
       }
     },
+    "comment": {
+      "description": "The person's words on a block that waited on them, without a verdict",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "act",
+        "channel",
+        "text"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "act": {
+          "$ref": "#/$defs/act"
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "page",
+            "terminal"
+          ]
+        },
+        "arrived": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
     "response": {
       "type": "object",
       "additionalProperties": false,
@@ -1189,6 +1457,30 @@
       "type": "array",
       "items": {
         "type": "string"
+      }
+    },
+    "partNodes": {
+      "description": "The nodes of a part of a main Assembly's spec diff, in the order the spec diff's report lists them: each by its key, with whether the spec diff adds, changes or removes it",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "change"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "change": {
+            "enum": [
+              "added",
+              "changed",
+              "removed"
+            ]
+          }
+        }
       }
     },
     "decided": {
@@ -1258,6 +1550,92 @@
         },
         "model": {
           "type": "string"
+        }
+      }
+    },
+    "size": {
+      "description": "The size of a piece of work",
+      "enum": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ]
+    },
+    "flaggedSize": {
+      "description": "A size that calls for a split: L or XL",
+      "enum": [
+        "L",
+        "XL"
+      ]
+    },
+    "count": {
+      "description": "A number of things, from none",
+      "type": "integer",
+      "minimum": 0
+    },
+    "subAssemblyNumber": {
+      "description": "The sub-assembly's number, counted from 1",
+      "type": "integer",
+      "minimum": 1
+    },
+    "namedSub": {
+      "description": "A sub-assembly of a main Assembly as the main's records name it: its number in the split, from 1, its name, and the key of its Yard Log once it has started",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "number",
+        "name"
+      ],
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        }
+      }
+    },
+    "subsEnded": {
+      "description": "Each sub-assembly of a main Assembly's split, in its order, merged with its merge commit or dropped with the reason the main's task for it gives",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "number",
+          "name",
+          "ended"
+        ],
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "ended": {
+            "enum": [
+              "merged",
+              "dropped"
+            ]
+          },
+          "commit": {
+            "description": "Where it merged, its merge commit",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Where it was dropped, the reason the main's task for it gives",
+            "type": "string"
+          }
         }
       }
     },
@@ -1357,6 +1735,24 @@
           "description": "The blocks of the station's open submissions that wait on the person",
           "type": "integer",
           "minimum": 0
+        },
+        "awaitsMerge": {
+          "description": "Where the Assembly, at Ship with no task of Ship active, waits on the person to merge its pull request, recorded open: that pull request",
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string"
+            },
+            "number": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "url",
+            "number"
+          ],
+          "additionalProperties": false
         },
         "interrupted": {
           "description": "Where the Assembly reads as paused by an interruption, every agent of it gone unheard for 60 seconds: when the last of them was heard",
@@ -1475,8 +1871,56 @@
                   "passed"
                 ]
               },
+              "part": {
+                "description": "For a sub-assembly's gate spec approved that has not passed, how its latest `spec-change` view at Specify compared with its part of the main Assembly's approved spec diff, as `loft yard write` gave it",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "holds"
+                ],
+                "properties": {
+                  "holds": {
+                    "type": "boolean"
+                  },
+                  "differs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "key",
+                        "kind",
+                        "name",
+                        "how"
+                      ],
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "how": {
+                          "enum": [
+                            "lacking",
+                            "unremoved",
+                            "otherwise",
+                            "outside"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "says": {
+                    "type": "string"
+                  }
+                }
+              },
               "passed": {
-                "description": "The approval that passed the gate",
+                "description": "The approval that passed the gate: the block it decided, its Act, which names the person, and where it was given; for a sub-assembly's gate intent agreed or spec approved, the person's approval of the main Assembly's intent or spec diff, with the key of the main's Yard Log, which holds that block",
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
@@ -1497,14 +1941,223 @@
                       "page",
                       "terminal"
                     ]
+                  },
+                  "main": {
+                    "description": "The key of the main Assembly's Yard Log, whose approval passed a sub-assembly's gate",
+                    "type": "string"
                   }
                 }
               }
             }
           }
         },
+        "parts": {
+          "description": "A main Assembly's parts of the spec diff the gate spec approved last approved: each sub-assembly's, in the order of the split, then the main's own, each by the keys of its nodes with what the spec diff does to each. Absent for an Assembly that is not split and before a spec diff is approved",
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "subAssembly",
+                  "nodes"
+                ],
+                "properties": {
+                  "subAssembly": {
+                    "description": "The sub-assembly's number, counted from 1",
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "dropped": {
+                    "description": "Present, and true, where the main dropped the task that names the sub-assembly, which gives the main its part",
+                    "const": true
+                  },
+                  "nodes": {
+                    "$ref": "#/$defs/partNodes"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "main",
+                  "nodes"
+                ],
+                "properties": {
+                  "main": {
+                    "description": "The main's own part: each node in no sub-assembly's part, and the part of each dropped sub-assembly",
+                    "const": true
+                  },
+                  "nodes": {
+                    "$ref": "#/$defs/partNodes"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "starts": {
+          "description": "Each sub-assembly of a main Assembly's split that has not started, once the person approved the main's plan, as it stands to start: ready where each sub-assembly its `waitsOn` names has merged, or it names none; waiting while one it waits on is neither shipped nor dropped; blocked where none it waits on is at work and one was dropped. Absent where no such sub-assembly is left",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "subAssembly",
+              "state"
+            ],
+            "properties": {
+              "subAssembly": {
+                "description": "The sub-assembly's number, counted from 1",
+                "type": "integer",
+                "minimum": 1
+              },
+              "name": {
+                "type": "string"
+              },
+              "state": {
+                "enum": [
+                  "ready",
+                  "waiting",
+                  "blocked"
+                ]
+              },
+              "on": {
+                "description": "While it waits, the sub-assemblies it waits on that are neither shipped nor dropped; where it is blocked, those it waits on that were dropped; each by its number",
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "says": {
+                "description": "What it waits on, or what blocks it and that the person drops it or has it started, in words",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "took": {
+          "description": "What a sub-assembly took from its main, read in the worktree on the main's branch: the main, the person's approval of the main's spec diff, the main's view that holds that spec diff, and each criterion of the sub-assembly's part with the tasks that build it. Absent for any other Assembly, and where no worktree holds the main's Yard Log or the main gives the sub-assembly no part, as before the person approved the main's spec diff or since they sent the main back",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "main",
+            "approval",
+            "view",
+            "version",
+            "stateRoot",
+            "criteria"
+          ],
+          "properties": {
+            "main": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "name",
+                "branch"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "branch": {
+                  "type": "string"
+                }
+              }
+            },
+            "approval": {
+              "description": "The person's approval of the main's spec diff, by its block in the main, with who gave it and when, through what, the approval's title and its answer to the intent numbered as the sub-assembly's own intent numbers its points: its aims from 1, then what it keeps",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "block",
+                "act",
+                "channel"
+              ],
+              "properties": {
+                "block": {
+                  "type": "string"
+                },
+                "act": {
+                  "$ref": "#/$defs/act"
+                },
+                "channel": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "answers": {
+                  "$ref": "#/$defs/body/properties/answers"
+                },
+                "open": {
+                  "$ref": "#/$defs/body/properties/open"
+                }
+              }
+            },
+            "view": {
+              "description": "The key of the main's `spec-change` view that holds its approved spec diff",
+              "type": "string"
+            },
+            "version": {
+              "description": "The version of that view the pin holds",
+              "type": "string"
+            },
+            "stateRoot": {
+              "description": "The state root that pins the main's approved spec diff",
+              "type": "string"
+            },
+            "criteria": {
+              "description": "Each criterion the part adds or changes, with the id of each task of the sub-assembly's Build, not dropped, that serves it, its Requirement or its Feature",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "key",
+                  "tasks"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "tasks": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "report": {
+              "description": "The page server's, and a read's with `--reports`: the report of the main's view narrowed to the part, its comparison with the base revision and its graph, which keeps the nodes above the part's nodes and the edges between the nodes it keeps"
+            },
+            "reportBytes": {
+              "description": "A read's without `--reports`: the size of that report in bytes",
+              "type": "integer",
+              "minimum": 0
+            },
+            "reportCounts": {
+              "$ref": "#/$defs/body/oneOf/7/properties/reportCounts"
+            }
+          }
+        },
         "specDiff": {
-          "description": "The Assembly's spec diff: the `spec-change` view pinned when spec approved last passed, or, before any pin, the latest such view recorded at Specify; with its counts by kind and its blast radius",
+          "description": "The Assembly's spec diff: the `spec-change` view pinned when spec approved last passed, or, before any pin, the latest such view recorded at Specify; with its counts by kind and its blast radius. A sub-assembly's, while its own spec approved does not stand passed and its main gives it a part, is that part of the main's view, not pinned, by the main's view, its version and the state root that pins it in the main",
           "type": "object",
           "additionalProperties": false,
           "required": [
@@ -1535,7 +2188,12 @@
               "type": "string"
             },
             "commit": {
+              "description": "For a pinned spec diff, the earliest commit of the branch, from its merge base with its base to its head, whose `spec/` holds its state root, as a read of the branch's own Yard Log finds it; for one not pinned yet, the commit checked out when its view was recorded",
               "type": "string"
+            },
+            "committed": {
+              "description": "`false` where the spec diff is pinned and no commit of the branch, from its merge base with its base to its head, holds its state root",
+              "const": false
             },
             "unchanged": {
               "description": "Whether the spec diff adds, changes and removes nothing",
@@ -1571,6 +2229,206 @@
                   }
                 }
               }
+            },
+            "measure": {
+              "description": "The size the spec diff's own nodes measure: the smallest whose bounds hold the Features, Requirements and criteria it adds, changes or removes, else XL, with those numbers, beside the size the agreed intent holds; for a main Assembly, each part's measure too. Absent for a sub-assembly's spec diff",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "size",
+                "features",
+                "requirements",
+                "criteria"
+              ],
+              "properties": {
+                "size": {
+                  "$ref": "#/$defs/size"
+                },
+                "features": {
+                  "$ref": "#/$defs/count"
+                },
+                "requirements": {
+                  "$ref": "#/$defs/count"
+                },
+                "criteria": {
+                  "$ref": "#/$defs/count"
+                },
+                "intentSize": {
+                  "description": "The size the agreed intent holds; absent where it holds none",
+                  "$ref": "#/$defs/size"
+                },
+                "parts": {
+                  "description": "A main Assembly's parts of the spec diff, taken from the answer of the `approval` that follows its view: each sub-assembly's in the order of the split, then the main's own, each with its measure. Absent for an Assembly that is not split, and while no `approval` follows the view",
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "subAssembly",
+                          "size",
+                          "features",
+                          "requirements",
+                          "criteria"
+                        ],
+                        "properties": {
+                          "subAssembly": {
+                            "$ref": "#/$defs/subAssemblyNumber"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "size": {
+                            "$ref": "#/$defs/size"
+                          },
+                          "features": {
+                            "$ref": "#/$defs/count"
+                          },
+                          "requirements": {
+                            "$ref": "#/$defs/count"
+                          },
+                          "criteria": {
+                            "$ref": "#/$defs/count"
+                          },
+                          "splitSize": {
+                            "description": "The size the split gives the sub-assembly; absent where it gives none",
+                            "$ref": "#/$defs/size"
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "subAssembly",
+                          "dropped"
+                        ],
+                        "properties": {
+                          "subAssembly": {
+                            "$ref": "#/$defs/subAssemblyNumber"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "dropped": {
+                            "description": "Present, and true, where the main dropped the task that names the sub-assembly, which is given no measure: its part is measured as the main's",
+                            "const": true
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "main",
+                          "size",
+                          "features",
+                          "requirements",
+                          "criteria"
+                        ],
+                        "properties": {
+                          "main": {
+                            "description": "The main's own part: each node in no sub-assembly's part, and the part of each dropped sub-assembly",
+                            "const": true
+                          },
+                          "size": {
+                            "$ref": "#/$defs/size"
+                          },
+                          "features": {
+                            "$ref": "#/$defs/count"
+                          },
+                          "requirements": {
+                            "$ref": "#/$defs/count"
+                          },
+                          "criteria": {
+                            "$ref": "#/$defs/count"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "flag": {
+              "description": "What the measure calls for, where it calls for anything: a split, where the Assembly holds none and its spec diff measures L or XL; a change of the split, where a part of a main Assembly's spec diff measures L or XL. Absent otherwise, and for a sub-assembly's spec diff; nothing refuses a flagged spec diff",
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "calls",
+                    "size"
+                  ],
+                  "properties": {
+                    "calls": {
+                      "const": "split"
+                    },
+                    "size": {
+                      "description": "The size the spec diff measures",
+                      "$ref": "#/$defs/flaggedSize"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "calls",
+                    "parts"
+                  ],
+                  "properties": {
+                    "calls": {
+                      "const": "change of split"
+                    },
+                    "parts": {
+                      "description": "Each part that measures L or XL, in the order of the parts, with the size it measures: a sub-assembly's by its number and its name, the main's own as the main's",
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "subAssembly",
+                              "size"
+                            ],
+                            "properties": {
+                              "subAssembly": {
+                                "$ref": "#/$defs/subAssemblyNumber"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "size": {
+                                "$ref": "#/$defs/flaggedSize"
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "main",
+                              "size"
+                            ],
+                            "properties": {
+                              "main": {
+                                "const": true
+                              },
+                              "size": {
+                                "$ref": "#/$defs/flaggedSize"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ]
             },
             "blastRadius": {
               "description": "What the spec diff does to what the base revision holds, apart from what it adds",
@@ -1722,19 +2580,22 @@
                 ],
                 "properties": {
                   "how": {
+                    "description": "How the cycle ended; `accepted` ends a sub-assembly's cycle at Order as its start found it accepted in its main, by the person's approval of the main's intent, or its cycle at Specify once its view held its part, by their approval of the main's spec diff",
                     "type": "string",
                     "enum": [
                       "gate",
                       "stage",
                       "returned",
                       "dropped",
-                      "merged"
+                      "merged",
+                      "accepted"
                     ]
                   },
                   "gate": {
                     "type": "string"
                   },
                   "approval": {
+                    "description": "The key of the approval that passed the gate; for `accepted`, of the person's approval of the main's intent or spec diff",
                     "type": "string"
                   },
                   "stage": {
@@ -1742,6 +2603,26 @@
                   },
                   "return": {
                     "type": "string"
+                  },
+                  "main": {
+                    "description": "For `accepted`: the key of the main Assembly's Yard Log",
+                    "type": "string"
+                  },
+                  "block": {
+                    "description": "For `accepted`: the key of the main's block that serves intent agreed or spec approved",
+                    "type": "string"
+                  },
+                  "approved": {
+                    "description": "For `accepted`: the Act of the person's approval of the main's intent or spec diff, which names the person",
+                    "$ref": "#/$defs/act"
+                  },
+                  "channel": {
+                    "description": "For `accepted`: where the person gave that approval",
+                    "type": "string",
+                    "enum": [
+                      "page",
+                      "terminal"
+                    ]
                   },
                   "act": {
                     "$ref": "#/$defs/act"
@@ -1977,7 +2858,8 @@
                 "type": "string",
                 "enum": [
                   "person",
-                  "interruption"
+                  "interruption",
+                  "main"
                 ]
               },
               "paused": {
@@ -1990,6 +2872,14 @@
                 "type": "string"
               },
               "head": {
+                "type": "string"
+              },
+              "main": {
+                "description": "Where the main Assembly's return to Order or Specify paused a sub-assembly, the cause `main`: the key of the main's Yard Log",
+                "type": "string"
+              },
+              "return": {
+                "description": "Where the cause is `main`: the key of the main's return, whose reason is the pause's",
                 "type": "string"
               },
               "resumed": {
@@ -2039,6 +2929,13 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "gaps": {
+                "description": "The keys of the gaps its sub-assemblies raised whose answers sent it back to Specify, in the order the person answered them",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             }
           }
@@ -2064,6 +2961,7 @@
                 "type": "string"
               },
               "commit": {
+                "description": "The earliest commit of the branch, from its merge base with its base to its head, whose `spec/` holds the pin's state root, where a read of the branch's own Yard Log finds one",
                 "type": "string"
               }
             }
@@ -2309,11 +3207,265 @@
             "mergedAt": {
               "type": "string"
             },
+            "station": {
+              "description": "The station the Assembly was at when the merge was recorded, which a return may have left before Ship; absent from a merge recorded before yardlog/5",
+              "type": "string"
+            },
             "source": {
               "description": "Where the agent learned of the merge: from the forge, with its own command line",
               "const": "forge"
             }
           }
+        },
+        "moves": {
+          "description": "Each move of the Assembly's base it records, in the order of its Act, where it records any: for a main Assembly, the merge of each sub-assembly, by its merge commit",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "act",
+              "kind",
+              "subAssembly",
+              "commit"
+            ],
+            "properties": {
+              "act": {
+                "$ref": "#/$defs/act"
+              },
+              "kind": {
+                "description": "How the base moved: `merged` by a sub-assembly's merge",
+                "enum": [
+                  "merged"
+                ]
+              },
+              "subAssembly": {
+                "$ref": "#/$defs/namedSub"
+              },
+              "commit": {
+                "description": "The merge commit",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "mergeBases": {
+          "description": "Each merge base of the branch with its base, as git last fetched the base, that a write found other than the one kept before it, in the order of its Act, where it keeps any: the last is the one it keeps",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "act",
+              "commit"
+            ],
+            "properties": {
+              "act": {
+                "$ref": "#/$defs/act"
+              },
+              "commit": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "behind": {
+          "description": "The agent's read and the page server's read of the tree's own branch, for an Assembly at work whose base shares history with its branch: where its branch stands against its base as git last fetched it, which the read does not fetch",
+          "$ref": "#/$defs/behind"
+        },
+        "subAssemblies": {
+          "description": "The page server's only, for a main Assembly whose agreed intent holds a split: each sub-assembly of the split, in its order, by its number and the name the split gives it; before it starts, once the person approved the main's plan, how it stands to start; once started, its key and branch and, read from its Yard Log and git in the worktree on its branch, where it stands as the list of Yard Logs reads an Assembly, its last pull request and, while it is at work, the number of commits its branch is behind its base as git last fetched it, or why no worktree gave them; and, from the main's records, its merge commit once its merge is recorded, and the reason the main dropped its task",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "number",
+              "name"
+            ],
+            "properties": {
+              "number": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "name": {
+                "type": "string"
+              },
+              "key": {
+                "description": "Its Yard Log's key, once it has started",
+                "type": "string"
+              },
+              "short": {
+                "type": "string"
+              },
+              "branch": {
+                "type": "string"
+              },
+              "found": {
+                "description": "Whether the worktree on its branch holds its Yard Log, once it has started",
+                "type": "boolean"
+              },
+              "why": {
+                "description": "Why no worktree gave its Yard Log",
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "station": {
+                "type": "string"
+              },
+              "stationTitle": {
+                "type": "string"
+              },
+              "pausedBy": {
+                "enum": [
+                  "person",
+                  "interruption",
+                  "main"
+                ]
+              },
+              "pull": {
+                "description": "Its last pull request: its number, its state as the forge gave it, and its address",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "number",
+                  "state",
+                  "url"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                }
+              },
+              "behind": {
+                "description": "The number of commits its base, as git last fetched it, holds that its branch lacks",
+                "type": "integer",
+                "minimum": 0
+              },
+              "merged": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "commit"
+                ],
+                "properties": {
+                  "commit": {
+                    "description": "The merge commit",
+                    "type": "string"
+                  }
+                }
+              },
+              "dropped": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              },
+              "start": {
+                "description": "Before it starts, once the person approved the main's plan, how it stands to start, as `starts` gives it",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "state"
+                ],
+                "properties": {
+                  "state": {
+                    "enum": [
+                      "ready",
+                      "waiting",
+                      "blocked"
+                    ]
+                  },
+                  "on": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "says": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "baseMoved": {
+          "description": "For a main Assembly, each recorded merge of a sub-assembly that moved its base and that its merge base with its base does not hold yet, where there is any; for a sub-assembly at work, the same of its main's other sub-assemblies, read from its main's Yard Log in the worktree on the main's branch, with whether that worktree holds it",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "merges"
+          ],
+          "properties": {
+            "main": {
+              "description": "For a sub-assembly: its main's key, and its branch where the worktree on it holds its Yard Log, or why it gives no merge",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "found"
+              ],
+              "properties": {
+                "key": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "found": {
+                  "type": "boolean"
+                },
+                "branch": {
+                  "type": "string"
+                },
+                "why": {
+                  "type": "string"
+                }
+              }
+            },
+            "merges": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/baseMerge"
+              }
+            }
+          }
+        },
+        "shipped": {
+          "description": "A main Assembly's ship on its sub-assemblies' merges, with no pull request of its own: its Act, and how each sub-assembly of its split ended, in the order of the split",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "act",
+            "subAssemblies"
+          ],
+          "properties": {
+            "act": {
+              "$ref": "#/$defs/act"
+            },
+            "subAssemblies": {
+              "$ref": "#/$defs/subsEnded"
+            }
+          }
+        },
+        "shippedAt": {
+          "description": "Where the Assembly is shipped with its merge recorded, when it merged: when the forge merged its pull request, where the record of the merge says, else when the merge was recorded; for a main Assembly shipped on its sub-assemblies' merges, when that ship was recorded",
+          "type": "string"
         },
         "published": {
           "description": "Where the Assembly is shipped, whether a publish after its merge is recorded",
@@ -2432,6 +3584,13 @@
             "$ref": "#/$defs/response"
           }
         },
+        "comments": {
+          "description": "The person's comments on the block while it waited on them, in the order made",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/comment"
+          }
+        },
         "times": {
           "$ref": "#/$defs/times"
         },
@@ -2504,7 +3663,7 @@
           }
         },
         "closure": {
-          "description": "Where the block is an issue of QA that reads as closed: what closed it, a later passing run of its check, a later `findings` view that no longer holds its finding, or a done task that closes it, with the commit that completed that task",
+          "description": "Where the block is an issue of QA that reads as closed: what closed it, a later passing run of its check, a later `findings` view that no longer holds its finding, or a done task that closes it, with the commit that completed that task. Where it is a gap a sub-assembly raised that reads as closed: the return the person's answer started, by its key, or the person's answer that set it aside, with their own words where they gave some; each with who did it and when",
           "type": "object",
           "additionalProperties": false,
           "required": [
@@ -2515,7 +3674,9 @@
               "enum": [
                 "run",
                 "view",
-                "task"
+                "task",
+                "return",
+                "set-aside"
               ]
             },
             "run": {
@@ -2528,6 +3689,15 @@
               "type": "string"
             },
             "commit": {
+              "type": "string"
+            },
+            "return": {
+              "type": "string"
+            },
+            "act": {
+              "$ref": "#/$defs/act"
+            },
+            "words": {
               "type": "string"
             }
           }
@@ -3063,7 +4233,7 @@
       }
     },
     "tokenSums": {
-      "description": "Yard Log's token sums, summed by the page server from every session's totals file: in all with the hosts' other counts, under no stage, by stage with each subagent within it, by submission, by agent, model and provider, by session, and each agent apart; what the sessions spent before Yard Log kept their first event, apart; the number of requests not counted; and for an Assembly by station and cycle, by task and under no task, by gate and gate round and under no gate, and by spec node",
+      "description": "Yard Log's token sums, summed by the page server from every session's totals file: in all with the hosts' other counts, under no stage, by stage with each subagent within it, by submission, by agent, model and provider, by session, and each agent apart; what the sessions spent before Yard Log kept their first event, apart; the number of requests not counted; and for an Assembly by station and cycle, by task and under no task, by gate and gate round and under no gate, and by spec node; and for a main Assembly its whole intent's, its sub-assemblies' included",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -3195,7 +4365,7 @@
           }
         },
         "tasks": {
-          "description": "The tasks an agent had active as it made its requests, in the order of their keys",
+          "description": "The tasks an agent had active as it made its requests, in the order of their keys; a main Assembly's leave out each task for a sub-assembly, whose tokens are the sub-assembly's",
           "type": "array",
           "items": {
             "$ref": "#/$defs/keyedSum",
@@ -3205,8 +4375,115 @@
           }
         },
         "noTask": {
-          "description": "An Assembly's requests made with no task active",
+          "description": "An Assembly's requests made with no task active, and a main Assembly's own made toward a task for a sub-assembly",
           "$ref": "#/$defs/counts"
+        },
+        "intent": {
+          "description": "A main Assembly's whole intent: its own sums and those of each sub-assembly that started, each request counted once; partial, naming each started sub-assembly whose counts could not be read",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tokens",
+            "counted",
+            "subAssemblies"
+          ],
+          "properties": {
+            "tokens": {
+              "$ref": "#/$defs/counts"
+            },
+            "counted": {
+              "type": "boolean"
+            },
+            "subAssemblies": {
+              "description": "Each started sub-assembly whose counts were read, in the order of the split",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "number",
+                  "name",
+                  "from",
+                  "tokens"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "task": {
+                    "description": "The key of the main's task for it, whose tokens are its total",
+                    "type": "string"
+                  },
+                  "from": {
+                    "description": "`tree` where its own Yard Log was read in the worktree on its branch, `shipped` where the record the Yard home keeps of it, shipped, gave its counts",
+                    "enum": [
+                      "tree",
+                      "shipped"
+                    ]
+                  },
+                  "tokens": {
+                    "$ref": "#/$defs/counts"
+                  },
+                  "stages": {
+                    "description": "Its own stages' sums, where its Yard Log was read",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "stage",
+                        "tokens"
+                      ],
+                      "properties": {
+                        "stage": {
+                          "type": "string"
+                        },
+                        "tokens": {
+                          "$ref": "#/$defs/counts"
+                        }
+                      }
+                    }
+                  },
+                  "sessions": {
+                    "description": "Its sessions, which worked on the main's task for it, where its Yard Log was read",
+                    "$ref": "#/$defs/tokenSums/properties/sessions"
+                  },
+                  "agents": {
+                    "description": "Its agents apart, where its Yard Log was read",
+                    "$ref": "#/$defs/tokenSums/properties/agentsApart"
+                  }
+                }
+              }
+            },
+            "partial": {
+              "const": true
+            },
+            "unread": {
+              "description": "Each started sub-assembly whose counts no worktree's Yard Log nor record of the Yard home gave",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "number",
+                  "name"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
         },
         "rounds": {
           "description": "Each round of a gate, which closes as the version of its block the agent sends",
@@ -3716,10 +4993,151 @@
             }
           }
         },
+        "baseMoved": {
+          "description": "For an Assembly whose read gives any, each recorded merge of a sub-assembly of its main that moved its base and that its merge base with its base does not hold yet, as `yardLog.assembly.baseMoved` gives it",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/baseMerge"
+          }
+        },
         "text": {
           "description": "The briefing as text of at most 2,000 characters, naming no host's tools",
           "type": "string",
           "maxLength": 2000
+        }
+      }
+    },
+    "behind": {
+      "description": "Where an Assembly's branch stands against its base: the base as git last fetched it, its tip and the branch's merge base with it; the move, the commits from that merge base to the tip, oldest first; and what the move touches: each file its commits change, a file under `spec/` counting only by its nodes, and each spec node it changes, by comparing `spec/` at the merge base and at the tip",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base",
+        "tip",
+        "mergeBase",
+        "level",
+        "commits",
+        "files",
+        "nodes",
+        "touches"
+      ],
+      "properties": {
+        "base": {
+          "description": "The base by its full reference name: the remote-tracking branch the local base branch tracks, else the local base branch",
+          "type": "string"
+        },
+        "tip": {
+          "type": "string"
+        },
+        "mergeBase": {
+          "type": "string"
+        },
+        "level": {
+          "description": "Whether the base holds no commit the branch lacks",
+          "type": "boolean"
+        },
+        "commits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "hash",
+              "subject"
+            ],
+            "properties": {
+              "hash": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "touches"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "touches": {
+                "description": "Whether a commit of the move changes it outside `spec/` and the branch's own commits since the merge base change it too",
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "kind",
+              "name",
+              "change",
+              "touches"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "kind": {
+                "description": "The node's kind, or `decision`",
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "change": {
+                "enum": [
+                  "added",
+                  "changed",
+                  "removed"
+                ]
+              },
+              "touches": {
+                "description": "Whether the Assembly's spec diff adds, changes or removes it, or its answer to the intent names it or a node above it, and it does not stand as the main Assembly's approved spec diff has it; never before the Assembly has a spec diff",
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "uncompared": {
+          "description": "Why the spec nodes were not compared, where `spec/` at either commit does not read",
+          "type": "string"
+        },
+        "touches": {
+          "description": "Whether any file or spec node the move changes touches the Assembly",
+          "type": "boolean"
+        }
+      }
+    },
+    "baseMerge": {
+      "description": "A merge of a sub-assembly of the main Assembly that moved the base, by the merged sub-assembly and its merge commit",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "subAssembly",
+        "commit"
+      ],
+      "properties": {
+        "subAssembly": {
+          "$ref": "#/$defs/namedSub"
+        },
+        "commit": {
+          "description": "The merge commit",
+          "type": "string"
         }
       }
     },

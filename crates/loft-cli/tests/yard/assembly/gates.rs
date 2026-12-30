@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use super::{
     SERVED, STARTED, answering, approve, assembly, commit, gate_states, gated, moving, planned,
-    specified, specifying, started, started_with, work,
+    sized, specified, specifying, started, started_with, work,
 };
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
@@ -351,6 +351,107 @@ fn an_intent_sent_with_no_aim_or_an_aim_with_no_reason_is_refused_and_no_file_ch
         &refused(&yard, &intent, &["--send"]),
         &["block `intent`, field `aims`", "no reason", "A shelf."],
     );
+}
+
+#[test]
+fn an_intent_sent_with_no_size_or_a_faulty_split_is_refused_naming_each_fault_and_no_file_changes()
+{
+    let yard = started();
+    let mut intent: Value =
+        serde_json::from_str(&gated("intent", "order", "intent-agreed")).unwrap();
+    intent[0]["size"] = Value::Null;
+    let size_it = "size the work with `loft yard assembly size`";
+    says(
+        &refused(&yard, &intent, &["--send"]),
+        &["block `intent`, field `size`", "holds no size", size_it],
+    );
+    intent[0]["size"] = sized();
+    intent[0]["size"]["size"] = json!("XXL");
+    says(
+        &refused(&yard, &intent, &[]),
+        &["field `size.size`", "`S`, `M`, `L`, `XL`", size_it],
+    );
+    intent[0]["size"] = sized();
+    let part = |name: &str, aim: u32| json!({"name": name, "aims": [aim], "size": "M", "hiddenBy": "It is not listed."});
+    for (split, words) in [
+        (
+            json!([part("Keep a shelf", 2)]),
+            "the sub-assembly 1 (\"Keep a shelf\") names the aim 2",
+        ),
+        (
+            json!([part("Keep a shelf", 1), part("Share it", 1)]),
+            "the aim 1 is given to the sub-assembly 1 (\"Keep a shelf\") and the sub-assembly 2 \
+             (\"Share it\")",
+        ),
+        (
+            json!([{"aims": [1]}]),
+            "the sub-assembly 1 lacks `name`, `size`, `hiddenBy`",
+        ),
+    ] {
+        intent[0]["split"] = split;
+        says(
+            &refused(&yard, &intent, &["--send"]),
+            &["block `intent`, field `split`", words],
+        );
+    }
+}
+
+#[test]
+fn a_split_sizing_a_part_as_the_intent_s_size_is_read_as_the_word_and_one_in_neither_shape_is_refused()
+ {
+    let yard = started();
+    let mut intent: Value =
+        serde_json::from_str(&gated("intent", "order", "intent-agreed")).unwrap();
+    let part = |size: Value| json!([{"name": "Keep a shelf", "aims": [1], "size": size, "hiddenBy": "It is not listed."}]);
+    let shapes = "one of `S`, `M`, `L`, `XL`, or a mapping of `size`, `source` and `reach` as \
+                  the intent's `size` takes";
+    let mut too_large = sized();
+    too_large["size"] = json!("XXL");
+    for size in [json!("XXL"), too_large] {
+        intent[0]["split"] = part(size);
+        let refusal = refused(&yard, &intent, &["--send"]);
+        says(&refusal, &["block `intent`, field `split.1.size`", shapes]);
+        assert!(
+            !refusal[0].contains("loft yard assembly size"),
+            "{refusal:?}"
+        );
+    }
+    let mut small = sized();
+    small["size"] = json!("S");
+    intent[0]["split"] = part(small);
+    yard.write("s1", &intent.to_string(), &["--send"]);
+    let read = yard.read("s1", &[]);
+    let body = &crate::common::yard::block(&read, "intent")["version"]["body"];
+    assert_eq!(body["split"][0]["size"], "S", "{body}");
+}
+
+#[test]
+fn a_split_whose_waits_on_names_no_sub_assembly_before_it_is_refused_and_no_file_changes() {
+    let yard = started();
+    let mut intent: Value =
+        serde_json::from_str(&gated("intent", "order", "intent-agreed")).unwrap();
+    let waiting = |waits: Value| {
+        json!([{"name": "Keep a shelf", "aims": [1], "size": "M", "waitsOn": waits,
+                "hiddenBy": "It is not listed."}])
+    };
+    for (waits, words) in [
+        (
+            json!([1]),
+            "waits on 1, which is not before it in the split",
+        ),
+        (json!([2]), "waits on 2, which the split does not hold"),
+    ] {
+        intent[0]["split"] = waiting(waits);
+        says(
+            &refused(&yard, &intent, &["--send"]),
+            &[
+                "block `intent`, field `split`",
+                "the sub-assembly 1 (\"Keep a shelf\")",
+                words,
+                "so that none waits on another in a circle",
+            ],
+        );
+    }
 }
 
 #[test]

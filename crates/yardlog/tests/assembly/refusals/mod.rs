@@ -203,21 +203,6 @@ fn a_batch_that_writes_an_assembly_section_is_refused_naming_the_command_that_st
 }
 
 #[test]
-fn a_batch_that_sets_a_parent_or_children_is_refused_saying_child_assemblies_come_later() {
-    let faults = read_batch(&json!([
-        {"id": "s", "kind": "stage", "title": "S", "parent": "x", "children": []}
-    ]))
-    .unwrap_err();
-    assert_eq!(
-        faults
-            .iter()
-            .filter(|fault| fault.message.contains("child Assemblies come later"))
-            .count(),
-        2
-    );
-}
-
-#[test]
 fn a_rejection_naming_a_station_after_its_block_s_is_refused_naming_the_stations_it_may_name() {
     let mut log = started();
     super::write(

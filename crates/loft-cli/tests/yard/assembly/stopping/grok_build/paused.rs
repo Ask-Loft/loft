@@ -1,6 +1,6 @@
 //! The person's pause of an Assembly in either client of Grok Build: it leaves the agent that works
-//! there only the calls that read Yard Log or resume the Assembly, however strictly the repository
-//! has the guards act.
+//! there only the calls that read Yard Log, resume the Assembly or only read, however strictly the
+//! repository has the guards act.
 
 use serde_json::json;
 
@@ -29,15 +29,15 @@ fn a_paused_assembly_denies_every_tool_call_of_either_client_but_a_read_or_a_res
         let yard = paused(client);
         let begins = |call, tool| client.begins(&yard, "s2", call, tool);
         let unnamed = merged(
-            begins("unnamed", Tool::Runs("ls")),
+            begins("unnamed", Tool::Runs("cargo test")),
             &json!({"tool_use_id": " ", "toolUseId": " "}),
         );
         let write = own(client, "write --input - --format json");
-        let both = format!("{} && ls", own(client, "read"));
+        let both = format!("{} && cargo test", own(client, "read"));
         let held = [
             begins("edit", Tool::Writes("README.md")),
             begins("delete", Tool::Deletes(CODE)),
-            begins("read", Tool::Reads(CODE)),
+            begins("redirects", Tool::Runs("ls > files.txt")),
             begins("shell", Tool::Runs("cargo test")),
             begins("commit", Tool::Runs("git commit -m done")),
             begins("write", Tool::Runs(&write)),
@@ -58,6 +58,13 @@ fn a_paused_assembly_denies_every_tool_call_of_either_client_but_a_read_or_a_res
             let line = own(client, words);
             let through = client.begins(&yard, "s2", call, Tool::Runs(&line));
             assert_eq!(reply(&yard, &through), client.allowed(), "{words}");
+        }
+        for (call, tool) in [
+            ("read", Tool::Reads(CODE)),
+            ("looks", Tool::Runs("git status && git log -3 && ls")),
+        ] {
+            let through = client.begins(&yard, "s2", call, tool);
+            assert_eq!(reply(&yard, &through), client.allowed(), "{call}");
         }
         resume(&yard);
         for hook in &held {

@@ -19,7 +19,9 @@ pub const LIMIT: usize = 2000;
 const SKILL: &str = "Follow the `yard` skill for the work on this branch.";
 
 /// Where the briefing is given: the worktree, the branch, its page's address, whether git
-/// ignores `.yard/`, whether Yard Log is closed and the revision the agent last read.
+/// ignores `.yard/`, whether Yard Log is closed, the revision the agent last read, and the merges
+/// of sub-assemblies that moved an Assembly's base, as a read gives them (the Feature "Follow the
+/// base").
 pub struct Where<'a> {
     pub tree: &'a str,
     pub branch: Option<&'a str>,
@@ -27,6 +29,7 @@ pub struct Where<'a> {
     pub ignored: bool,
     pub closed: bool,
     pub since: u64,
+    pub base_moved: Option<&'a Value>,
 }
 
 /// The briefing of `agent` on Yard Log `log`, none where the branch has none.
@@ -71,6 +74,12 @@ pub fn briefing(
         "open": open(log, agent, continuations),
         "responded": responded(log, at.since),
     });
+    let merges = (at.base_moved.map(|moved| &moved["merges"]))
+        .and_then(Value::as_array)
+        .filter(|merges| !merges.is_empty());
+    if let Some(merges) = merges {
+        fields["baseMoved"] = json!(merges);
+    }
     fields["text"] = json!(text(&fields, at));
     fields
 }
@@ -234,7 +243,7 @@ fn sections(fields: &Value, since: u64) -> Vec<Section> {
     let assigned = list("assigned");
     let open = list("open");
     let responded = list("responded");
-    vec![
+    let mut sections = vec![
         Section {
             title: if assigned.is_empty() {
                 "No unfinished task is assigned to you.".to_owned()
@@ -276,7 +285,25 @@ fn sections(fields: &Value, since: u64) -> Vec<Section> {
                 })
                 .collect(),
         },
-    ]
+    ];
+    let merges = list("baseMoved");
+    if !merges.is_empty() {
+        sections.push(Section {
+            title: format!(
+                "The base moved by the merge of a sub-assembly of the main Assembly ({}): fetch the \
+                 base, and read Yard Log for where the branch stands against it.",
+                merges.len()
+            ),
+            lines: merges
+                .iter()
+                .map(|merge| {
+                    let name = str(&merge["subAssembly"]["name"]);
+                    format!("- {} merged as `{}`", clipped(name, 120), str(&merge["commit"]))
+                })
+                .collect(),
+        });
+    }
+    sections
 }
 
 fn submission_line(submission: &Value) -> String {

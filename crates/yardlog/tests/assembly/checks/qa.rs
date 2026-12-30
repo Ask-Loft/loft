@@ -201,7 +201,7 @@ fn an_issue_answered_with_the_former_title_of_the_first_station_sends_the_assemb
     pick(&mut log, key, "Order", 11);
     let assembly = log.assembly().unwrap();
     assert_eq!(assembly.current().unwrap().station.as_str(), "order");
-    let offered = yardlog::assembly::qa::options(&assembly.line);
+    let offered = yardlog::assembly::qa::options(&log, &assembly.line);
     assert_eq!(offered.last().unwrap().label, "Intent");
 }
 

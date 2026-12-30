@@ -8,7 +8,8 @@ use std::process::Command;
 
 use loftspec::change::publish::{Operation, RepoState, Stopped};
 use loftspec_store::repository::{
-    GIT_PATH, GitCommand, MERGE_HEAD, REBASE_HEAD, REBASE_HEAD_NAMES, Repository as _, UNMERGED,
+    GIT_PATH, GitCommand, MERGE_HEAD, REBASE_DIRS, REBASE_HEAD, REBASE_HEAD_NAMES, Repository as _,
+    UNMERGED,
 };
 use software_plant::GitScenario;
 
@@ -180,6 +181,7 @@ fn rebase(dir: &Scratch, detached: bool) -> (PathBuf, GitScenario) {
         .detached()
         .with("UU", "spec/labels.yaml")
         .rebasing(&rev(&dir.0, "REBASE_HEAD"), head_name)
+        .onto(&rev(&dir.0, "pulled"), &rev(&dir.0, "main"))
         .lock_at("HEAD", &rev(&dir.0, "HEAD:loft.lock.json"), "pulled\n")
         .lock_at(
             "REBASE_HEAD",
@@ -303,7 +305,7 @@ fn calls(rebasing: bool) -> Vec<Vec<String>> {
         calls.push(owned(&["rev-parse", "-q", "--verify", &lock]));
     }
     if !rebasing {
-        for name in REBASE_HEAD_NAMES {
+        for name in REBASE_HEAD_NAMES.into_iter().chain(REBASE_DIRS) {
             calls.push(owned(&[GIT_PATH[0], GIT_PATH[1], name]));
         }
     }
@@ -383,6 +385,46 @@ fn the_port_reads_a_stopped_merge_or_rebase_alike_from_the_simulator_and_real_gi
             "{name}: simulator"
         );
     }
+}
+
+#[test]
+fn the_port_reads_what_a_stopped_merge_or_rebase_brings_alike_from_the_simulator_and_real_git() {
+    for (name, build, _) in CASES {
+        let repository = Scratch::new();
+        let (root, scenario) = build(&repository);
+        let plant = Scratch::new();
+        let real = GitCommand::from_command(real_git).stopped_bringing(&root);
+        let real = real
+            .unwrap()
+            .unwrap_or_else(|| panic!("{name}: git: nothing stopped"));
+        let spec = if name.contains("below") {
+            "sub/spec/labels.yaml"
+        } else {
+            "spec/labels.yaml"
+        };
+        assert!(real.unmerged.contains(&spec.to_owned()), "{name}: {real:?}");
+        // A merge brings the commit it merges into `HEAD`; a rebase replays the branch, from the
+        // commit it stood at, onto the commit it names.
+        let (brings, from, replays) = if name.contains("rebase") {
+            let replays = Some(rev(&repository.0, "REBASE_HEAD"));
+            let main = rev(&repository.0, "main");
+            (rev(&repository.0, "pulled"), main, replays)
+        } else {
+            (rev(&repository.0, "MERGE_HEAD"), "HEAD".to_owned(), None)
+        };
+        let sides = (&real.brings, &real.from, &real.replays);
+        assert_eq!(sides, (&brings, &from, &replays), "{name}");
+        let simulated = simulated(&scenario, &plant.0).stopped_bringing(&root);
+        assert_eq!(simulated.ok(), Some(Some(real)), "{name}: simulator");
+    }
+    let repository = Scratch::new();
+    two_sides(&repository, &TOP);
+    let plant = Scratch::new();
+    let real = GitCommand::from_command(real_git).stopped_bringing(&repository.0);
+    assert_eq!(real.ok(), Some(None), "nothing stopped: git");
+    let clean = GitScenario::clean_on("main");
+    let simulated = simulated(&clean, &plant.0).stopped_bringing(&repository.0);
+    assert_eq!(simulated.ok(), Some(None), "nothing stopped: simulator");
 }
 
 #[test]

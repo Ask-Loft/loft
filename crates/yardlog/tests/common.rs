@@ -122,3 +122,25 @@ pub fn answer(log: &mut YardLog, id: &str, label: &str, who: &Answering) -> Answ
 pub fn handle(id: &str) -> yardlog::Handle {
     yardlog::Handle::parse(id).unwrap()
 }
+
+/// The names of the members of `value`, an object, sorted.
+pub fn members(value: &Value) -> Vec<&str> {
+    value
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect()
+}
+
+/// Whether the members `names` come in `text` in the order given, each after the one before.
+pub fn in_order(text: &str, names: &[&str]) -> bool {
+    let mut from = 0;
+    names.iter().all(|name| {
+        let quoted = format!("\"{name}\":");
+        text[from..].find(&quoted).is_some_and(|at| {
+            from += at + quoted.len();
+            true
+        })
+    })
+}

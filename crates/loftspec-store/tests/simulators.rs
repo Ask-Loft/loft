@@ -24,7 +24,7 @@ const SIMULATORS: &str = "simulators";
 
 /// The contract suite of each simulator, by the slug of its Feature: a test file of the crate
 /// whose port reaches the real system, by its path in the repository.
-const SUITES: [(&str, &str); 9] = [
+const SUITES: [(&str, &str); 10] = [
     (
         "git-simulator",
         "crates/loftspec-store/tests/git_contract/mod.rs",
@@ -52,6 +52,10 @@ const SUITES: [(&str, &str); 9] = [
     (
         "codex-app-server-simulator",
         "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs",
+    ),
+    (
+        "yard-server-simulator",
+        "crates/loft-cli/tests/yard/connected/server_contract.rs",
     ),
     (
         "toolchain-simulator",

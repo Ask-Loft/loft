@@ -303,6 +303,11 @@ fn reply(whole: &[u8]) -> Reply {
     }
 }
 
+/// `yard`'s page server, serving its tree.
+pub fn served(yard: &Yard) -> Served {
+    Served::start(yard, &["--tree", &yard.scratch.0.display().to_string()])
+}
+
 /// `yard`'s Yard Log of `branch` as the page reads it from `served`, held to the read schema.
 pub fn log_of(yard: &Yard, served: &Served, branch: &str) -> Value {
     let tree = yard.scratch.0.canonicalize().unwrap().display().to_string();

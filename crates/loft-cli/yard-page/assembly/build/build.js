@@ -21,6 +21,7 @@ import { timed } from '../../drawing/time.js';
 import { countWords, totalOf } from '../head/figures.js';
 import { decisionBar } from '../../activity/decision-bar.js';
 import { checksPart } from '../checks.js';
+import { heldBy } from '../documents.js';
 import { TASK_ICONS } from './criteria.js';
 import { taskSteps, tokensOf } from './steps.js';
 
@@ -33,6 +34,9 @@ import { taskSteps, tokensOf } from './steps.js';
 
 /** Why a task that ended can have no tokens, which its agent's own requests alone give it. */
 const UNCOUNTED = 'No request was counted of the agent that made this task active, under the id it gave Yard Log';
+
+/** Why a main's task for a sub-assembly can give no tokens here. */
+const UNREAD = "No worktree here holds the sub-assembly's Yard Log, and the Yard home keeps no record of it shipped";
 
 /** Whether a task has ended, done or dropped. @param {any} task */
 const ended = (task) => ['done', 'dropped'].includes(task.version.body.state);
@@ -57,23 +61,62 @@ function fact(part, mark, name, value, more) {
 }
 
 /**
- * The tokens a task took, as the page server summed them; of one that ended with none counted,
- * that none were, since none will be.
+ * A main's whole intent's row of the sub-assembly its task `task` is for, where its counts were
+ * read; none for any other task.
+ * @param {any} log
+ * @param {any} task
+ */
+function subRow(log, task) {
+  const number = task.version.body.subAssembly;
+  return number === undefined ? undefined : (log.tokenSums?.intent?.subAssemblies ?? []).find((/** @type {any} */ row) => row.number === number);
+}
+
+/**
+ * The tokens a task took, as the page server summed them: a main's task for a sub-assembly the
+ * sub-assembly's total, or where its counts could not be read, that they were not read here; of
+ * any other task that ended with none counted, that none were, since none will be.
  * @param {any} log
  * @param {any} task
  */
 function taskTokens(log, task) {
-  const sums = tokensOf(log, task.key);
+  const sub = task.version.body.subAssembly !== undefined;
+  const sums = sub ? subRow(log, task)?.tokens : tokensOf(log, task.key);
   if (sums) return fact('task-tokens', 'tokens', 'Tokens', [totalOf(sums), h('span', { class: 'sr-only' }, `: ${countWords(sums)}`)], countWords(sums));
-  return ended(task) ? fact('task-tokens', 'tokens', 'Tokens', 'no tokens counted', UNCOUNTED) : fact('task-tokens', 'tokens', 'Tokens', countWords(undefined));
+  const unread = sub && (log.tokenSums?.intent?.unread ?? []).some((/** @type {any} */ each) => each.number === task.version.body.subAssembly);
+  if (unread) return fact('task-tokens', 'tokens', 'Tokens', 'not read here', UNREAD);
+  return ended(task) && !sub ? fact('task-tokens', 'tokens', 'Tokens', 'no tokens counted', UNCOUNTED) : fact('task-tokens', 'tokens', 'Tokens', countWords(undefined));
 }
 
 /**
- * The agent that worked on a task: its assignee, or where it has none the one that made it active
- * last, or that wrote it done where none did.
+ * Who worked on a main's task for a sub-assembly: the sub-assembly, by its number and its name,
+ * and its sessions, where its counts were read.
+ * @param {any} log
  * @param {any} task
  */
-function taskAgent(task) {
+function subWorker(log, task) {
+  const number = task.version.body.subAssembly;
+  const row = subRow(log, task);
+  const name = row?.name ?? (log.yardLog?.assembly?.subAssemblies ?? []).find((/** @type {any} */ sub) => sub.number === number)?.name;
+  const sessions = (row?.sessions ?? []).map((/** @type {any} */ session) => String(session.session).slice(0, 8));
+  const who = `Sub-assembly ${number}${name ? `. ${name}` : ''}`;
+  return fact(
+    'task-agent',
+    'assembly',
+    'Agent',
+    [h('span', { class: 'who' }, who), sessions.length ? [' · ', h('span', { class: 'sub-sessions' }, `sessions ${sessions.join(', ')}`)] : null],
+    sessions.length ? `${who}, in its sessions ${sessions.join(', ')}` : who,
+  );
+}
+
+/**
+ * The agent that worked on a task: a main's task for a sub-assembly names the sub-assembly; any
+ * other its assignee, or where it has none the one that made it active last, or that wrote it
+ * done where none did.
+ * @param {any} log
+ * @param {any} task
+ */
+function taskAgent(log, task) {
+  if (task.version.body.subAssembly !== undefined) return subWorker(log, task);
   const { body, act } = task.version;
   const by = body.assignee ?? task.executions?.at(-1)?.by ?? (body.state === 'done' ? act.by : undefined);
   return by ? fact('task-agent', null, 'Agent', actor(by, worker(by)), assignee(by)) : fact('task-agent', 'agent', 'Agent', 'no agent yet');
@@ -92,7 +135,7 @@ function taskFacts(log, task) {
   return h(
     'ul',
     { class: 'task-facts', 'aria-label': 'Facts' },
-    taskAgent(task),
+    taskAgent(log, task),
     started ? fact('task-started', 'start', 'Started', timed(started)) : null,
     done ? fact('task-ended', 'shipped', 'Ended', timed(done)) : null,
     commit ? fact('task-commit', 'commit', 'Commit', h('code', {}, String(commit).slice(0, 10)), commit) : null,
@@ -376,9 +419,7 @@ export function buildRecord(log, assembly, waiting, links, where, { station, cyc
     h(
       'p',
       { class: 'works-from' },
-      diff?.pinned
-        ? ['Works from the specification pinned at the state root ', h('code', {}, String(diff.stateRoot).slice(0, 12)), diff.commit ? [' and the commit ', h('code', {}, String(diff.commit).slice(0, 10))] : null, '.']
-        : 'No specification is pinned yet.',
+      diff?.pinned ? ['Works from the specification pinned at the state root ', h('code', {}, String(diff.stateRoot).slice(0, 12)), heldBy(diff), '.'] : 'No specification is pinned yet.',
     ),
     plan ? null : h('p', { class: 'empty' }, 'No plan is written yet.'),
     above && rows.length ? h('ul', { class: 'task-list plan-rows', parts: true }, rows) : null,

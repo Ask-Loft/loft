@@ -5,10 +5,12 @@
 //! only to read. Above the list come the open submissions of every current branch's Yard Log.
 //! What the list says of a Yard Log is kept with the stamps of its root file, which each write to
 //! the Yard Log rewrites, and of its labels file, which a publish writes, and read again only once
-//! either stamp moves; whether a session of it runs (`running`), and whether the base branch of an
-//! Assembly holds its Yard Log, are read at each listing.
+//! either stamp moves; whether a session of it runs (`running`), whether the base branch of an
+//! Assembly holds its Yard Log, and the name of each sub-assembly's main (`mains`), are read at
+//! each listing.
 
 pub mod inherited;
+mod mains;
 mod running;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -22,6 +24,7 @@ use yardlog::assembly::titles;
 use yardlog::codec::ROOT;
 use yardlog::codec::labels::LABELS;
 use yardlog::log::{Block, Submission};
+use yardlog::record::assembly::Cause;
 use yardlog::record::body::Body;
 use yardlog::{Time, YardLog, query};
 use yardlog_store::git::YardGit;
@@ -73,7 +76,7 @@ fn open(log: &YardLog) -> Vec<(&Submission, Vec<&Block>)> {
                 .iter()
                 .filter_map(|key| log.block(*key))
                 .map(|(_, block)| block)
-                .filter(|block| query::counted(log, block).is_none())
+                .filter(|block| query::waits(log, block))
                 .collect();
             (submission, blocks)
         })
@@ -262,7 +265,8 @@ fn gather(home: &Home, port: u16, entries: &Entries) -> Result<Gathered, Failure
 /// branch's Yard Log, and the count of the repository's inherited Yard Logs; and above them, the
 /// open submissions of each current branch's Yard Log, oldest first.
 pub fn listing(home: &Home, port: u16, entries: &Entries) -> Result<Value, Failure> {
-    let (repositories, mut waits) = gather(home, port, entries)?;
+    let (mut repositories, mut waits) = gather(home, port, entries)?;
+    mains::name(repositories.values_mut().flat_map(|held| &mut held.trees));
     order_waiting(&mut waits);
     let count: usize = waits
         .iter()
@@ -424,9 +428,10 @@ fn read(
 }
 
 /// What the list says of the Assembly whose Yard Log is `log`: its name, the short form of its
-/// key, when it started, and where it stands, with what paused it while it is paused. `on_base`
+/// key, when it started, and where it stands, with what paused it while it is paused; and for a
+/// sub-assembly, its main, named by the short form of its key until [`mains`] names it. `on_base`
 /// says whether its base branch holds its Yard Log.
-fn assembly_entry(log: &YardLog, on_base: bool) -> Option<Value> {
+pub(super) fn assembly_entry(log: &YardLog, on_base: bool) -> Option<Value> {
     let standing = standing(log, on_base)?;
     let assembly = standing.assembly;
     let started = assembly
@@ -445,8 +450,11 @@ fn assembly_entry(log: &YardLog, on_base: bool) -> Option<Value> {
         entry["stationTitle"] = json!(titles::of_station(station));
     }
     if let Some(pause) = assembly.open_pause() {
-        entry["pausedBy"] = json!(pause.cause.as_str());
+        entry["pausedBy"] = json!(Cause::from(pause.by).as_str());
         entry["since"] = json!(pause.since.unwrap_or(pause.deed.act.at).to_string());
+    }
+    if let Some(main) = log.main_ref() {
+        entry["main"] = mains::unnamed(main.key);
     }
     Some(entry)
 }

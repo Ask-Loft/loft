@@ -2,7 +2,7 @@
 //! mode, and what happened. A provider gives only what its host said, never a guess, and what the
 //! host leaves open is a value of its own. An observation lasts one hook and is never stored.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 use yardlog::actor::identity::is_session_id;
@@ -14,7 +14,7 @@ use crate::yard::caller::delegates::Launch;
 use crate::yard::commands::read::has_read;
 use crate::yard::failure::Failure;
 use crate::yard::now;
-use crate::yard::session::consult::{Word, commands_of};
+use crate::yard::session::consult::{Word, acts_at, commands_of};
 use crate::yard::session::request;
 use crate::yard::session::uses_loft::{self, Acts};
 use crate::yard::working_tree;
@@ -332,7 +332,7 @@ pub enum Work {
     },
     /// Files edited.
     Edit(Files),
-    /// Files read or directories searched, which only the pause of an Assembly holds.
+    /// Files read or directories searched, which no guard holds.
     Read(Files),
     /// Yard Log read or an Assembly resumed by a tool of Yard's own, which no guard judges.
     Yard,
@@ -390,6 +390,30 @@ impl Work {
             Self::Read(_) | Self::Yard | Self::Other => None,
         }
         .filter(|edit| !edit.paths.is_empty())
+    }
+
+    /// Each file the call edits, by its path from the directory its edit names.
+    pub(super) fn edited(&self) -> Vec<PathBuf> {
+        let edited = self.edit().into_iter().flat_map(|edit| {
+            let from = Path::new(&edit.from);
+            edit.paths.iter().map(|path| from.join(path))
+        });
+        edited.collect()
+    }
+
+    /// Where the call acts, as far as its words show, in a session that works in `dir`: each file
+    /// it edits and, for a shell call whose command the host gave whole, where each of its
+    /// commands acts; none for any other call.
+    pub(super) fn places(&self, dir: &str) -> Vec<PathBuf> {
+        let mut places = self.edited();
+        if let Self::Shell { commands, .. } = self {
+            if commands.is_empty() {
+                return Vec::new();
+            }
+            let acts = acts_at(commands, self.runs_from(dir)).into_iter();
+            places.extend(acts.map(PathBuf::from));
+        }
+        places
     }
 
     /// What a call that reads by no shell command reads, each path with the directory it is

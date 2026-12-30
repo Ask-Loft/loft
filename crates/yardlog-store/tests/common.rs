@@ -10,6 +10,7 @@ use std::{env, fs, process, thread};
 
 use serde_json::Value;
 use software_plant::GitScenario;
+use software_plant::real_git::git_output;
 use yardlog::YardLog;
 use yardlog::actor::act::{Agent, Time};
 use yardlog::input::read_batch;
@@ -78,6 +79,23 @@ pub fn snapshot(root: &Path) -> BTreeMap<String, Vec<u8>> {
 pub fn simulated(scenario: &GitScenario, plant: &Path) -> YardGit {
     let installed = scenario.install(plant);
     YardGit::from_command(move || installed.git())
+}
+
+/// A full commit id that names no commit of any repository the tests make.
+pub const UNKNOWN: &str = "0123456789012345678901234567890123456789";
+
+/// The full id of the object `revision` names in `dir`, as real git's `rev-parse` prints it,
+/// without its newline.
+pub fn rev(dir: &Path, revision: &str) -> String {
+    let output = git_output(dir, &["rev-parse", revision]);
+    assert!(
+        output.status.success(),
+        "git rev-parse {revision}: {output:?}"
+    );
+    String::from_utf8(output.stdout)
+        .unwrap()
+        .trim_end()
+        .to_owned()
 }
 
 /// A worktree whose top is `tree/`, with its git directory at `tree/.git`, scripted by the
@@ -152,9 +170,22 @@ impl From<YardStoreError> for Failed {
 
 /// Writes a batch to the store's Yard Log, opening it where the branch has none.
 pub fn try_write(store: &YardStore, batch: &Value) -> Result<Updated<Written>, Failed> {
+    try_write_with(store, None, batch)
+}
+
+/// [`write`], saving where the branch stands in git as `git` answers.
+pub fn write_with_git(store: &YardStore, git: &YardGit, batch: &Value) -> Updated<Written> {
+    try_write_with(store, Some(git), batch).unwrap_or_else(|failed| panic!("{failed:?}"))
+}
+
+fn try_write_with(
+    store: &YardStore,
+    git: Option<&YardGit>,
+    batch: &Value,
+) -> Result<Updated<Written>, Failed> {
     let inputs = read_batch(batch).unwrap_or_else(|faults| panic!("{faults:?}"));
     let branch = store.branch().to_owned();
-    store.update(|current| {
+    let change = |current: Option<YardLog>| {
         let mut log = current.unwrap_or_else(|| YardLog::open(&branch, "develop", at(0), agent()));
         let context = Context {
             at: at(log.root.revision + 1),
@@ -165,7 +196,8 @@ pub fn try_write(store: &YardStore, batch: &Value) -> Result<Updated<Written>, F
         let written = yardlog::write::write(&mut log, &inputs, &context, &Reports::new())
             .map_err(Failed::Refused)?;
         Ok((log, written))
-    })
+    };
+    store.update_with_git(git, change)
 }
 
 pub fn write(store: &YardStore, batch: &Value) -> Updated<Written> {

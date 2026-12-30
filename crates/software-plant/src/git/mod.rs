@@ -9,14 +9,17 @@ use serde::{Deserialize, Serialize};
 
 mod base;
 mod branch;
+mod failure;
 mod head;
 mod index;
 mod launcher;
 mod stopped;
+mod worktree;
 mod yard;
 
 pub use base::{Base, BaseCall, BaseFile};
 pub use branch::{Branch, BranchCall, Committed};
+pub use failure::Failure;
 pub use head::{COMMITS_FORMAT, Changed, Head, HeadCall, Logged, Made};
 pub use launcher::ALIAS as LAUNCHER_ALIAS;
 pub use stopped::{IndexEntry, LockBlob, Operation, Stopped, StoppedCall};
@@ -47,12 +50,21 @@ pub const LOCKS_FILE: &str = "git-locks";
 /// The lock `git status` takes in a repository to refresh the index.
 pub const INDEX_LOCK: &str = "index.lock";
 
+/// The file, beside the scenario, where the simulator records each call it refused as unscripted,
+/// its arguments after `git` joined by spaces, one per line: a test reads it to show that a
+/// command never ran a call, such as `git fetch`, which the simulator answers to none.
+pub const UNSCRIPTED_FILE: &str = "git-unscripted";
+
+/// The start of what the simulator prints for a call it does not answer.
+pub const UNSCRIPTED_MESSAGE: &str = "software-plant: unscripted git call: ";
+
 /// A scripted repository, and the calls that fail instead of answering.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct GitScenario {
     /// The repository the working directory lies in, or none.
     pub repository: Option<Repository>,
+    /// The calls that fail instead of answering, the first that a call matches failing it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub failures: Vec<Failure>,
     /// The version each command that runs prints for `<command> --version`.
@@ -144,15 +156,6 @@ pub enum Call {
     Head(HeadCall),
     /// A call that reads a branch's commits and files.
     Branch(BranchCall),
-}
-
-/// A call that fails with a scripted exit code and message.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Failure {
-    pub call: Call,
-    pub code: i32,
-    pub message: String,
 }
 
 /// What the simulator prints and how it exits, the lock the call takes unless optional locks
@@ -290,17 +293,6 @@ impl GitScenario {
         self
     }
 
-    /// The same scenario with `call` failing with `code` and `message`.
-    #[must_use]
-    pub fn failing(mut self, call: Call, code: i32, message: &str) -> Self {
-        self.failures.push(Failure {
-            call,
-            code,
-            message: message.to_owned(),
-        });
-        self
-    }
-
     pub(crate) fn repository_mut(&mut self) -> &mut Repository {
         self.repository
             .as_mut()
@@ -356,13 +348,11 @@ impl GitScenario {
         let Some((call, operands)) = parse(args) else {
             return Reply::fail(
                 UNSCRIPTED,
-                format!(
-                    "software-plant: unscripted git call: git {}\n",
-                    args.join(" ")
-                ),
+                format!("{UNSCRIPTED_MESSAGE}git {}\n", args.join(" ")),
             );
         };
-        if let Some(failure) = self.failures.iter().find(|failure| failure.call == call) {
+        let failing = (self.failures.iter()).find(|failure| failure.fails(call, &operands));
+        if let Some(failure) = failing {
             return Reply::fail(failure.code, failure.message.clone());
         }
         let Some(repository) = &self.repository else {
@@ -376,10 +366,7 @@ impl GitScenario {
         };
         match call {
             Call::ShowPrefix => Reply::ok(format!("{}\n", repository.prefix)),
-            Call::CurrentBranch => match &repository.branch {
-                Some(branch) => Reply::ok(format!("{branch}\n")),
-                None => Reply::fail(1, ""),
-            },
+            Call::CurrentBranch => worktree::current_branch(repository, args),
             Call::Status => Reply {
                 optional_lock: Some(INDEX_LOCK),
                 ..Reply::ok(repository.porcelain(&operands))

@@ -8,6 +8,7 @@ mod clock;
 mod codex;
 mod git;
 mod git_base;
+mod git_yard;
 mod published;
 mod reach;
 mod real_git;

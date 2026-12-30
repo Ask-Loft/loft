@@ -1,0 +1,88 @@
+key: 01a2bc0a-10be-7187-b2ae-a3cebda5ad3d
+slug: write-a-sub-assembly-s-part-onto-its-tree
+name: "Write a sub-assembly's part onto its tree"
+body: |
+  A sub-assembly takes its part of the main's approved spec diff onto its own tree at Specify, and records its `spec-change` view of it. Copied by hand, the part asks the agent to know which nodes it holds and how each of them stands, so one command writes it: the nodes the part adds or changes as the main's approved spec diff has them, the removals it makes, and nothing else. What a part holds is stated in "Split the work into sub-assemblies": the nodes named under the sub-assembly's aims and what they reference that the base lacks, the Constraints of each Component it is the first part to bring, and the Requirements of each Interface its Components provide or require.
+
+  A node the base already holds as the main's approved spec diff has it, as a part that another sub-assembly shipped leaves it, stays as the base holds it. The command takes the part again as readily after the main's revised spec diff sends the sub-assembly back to Specify.
+tags:
+  - yard-command
+  - needs-repository
+  - reads-tree
+  - writes-tree
+  - git
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71b305365c69
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+  - 19c140c9-52c5-44e1-a4c6-9c6a7bdd2b2d
+requirements:
+  - key: 01a2bc0a-10be-7187-b2ae-a3cf9d8b7a12
+    statement:
+      form: event_driven
+      when: "an agent of a sub-assembly at Specify runs `loft yard assembly part`"
+      system: "`loft yard assembly part`"
+      shall: "write the sub-assembly's part of the main's approved spec diff onto the sub-assembly's tree, each node as that spec diff has it."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3d0ab9af113
+        name: "Each node of the part that the spec diff adds or changes is written with its key, its words and its place as the main's approved spec diff has them."
+      - key: 01a2bc0a-10be-7187-b2ae-a3d169be127f
+        name: "Each node of the part that the spec diff removes is removed from the tree."
+      - key: 01a2bc0a-10be-7187-b2ae-a3d2e18b48b2
+        name: "A node of the part that the base already holds as the main's approved spec diff has it is left as the base holds it."
+      - key: 01a2bc0a-10be-7187-b2ae-a3d33ee45f6d
+        name: "A Feature Group's list of its Features and a Product's list of its Feature Groups gain only the Features and Feature Groups of the part."
+      - key: 01a2bc0a-10be-7187-b2ae-a3d450efc877
+        name: "Afterwards every node outside the part stands as the base holds it, so that a part taken again after a revised spec diff keeps no node that only the earlier part held."
+      - key: 01a2bc0a-10be-7187-b2ae-a3d578cc03cf
+        name: "A `spec-change` view recorded on the tree the command wrote holds the part and no other change."
+      - key: 01a2bc0a-10be-7187-b2ae-a3d6d09a68ea
+        name: "The result names each node written and each node removed, by its key, its kind and its name."
+      - key: 01a2bc0a-10be-7187-b2ae-a3d78367d00f
+        name: "Run again on a tree that holds the part, the command changes no file."
+      - key: 01a2bc0a-10be-7187-b2ae-a3d84a15b901
+        name: "The command writes nothing to Yard Log."
+  - key: 01a2bc0a-10be-7187-b2ae-a3d9cb098137
+    statement:
+      form: unwanted
+      if: "`loft yard assembly part` runs on a branch whose Yard Log is not a sub-assembly's, for a sub-assembly that is not at Specify, for one whose main's Yard Log no worktree on the main's branch holds, for one whose main's spec diff is not approved, for one whose main's branch git cannot search for the main's approved state, or for one whose main's branch holds that state in no commit"
+      system: "`loft yard assembly part`"
+      shall: "refuse, naming which."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3da799557be
+        name: "A branch with no Yard Log, a plain Yard Log and an Assembly that is not a sub-assembly are refused, saying that only a sub-assembly takes a part."
+      - key: 01a2bc0a-10be-7187-b2ae-a3db6575c51d
+        name: "A sub-assembly at a station other than Specify is refused, naming its station."
+      - key: 01a2bc0a-10be-7187-b2ae-a3dc5b58291e
+        name: "A main whose Yard Log no worktree on its branch holds, or holds unreadable, is refused, naming its branch."
+      - key: 01a2bc0a-10be-7187-b2ae-a3dddab4eede
+        name: "A main whose gate spec approved has not passed since it last went back to Intent or Specify is refused, saying that the part waits on the person's approval in the main."
+      - key: 01a2bc2b-34ff-763c-b4b2-ff8797146ae4
+        name: "A main whose branch holds the state root of its approved spec diff in no commit since its merge base with its base is refused, naming the main's branch and that state root."
+      - key: 01a2c102-033d-7286-8188-5e1cf00c3f3c
+        name: "A main whose branch git cannot search for that state root, as where git gives it no merge base with its base or a rebase is stopped in its worktree, is refused, naming the main's branch and why git could not search it."
+      - key: 01a2bc0a-10be-7187-b2ae-a3dee6f4d855
+        name: "No file is changed."
+  - key: 01a2c0d0-d6aa-7173-8575-6e7f235c2791
+    statement:
+      form: unwanted
+      if: "a label or an alias that a node of the part is to carry is held by another node of the base or of the part, as its label, as an alias or as the departed label of a removed node"
+      system: "`loft yard assembly part`"
+      shall: "refuse the part, naming the node, the label and the node that holds it."
+    criteria:
+      - key: 01a2c0f3-846b-7522-ba14-a012d2241e1e
+        name: "A label that another node holds as its label refuses the part, naming the node, the label and that node."
+      - key: 01a2c0f3-846b-7522-ba14-a0132569ea25
+        name: "A label that another node holds as an alias refuses the part, naming the node, the label and that node."
+      - key: 01a2c0f3-846b-7522-ba14-a0147d95b632
+        name: "A label that a removed node keeps departed refuses the part, naming the node, the label and the removed node."
+      - key: 01a2c0f3-846b-7522-ba14-a015f580c940
+        name: "A label that the base gives a node of the part, which the main's `spec/` does not label, is held to the same rule."
+      - key: 01a2c0d0-d6aa-7173-8575-6e80c142caf8
+        name: "The refusal says whether the node that holds the label is a node of the part or of the base."
+      - key: 01a2c0d0-d6aa-7173-8575-6e8119696cec
+        name: "Two nodes of the part that trade their labels are not refused."
+      - key: 01a2c0d0-d6aa-7173-8575-6e8221cd2dbf
+        name: "A label withdrawn from one node and live on another is not held by the node it was withdrawn from."
+      - key: 01a2c0d0-d6aa-7173-8575-6e8369423947
+        name: "No file is changed."

@@ -3,7 +3,8 @@
 // where it lies and counts the Yard Logs with a running session and what waits on the person in
 // them. Opened, it lists the repository's Assemblies and its trees' current Yard Logs together, the
 // running ones first and the latest started first, each with its station and its total time at its
-// right; the Yard Logs carried from other branches lie in a fold of their own (`inherited.js`).
+// right, and a sub-assembly marked as one with a link to its main; the Yard Logs carried from other
+// branches lie in a fold of their own (`inherited.js`).
 
 import { h } from '../dom.js';
 import { base } from '../format.js';
@@ -39,12 +40,24 @@ export function assemblyName(assembly) {
 }
 
 /**
+ * A sub-assembly's main as the list names it: by its label before its name once it has one,
+ * else by its name, which is the short form of its key where the list holds no main.
+ * @param {{ name: string, label?: string }} main
+ */
+export function mainName(main) {
+  return main.label ? `${main.label} ${main.name}` : main.name;
+}
+
+/** What paused an Assembly, in words, by the cause of its pause. @type {Record<string, string>} */
+export const PAUSED_BY = { person: 'you', interruption: 'an interruption', main: "its main Assembly's return" };
+
+/**
  * The state of an Assembly of the list in words; a paused one says what paused it.
  * @param {{ state: string, pausedBy?: string }} assembly
  */
 export function stateWords(assembly) {
   if (assembly.state !== 'paused' || !assembly.pausedBy) return assembly.state;
-  return `paused by ${assembly.pausedBy === 'interruption' ? 'an interruption' : 'you'}`;
+  return `paused by ${PAUSED_BY[assembly.pausedBy] ?? 'you'}`;
 }
 
 /** How many of `entry`'s blocks wait on an answer the page can take. @param {any} entry */
@@ -78,10 +91,20 @@ function runningDot() {
 }
 
 /**
+ * The mark of a sub-assembly of the list beneath its row: the link to its main, named.
+ * @param {{ key: string, name: string, label?: string }} main
+ */
+function subMark(main) {
+  const name = mainName(main);
+  return h('a', { class: 'sub-mark', href: format({ assembly: main.key }), title: `Its main Assembly: ${name}` }, 'Sub-assembly of ', h('span', { class: 'sub-main' }, name));
+}
+
+/**
  * A Yard Log of the list, at its own address, with `current` marked: its name and where it stands,
  * and at its right its station while it is an Assembly under way, above its total time. One whose
  * branch its tree is not on names that branch, and gives no number of answers, since the page takes
- * none for it there.
+ * none for it there. A sub-assembly is marked as one beneath its row, by a link of its own to its
+ * main.
  * @param {Listed} listed
  * @param {Shown} current
  * @param {number} now
@@ -121,6 +144,7 @@ function item({ tree, entry }, current, now) {
         total(entry, now),
       ),
     ),
+    assembly?.main ? subMark(assembly.main) : null,
   );
 }
 

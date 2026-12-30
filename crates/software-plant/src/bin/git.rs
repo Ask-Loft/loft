@@ -1,13 +1,16 @@
 //! The git simulator's executable: answers the call in its arguments from the scenario that
 //! `SOFTWARE_PLANT_GIT_SCENARIO` names, and records beside the scenario each lock the call takes
-//! as git would take it.
+//! as git would take it, and each call it refuses as unscripted.
 
 use std::fs::OpenOptions;
 use std::io::{self, Read, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
-use software_plant::git::{GitScenario, LOCKS_FILE, OPTIONAL_LOCKS_ENV, SCENARIO_ENV, UNSCRIPTED};
+use software_plant::git::{
+    GitScenario, LOCKS_FILE, OPTIONAL_LOCKS_ENV, SCENARIO_ENV, UNSCRIPTED, UNSCRIPTED_FILE,
+    UNSCRIPTED_MESSAGE,
+};
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args_os()
@@ -28,7 +31,10 @@ fn main() -> ExitCode {
             if let Some(lock) = reply.optional_lock
                 && optional_locks.as_deref() != Some("0".as_ref())
             {
-                record(lock);
+                record(LOCKS_FILE, lock);
+            }
+            if reply.code == UNSCRIPTED && reply.stderr.starts_with(UNSCRIPTED_MESSAGE) {
+                record(UNSCRIPTED_FILE, &args.join(" "));
             }
             (reply.code, reply.stdout, reply.stderr)
         }
@@ -45,14 +51,14 @@ fn save(scenario: &GitScenario) {
     scenario.write(Path::new(&path));
 }
 
-/// Appends `lock` to the record beside the scenario.
-fn record(lock: &str) {
+/// Appends `line` to the record `name` beside the scenario.
+fn record(name: &str, line: &str) {
     let scenario = std::env::var_os(SCENARIO_ENV).expect("the scenario was read from it");
-    let path = Path::new(&scenario).with_file_name(LOCKS_FILE);
+    let path = Path::new(&scenario).with_file_name(name);
     let mut file = OpenOptions::new()
         .create(true)
         .append(true)
         .open(&path)
-        .expect("the record of locks opens");
-    writeln!(file, "{lock}").expect("the lock is recorded");
+        .expect("the record opens");
+    writeln!(file, "{line}").expect("the line is recorded");
 }

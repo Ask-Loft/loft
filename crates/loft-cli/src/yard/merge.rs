@@ -1,8 +1,9 @@
 //! `loft merge-driver` on a file of Yard Log under `.yard/` (the yardlog dispatch of the
 //! `loft merge-driver` Feature): the root and each stage's file joined by key, as yardlog
-//! merges two copies of one file, and a file one session writes alone taken whole from the copy
-//! whose last event ended later. None of them ever gives a conflict record; what spans files is
-//! left to the settling of the next `loft yard` command.
+//! merges two copies of one file, the branch's position in git, `git.yaml`, taken whole from the
+//! copy saved later, and a file one session writes alone taken whole from the copy whose last
+//! event ended later. None of them ever gives a conflict record; what spans files is left to the
+//! settling of the next `loft yard` command.
 
 use std::path::{Component, Path};
 

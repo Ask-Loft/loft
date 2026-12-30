@@ -2,13 +2,13 @@
 //! person, of naming the criteria each task builds, and of shipping as the agent's configuration
 //! and the repository say the project delivers a change.
 
-use super::super::skill::says;
+use super::super::skill::{says, teaches};
 
 #[test]
 fn the_assembly_skill_lists_for_each_gate_s_block_its_gate_its_text_and_what_stands_before_it_is_sent()
  {
     says(&[
-        "| The intent: an `approval` of `order` | The `gate` `intent-agreed`, its `markdown`, and `aims` with at least one `aim`. Each aim and each thing in `leavesOut` gives its `because`. |",
+        "| The intent: an `approval` of `order` | The `gate` `intent-agreed`, its `markdown`, its `size`, and `aims` with at least one `aim`. Each aim and each thing in `leavesOut` gives its `because`. |",
         "| The spec diff: an `approval` of `specify` | The `gate` `spec-approved`, `answers` with one entry for each point of the intent, a decision behind each node that meets no point, and before it in its stage a `spec-change` view of the tree's state root. Its `markdown` is refused. |",
         "| The plan: the `plan` of `build` | The `gate` `plan-approved`, its `markdown`, and a task of `build` that is open and names what it `serves`, in the same batch or before it. |",
         "| The ship request: an `approval` of `ship` | The `gate` `ship-approved`, its `markdown`, a check declared at QA, every check passing at its last run in this visit to QA, a `trace` view recorded in this visit, and no open issue. |",
@@ -30,6 +30,35 @@ fn the_assembly_skill_tells_the_agent_to_drop_a_task_with_its_reason_in_reason()
     says(&[
         "| A `task` you drop | `reason`, why it is dropped. |",
         "or drop it with its `reason`, before you record\n  the merge",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_where_it_describes_the_spec_diff_that_a_decision_under_spec_decisions_is_a_node_like_any_other()
+ {
+    teaches(&[
+        "Record none that only repeats what a criterion says. A decision of the specification that \
+         the spec diff adds or changes under `spec/decisions/` is a node like any other: name it \
+         under a point, or in the `bearsOn` of a decision of the Assembly.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_where_it_describes_a_summary_that_it_holds_no_id_and_no_stage() {
+    teaches(&[
+        "write a `summary` that names the `run` by its key and says in its `markdown` what the run \
+         found. A summary is no block: it holds its `kind`, the key of its `run` and its \
+         `markdown`, and neither an `id` nor a `stage`.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_where_it_describes_a_task_that_loft_records_its_commit_cycle_and_repeats()
+ {
+    teaches(&[
+        "Make a task done once the commit that completes it is made, so that it records that \
+         commit. Write no `commit`, `cycle` or `repeats`: `loft` records that commit, the task's \
+         cycle and the version it repeats.",
     ]);
 }
 
@@ -137,6 +166,33 @@ fn the_assembly_skill_tells_the_agent_to_leave_out_a_merging_step_and_ask_before
 }
 
 #[test]
+fn the_assembly_skill_tells_the_agent_to_plan_no_ship_task_after_the_merge_which_closes_them() {
+    teaches(&[
+        "Plan no task for a step after the merge, such as bringing the local base branch up to \
+         date: recording the merge closes the Ship stage and its tasks.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_ask_the_person_to_merge_the_open_pull_request_and_wait() {
+    teaches(&[
+        "Once the pull request is open and every task of Ship is done or dropped, ask the person to \
+         merge it, in a `question` of the `ship` stage with the options `Merged` and `Not merged`, \
+         and wait on it: nothing else tells you of the merge.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_read_the_merge_from_the_forge_once_the_person_answers_merged()
+ {
+    teaches(&[
+        "On `Merged`, read it from the forge; where it reports no merge, say what it reports and ask \
+         again.",
+        "Once the forge's command line reports the pull request merged, record the merge",
+    ]);
+}
+
+#[test]
 fn the_assembly_skill_tells_the_agent_to_have_the_person_send_back_a_change_the_pull_request_asks_for()
  {
     says(&[
@@ -147,7 +203,7 @@ fn the_assembly_skill_tells_the_agent_to_have_the_person_send_back_a_change_the_
 
 #[test]
 fn the_assembly_skill_tells_the_agent_to_ship_by_pull_request_alone_where_it_finds_no_guidance() {
-    says(&["Where you find no guidance, write no task:\n  ship by pull request alone."]);
+    teaches(&["Where you find no guidance, write no task: ship by pull request alone."]);
 }
 
 #[test]

@@ -6,55 +6,113 @@ use crate::actor::act::{Actor, Channel};
 use crate::codec::acts::{read_act, read_actor};
 use crate::codec::reader::{Fields, Read, at, each, id, key, scalar, time};
 use crate::record::assembly::{
-    Assembly, Cause, Commit, Cycle, CycleEnd, Deed, Dropped, Ending, FileChange, Merged, Parent,
-    Pause, Pin, PullRequest, Resume, Return,
+    Accepted, Assembly, Cause, Commit, Cycle, CycleEnd, Deed, Dropped, Ending, FileChange,
+    MainReturn, MergeBase, Merged, Move, NamedSub, Pause, PausedBy, Pin, PullRequest, Resume,
+    Return, SplitShipped, SubEnded, SubEnding,
 };
+use crate::record::format::Format;
 use crate::record::keys::{
     BlockKey, CycleKey, PauseKey, PullKey, ResponseKey, ReturnKey, StageKey, YardLogKey,
 };
 use crate::record::line::{GREENFIELD, GateId, Line, Station, StationGate, StationId};
 
-pub(in crate::codec) fn read(node: &Node) -> Read<Assembly> {
+pub(in crate::codec) fn read(node: &Node, format: Format) -> Read<Assembly> {
     let mut fields = Fields::of(node)?;
     let name = fields.text("name")?;
     let line = read_line(fields.required("line")?)?;
-    let parent = match fields.get("parent") {
-        Some(node) => {
-            let mut entry = Fields::of(node)?;
-            let parent = Parent {
-                key: YardLogKey::new(entry.key("key")?),
-                opened_by: BlockKey::new(entry.key("openedBy")?),
-            };
-            entry.finish()?;
-            Some(parent)
-        }
-        None => None,
-    };
-    let mut children = Vec::new();
-    for node in fields.list("children")? {
-        children.push(YardLogKey::new(key(node)?));
-    }
     let cycles = each(fields.list("cycles")?, read_cycle)?;
     let pauses = each(fields.list("pauses")?, read_pause)?;
     let returns = each(fields.list("returns")?, read_return)?;
     let pins = each(fields.list("pins")?, read_pin)?;
     let pulls = each(fields.list("pulls")?, read_pull)?;
+    let moves = each(fields.list("moves")?, read_move)?;
+    let merge_bases = each(fields.list("mergeBases")?, read_merge_base)?;
     let dropped = fields.get("dropped").map(read_dropped).transpose()?;
-    let merged = fields.get("merged").map(read_merged).transpose()?;
+    let merged = (fields.get("merged"))
+        .map(|node| read_merged(node, format))
+        .transpose()?;
+    let shipped = fields.get("shipped").map(read_shipped).transpose()?;
     fields.finish()?;
     Ok(Assembly {
         name,
         line,
-        parent,
-        children,
         cycles,
         pauses,
         returns,
         pins,
         pulls,
+        moves,
+        merge_bases,
         dropped,
         merged,
+        shipped,
     })
+}
+
+/// A sub-assembly by its number, its name and, once it has started, its Yard Log.
+fn read_named_sub(fields: &mut Fields<'_>) -> Read<NamedSub> {
+    let found = fields.required("number")?;
+    let number = u32::try_from(fields.integer("number")?)
+        .map_err(|_| at(found.position, "a sub-assembly's number is too large"))?;
+    Ok(NamedSub {
+        number,
+        name: fields.text("name")?,
+        key: (fields.get("key").map(key).transpose()?).map(YardLogKey::new),
+    })
+}
+
+fn read_move(node: &Node) -> Read<Move> {
+    let mut fields = Fields::of(node)?;
+    let found = fields.required("kind")?;
+    let kind = scalar(found)?;
+    let act = read_act(&mut fields)?;
+    // A sub-assembly's merge is the only way a base moves that Yard Log records.
+    if kind != "merged" {
+        return Err(at(
+            found.position,
+            format!("`{kind}` is not how a base moves"),
+        ));
+    }
+    let mut sub = Fields::of(fields.required("subAssembly")?)?;
+    let named = read_named_sub(&mut sub)?;
+    sub.finish()?;
+    let commit = fields.text("commit")?;
+    fields.finish()?;
+    Ok(Move {
+        act,
+        sub: named,
+        commit,
+    })
+}
+
+fn read_shipped(node: &Node) -> Read<SplitShipped> {
+    let mut fields = Fields::of(node)?;
+    let act = read_act(&mut fields)?;
+    let subs = each(fields.list("subAssemblies")?, read_sub_ended)?;
+    fields.finish()?;
+    Ok(SplitShipped { act, subs })
+}
+
+fn read_sub_ended(node: &Node) -> Read<SubEnded> {
+    let mut fields = Fields::of(node)?;
+    let sub = read_named_sub(&mut fields)?;
+    let found = fields.required("ended")?;
+    let how = match scalar(found)?.as_str() {
+        "merged" => SubEnding::Merged {
+            commit: fields.text("commit")?,
+        },
+        "dropped" => SubEnding::Dropped {
+            reason: fields.optional_text("reason")?,
+        },
+        other => {
+            return Err(at(
+                found.position,
+                format!("`{other}` is not how a sub-assembly ends"),
+            ));
+        }
+    };
+    fields.finish()?;
+    Ok(SubEnded { sub, how })
 }
 
 fn read_dropped(node: &Node) -> Read<Dropped> {
@@ -68,12 +126,25 @@ fn read_dropped(node: &Node) -> Read<Dropped> {
     Ok(dropped)
 }
 
-fn read_merged(node: &Node) -> Read<Merged> {
+/// The merge, whose `station` only a root of [`Format::MERGE_STATION`] or later holds.
+fn read_merged(node: &Node, format: Format) -> Read<Merged> {
     let mut fields = Fields::of(node)?;
+    let act = read_act(&mut fields)?;
+    let commit = fields.text("commit")?;
+    let at_time = fields.get("mergedAt").map(time).transpose()?;
+    if let Some(found) = fields.get("station")
+        && format < Format::MERGE_STATION
+    {
+        return Err(at(
+            found.position,
+            format!("`station` is not a field of a merge in {format}"),
+        ));
+    }
     let merged = Merged {
-        act: read_act(&mut fields)?,
-        commit: fields.text("commit")?,
-        at: fields.get("mergedAt").map(time).transpose()?,
+        act,
+        commit,
+        at: at_time,
+        station: fields.optional_id("station", StationId::parse)?,
     };
     fields.finish()?;
     Ok(merged)
@@ -172,6 +243,7 @@ fn read_cycle_end(node: &Node) -> Read<CycleEnd> {
         },
         "stage" => Ending::Stage(StageKey::new(fields.key("stage")?)),
         "returned" => Ending::Returned(ReturnKey::new(fields.key("return")?)),
+        "accepted" => Ending::Accepted(Box::new(read_accepted(&mut fields)?)),
         "dropped" => Ending::Dropped,
         "merged" => Ending::Merged,
         other => {
@@ -190,6 +262,25 @@ fn read_cycle_end(node: &Node) -> Read<CycleEnd> {
         how,
         head,
         commits,
+    })
+}
+
+/// A sub-assembly's cycle at Order, ended as accepted in its main: the main's Yard Log, its block
+/// that serves intent agreed, the person's approval of it, and that approval's Act and channel.
+fn read_accepted(fields: &mut Fields<'_>) -> Read<Accepted> {
+    let main = YardLogKey::new(fields.key("main")?);
+    let block = BlockKey::new(fields.key("block")?);
+    let approval = ResponseKey::new(fields.key("approval")?);
+    let mut approved = Fields::of(fields.required("approved")?)?;
+    let act = read_act(&mut approved)?;
+    let channel = approved.word("channel", Channel::parse)?;
+    approved.finish()?;
+    Ok(Accepted {
+        main,
+        block,
+        approval,
+        act,
+        channel,
     })
 }
 
@@ -229,17 +320,50 @@ fn read_pause(node: &Node) -> Read<Pause> {
     let since = fields.get("since").map(time).transpose()?;
     let reason = fields.optional_text("reason")?;
     let head = fields.optional_text("head")?;
+    let by = read_paused_by(&mut fields, cause)?;
     let resumed = fields.get("resumed").map(read_resume).transpose()?;
     fields.finish()?;
     Ok(Pause {
         key,
-        cause,
+        by,
         deed,
         since,
         reason,
         head,
         resumed,
     })
+}
+
+/// What paused an Assembly, by its `cause`: for a sub-assembly paused by its main Assembly's
+/// return, the main's Yard Log, `main`, and the return, `return`, which no other pause names.
+fn read_paused_by(fields: &mut Fields<'_>, cause: Cause) -> Read<PausedBy> {
+    let position = fields.position;
+    let named = match (fields.get("main"), fields.get("return")) {
+        (Some(main), Some(back)) => Some(MainReturn {
+            main: YardLogKey::new(key(main)?),
+            back: ReturnKey::new(key(back)?),
+        }),
+        (None, None) => None,
+        (Some(found), None) | (None, Some(found)) => {
+            return Err(at(
+                found.position,
+                "a pause by a main Assembly's return names the main's Yard Log and the return",
+            ));
+        }
+    };
+    match (cause, named) {
+        (Cause::Person, None) => Ok(PausedBy::Person),
+        (Cause::Interruption, None) => Ok(PausedBy::Interruption),
+        (Cause::Main, Some(by)) => Ok(PausedBy::Main(by)),
+        (Cause::Main, None) => Err(at(
+            position,
+            "a pause by a main Assembly's return names the main's Yard Log and the return",
+        )),
+        (Cause::Person | Cause::Interruption, Some(_)) => Err(at(
+            position,
+            "only a pause by a main Assembly's return names the main's Yard Log and a return",
+        )),
+    }
 }
 
 fn read_resume(node: &Node) -> Read<Resume> {
@@ -262,6 +386,9 @@ fn read_return(node: &Node) -> Read<Return> {
         reason: fields.text("reason")?,
         rejections: read_rejections(&mut fields)?,
         issues: read_issues(&mut fields)?,
+        gaps: (fields.keys("gaps")?.into_iter())
+            .map(BlockKey::new)
+            .collect(),
     };
     fields.finish()?;
     Ok(ret)
@@ -301,10 +428,22 @@ fn read_pin(node: &Node) -> Read<Pin> {
         act: read_act(&mut fields)?,
         view: BlockKey::new(fields.key("view")?),
         state_root: fields.text("stateRoot")?,
-        commit: fields.optional_text("commit")?,
     };
+    // A pin an earlier `loft` wrote names the commit checked out when its view was recorded, which
+    // need not hold the approved state: it is read and dropped, and the state root finds the commit.
+    fields.optional_text("commit")?;
     fields.finish()?;
     Ok(pin)
+}
+
+fn read_merge_base(node: &Node) -> Read<MergeBase> {
+    let mut fields = Fields::of(node)?;
+    let kept = MergeBase {
+        act: read_act(&mut fields)?,
+        commit: fields.text("commit")?,
+    };
+    fields.finish()?;
+    Ok(kept)
 }
 
 fn read_pull(node: &Node) -> Read<PullRequest> {

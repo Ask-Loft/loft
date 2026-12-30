@@ -20,9 +20,11 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 use yardlog::actor::act::Channel;
+use yardlog::assembly::base_move::BaseFacts;
 use yardlog::codec::ROOT;
 use yardlog::log::Given;
-use yardlog::record::body::Verdict;
+use yardlog::query;
+use yardlog::record::body::{Body, Status, Verdict};
 use yardlog::record::keys::{BlockKey, RunKey};
 use yardlog::record::line::StationId;
 use yardlog::write::back::{Back, back};
@@ -33,6 +35,15 @@ use yardlog::write::{Context, Facts, Refusal, Written};
 use yardlog::{Agent, YardLog};
 
 use crate::common::{at, context, handle, inputs, main_agent, person, recorded};
+
+/// The status of the stage `id` of `log`, and the agent that last made it active.
+pub fn stage_of(log: &YardLog, id: &str) -> (Status, Option<Agent>) {
+    let block = log.find(&handle(id)).unwrap();
+    let Body::Stage(stage) = &block.current().body else {
+        panic!("not a stage: {id}")
+    };
+    (stage.status, query::owner(block).cloned())
+}
 
 /// `log` written to its files and read back from them.
 pub fn read_back(log: &YardLog) -> YardLog {
@@ -70,16 +81,29 @@ pub fn facts() -> Facts {
         commits: Vec::new(),
         state_root: Some(STATE_ROOT.to_owned()),
         mirrored: false,
+        part: None,
+        base: BaseFacts::default(),
+        subs_at: BTreeMap::new(),
     }
 }
 
 pub fn try_write(log: &mut YardLog, batch: &Value, context: &Context) -> Result<Written, Refusal> {
+    try_write_given(log, batch, context, &facts())
+}
+
+/// Writes `batch` as [`try_write`] does, given `facts`.
+pub fn try_write_given(
+    log: &mut YardLog,
+    batch: &Value,
+    context: &Context,
+    facts: &Facts,
+) -> Result<Written, Refusal> {
     let inputs = inputs(batch);
     let reports = inputs
         .iter()
         .map(|input| (input.id.clone(), Ok(recorded())))
         .collect();
-    yardlog::write::write_with(log, &inputs, context, &reports, &facts())
+    yardlog::write::write_with(log, &inputs, context, &reports, facts)
 }
 
 pub fn write(log: &mut YardLog, batch: &Value, context: &Context) -> Written {
@@ -129,8 +153,15 @@ pub fn rejection(block: BlockKey, to: Option<&str>, reason: Option<&str>) -> Rep
     }
 }
 
+/// The size of an intent's work, `L`, as its reach gives it.
+pub fn sized() -> Value {
+    json!({"size": "L", "source": "reach",
+           "reach": {"features": 6, "requirements": 20, "criteria": 40, "parts": 3,
+                     "tasks": 12}})
+}
+
 /// The approval `id` of the stage `stage`, serving `gate`, its Markdown `markdown`; an intent has
-/// one aim, and a spec diff answers it with [`NODE`] in place of the Markdown.
+/// one aim and its size, and a spec diff answers it with [`NODE`] in place of the Markdown.
 pub fn gated(id: &str, stage: &str, gate: &str, markdown: &str) -> Value {
     let kind = if gate == "plan-approved" {
         "plan"
@@ -142,6 +173,7 @@ pub fn gated(id: &str, stage: &str, gate: &str, markdown: &str) -> Value {
     if gate == "intent-agreed" {
         block["aims"] = json!([{"aim": "A shelf holds the books.",
                                 "because": "Books on the floor get wet."}]);
+        block["size"] = sized();
     }
     if gate == "spec-approved" {
         block["markdown"] = Value::Null;
