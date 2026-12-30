@@ -1,12 +1,14 @@
 //! The calls with which Yard Client learns whose commits came to a branch, as the git simulator
 //! answers them from the commits and the tips a scenario gives: the commits of a revision's
-//! first-parent chain that another does not reach, and those of them that changed a path.
+//! first-parent chain that another does not reach, those of them that changed a path, and the
+//! newest commit that two revisions both reach.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
 use super::Reply;
+use super::base::not_an_object;
 
 /// The calls that read how commits descend from each other.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -16,6 +18,9 @@ pub enum AncestryCall {
     Chain,
     /// `git rev-list --first-parent <revision>..<revision> -- <path>`
     Changed,
+    /// `git merge-base <revision> <revision>`, the first of them other than `HEAD`, whose call the
+    /// base commit's scenario answers
+    CommonCommit,
 }
 
 /// How the commits of a repository descend from each other, as far as a test gives it.
@@ -117,6 +122,11 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(AncestryCall, Vec<&'a str>)
                 vec![other, revision, from_top(path)?],
             ))
         }
+        ["merge-base", one, other]
+            if *one != "HEAD" && !one.starts_with('-') && !other.starts_with('-') =>
+        {
+            Some((AncestryCall::CommonCommit, vec![one, other]))
+        }
         _ => None,
     }
 }
@@ -129,14 +139,23 @@ pub(super) fn answer<'a>(
     ancestry: &Ancestry,
     named: impl Fn(&'a str) -> Option<&'a str>,
 ) -> Reply {
-    let (other, revision) = (operands[0], operands[1]);
-    let Some((from, to)) = named(other).zip(named(revision)) else {
-        return Reply::fail(128, format!("fatal: bad revision '{other}..{revision}'\n"));
-    };
-    let chain = ancestry.chain(from, to).into_iter();
-    let lines: String = match call {
-        AncestryCall::Chain => chain.map(|commit| dated(ancestry, commit)).collect(),
-        AncestryCall::Changed => chain
+    let (one, other) = (operands[0], operands[1]);
+    let both = named(one).zip(named(other));
+    let lines: String = match (call, both) {
+        (AncestryCall::CommonCommit, Some((one, other))) => {
+            return common_commit(ancestry, one, other);
+        }
+        (AncestryCall::CommonCommit, None) => {
+            let unknown = if named(one).is_none() { one } else { other };
+            return not_an_object(unknown);
+        }
+        (AncestryCall::Chain | AncestryCall::Changed, None) => {
+            return Reply::fail(128, format!("fatal: bad revision '{one}..{other}'\n"));
+        }
+        (AncestryCall::Chain, Some((from, to))) => (ancestry.chain(from, to).into_iter())
+            .map(|commit| dated(ancestry, commit))
+            .collect(),
+        (AncestryCall::Changed, Some((from, to))) => (ancestry.chain(from, to).into_iter())
             .filter(|commit| ancestry.changes(commit, operands[2]))
             .flat_map(|commit| [commit, "\n"])
             .collect(),
@@ -151,4 +170,20 @@ fn dated(ancestry: &Ancestry, commit: &str) -> String {
     let mut words = vec![at.to_string(), commit.to_owned()];
     words.extend_from_slice(ancestry.parents(commit));
     words.join(" ") + "\n"
+}
+
+/// What `merge-base <one> <other>` prints: the newest commit both reach, the one of those that
+/// reaches every other, on a line; nothing, exiting 1, where they share none, as for a revision
+/// whose commit the scenario does not give. A history that crossed merges, where no common commit
+/// reaches every other, is more than a scenario can ask of it.
+fn common_commit(ancestry: &Ancestry, one: &str, other: &str) -> Reply {
+    if !ancestry.knows(one) || !ancestry.knows(other) {
+        return Reply::fail(1, "");
+    }
+    let [one, other] = [one, other].map(|revision| ancestry.reached(ancestry.commit(revision)));
+    let newest = (one.intersection(&other)).max_by_key(|commit| ancestry.reached(commit).len());
+    match newest {
+        Some(commit) => Reply::ok(format!("{commit}\n")),
+        None => Reply::fail(1, ""),
+    }
 }

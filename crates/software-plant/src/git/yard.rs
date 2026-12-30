@@ -376,7 +376,7 @@ fn holds(repository: &Repository, text: &str, revision: &str, path: &str) -> Rep
 /// commit of the revision that brought the text into the path, on a line, or nothing where none
 /// did; or git's error for a revision that names no commit.
 fn brought(repository: &Repository, text: &str, revision: &str, path: &str) -> Reply {
-    let Some(branch) = named(repository, revision) else {
+    let Some(branch) = placed(repository, revision) else {
         return Reply::fail(128, format!("fatal: bad revision '{revision}'\n"));
     };
     let yard = &repository.yard;

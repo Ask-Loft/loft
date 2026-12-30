@@ -269,18 +269,17 @@ pub fn may_be_merged(log: &YardLog) -> bool {
 }
 
 /// The merge of the Assembly whose Yard Log is `log` that git gives once the base branch holds
-/// Yard Log: `arrival`, the commit of the base branch's first-parent chain that merged the
-/// Assembly's branch, at its committer time, where that commit was made once the cycle under way
-/// started, as a merge or a squash makes one. A commit made before is the branch's own, which the base branch
-/// took over unchanged: the merge is then `head`, the commit checked out, or the arrival where
-/// none is, dated by the last change Yard Log holds.
+/// Yard Log. Where the base branch took over the branch's own commits unchanged, as a
+/// fast-forward does, the merge is `took_over`, the newest commit that both the base branch and
+/// the Assembly's head hold, dated by the last change Yard Log holds, since git keeps no time of
+/// such a merge. Otherwise it is `arrival`, the commit of the base branch's first-parent chain that
+/// merged the Assembly's branch, which a merge or a squash makes, at its committer time.
 #[must_use]
-pub fn merge_from_base(log: &YardLog, (commit, at): Seen, head: Option<String>) -> Seen {
-    let started = (log.assembly().and_then(Assembly::current)).map(|cycle| cycle.act.at);
-    if started.is_none_or(|started| at >= started) {
-        return (commit, at);
+pub fn merge_from_base(log: &YardLog, arrival: Seen, took_over: Option<String>) -> Seen {
+    match took_over {
+        Some(commit) => (commit, last_change(log)),
+        None => arrival,
     }
-    (head.unwrap_or(commit), last_change(log))
 }
 
 /// Records `merge`, the merge the base branch shows, by `actor` at `at`, for the Assembly whose

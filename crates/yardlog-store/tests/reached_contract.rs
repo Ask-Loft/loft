@@ -195,7 +195,15 @@ const CASES: [Case; 3] = [
         "merged and committed",
         merged,
         scripted,
-        &["HEAD", "main", "feat/y", "origin/start", "gone"],
+        &[
+            "HEAD",
+            "main",
+            "refs/heads/main",
+            "feat/y",
+            "origin/start",
+            "gone",
+            "refs/heads/gone",
+        ],
     ),
     (
         "settings that change git's log",
@@ -207,7 +215,7 @@ const CASES: [Case; 3] = [
         "no commit yet",
         unborn,
         |_| GitScenario::clean_on("main").orphan(),
-        &["HEAD", "main"],
+        &["HEAD", "main", "refs/heads/main"],
     ),
 ];
 

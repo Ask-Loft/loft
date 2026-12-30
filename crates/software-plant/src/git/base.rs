@@ -145,7 +145,7 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(BaseCall, Vec<&'a str>)> {
 }
 
 /// git's answer to a revision or a commit it cannot find.
-fn not_an_object(name: &str) -> Reply {
+pub(super) fn not_an_object(name: &str) -> Reply {
     Reply::fail(128, format!("fatal: Not a valid object name {name}\n"))
 }
 
