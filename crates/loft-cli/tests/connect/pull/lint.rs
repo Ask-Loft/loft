@@ -2,14 +2,18 @@
 //! file as it was published, which a lock that names no state view does not pin, so the state the
 //! lock names tells. A pull of the head merges the file as the merge driver does.
 
+use std::collections::BTreeMap;
 use std::fs;
 
 use loftspec::paths::{LINT, SpecPath};
-use software_plant::remote::{RemoteScenario, StoredState};
+use serde_json::json;
+use software_plant::BrowserScenario;
+use software_plant::http::{Response, Server};
+use software_plant::remote::{RemoteScenario, StoredState, TOKEN, document_address};
 
 use crate::common::remote::connected::{Connected, connected, written_lock};
 use crate::common::remote::signed_in::place;
-use crate::common::remote::spec;
+use crate::common::remote::{Always, signed_in, spec};
 use crate::common::tree;
 use crate::connect::pull::{PRODUCT, calls, published_after, pull};
 
@@ -23,18 +27,30 @@ const PULLS: [[&str; 2]; 3] = [
     ["--branch", "feat/x"],
 ];
 
+/// The earlier state and the draft, each with the path the remote is asked for it at.
+const WRITTEN: [([&str; 2], &str); 2] = [
+    (["--sequence", "1"], "/states/1"),
+    (["--branch", "feat/x"], "/drafts/feat%2Fx"),
+];
+
 /// A repository at state 2 of the Reading List, connected to a remote that holds both states and
 /// a draft without a lint configuration. State 2 holds `published` as its own, under a lock that
 /// names no state view, as a `loft` that knew none published it, and the tree holds `held`.
 fn at_an_unpinned(published: Option<&str>, held: Option<&str>) -> Connected {
+    at_a_second(held, |files| {
+        if let Some(lint) = published {
+            files.insert(format!("spec/{LINT}"), lint.to_owned());
+        }
+    })
+}
+
+/// [`at_an_unpinned`], with `edit` made to the files of state 2 at the remote.
+fn at_a_second(held: Option<&str>, edit: impl FnOnce(&mut BTreeMap<String, String>)) -> Connected {
     let run = connected(2, 2, RemoteScenario::accepting);
     let mut states = run.history.states.clone();
     let draft = states[1].files.clone();
     assert!(states[1].lock.get("stateView").is_none());
-    if let Some(lint) = published {
-        let file = format!("spec/{LINT}");
-        states[1].files.insert(file, lint.to_owned());
-    }
+    edit(&mut states[1].files);
     if let Some(lint) = held {
         fs::write(run.scratch.file(LINT), lint).unwrap();
     }
@@ -83,10 +99,7 @@ fn a_pull_is_refused_over_a_lint_configuration_changed_since_the_lock_and_leaves
 
 #[test]
 fn a_pull_is_written_over_a_lint_configuration_the_lock_does_not_pin_as_it_was_published() {
-    for (args, asked) in [
-        (["--sequence", "1"], "/states/1"),
-        (["--branch", "feat/x"], "/drafts/feat%2Fx"),
-    ] {
+    for (args, asked) in WRITTEN {
         let run = at_an_unpinned(Some(PUBLISHED), Some(PUBLISHED));
         let output = pull(&run.scratch, &args);
         assert_eq!(output.status.code(), Some(0), "{args:?}: {output:?}");
@@ -105,46 +118,82 @@ fn a_pull_is_refused_over_a_lint_configuration_rid_of_a_tab_that_an_older_versio
 
 #[test]
 fn a_pull_is_written_where_the_lock_s_state_holds_another_file_that_no_longer_reads() {
-    let run = connected(2, 2, RemoteScenario::accepting);
-    let mut states = run.history.states.clone();
-    let second = &mut states[1].files;
-    second.insert(format!("spec/{LINT}"), PUBLISHED.to_owned());
-    // No version reads a comment: it stands for a text that an older one read.
-    let product = second.get_mut(&format!("spec/{PRODUCT}")).unwrap();
-    product.push_str("# read once\n");
-    let key = run.history.key.clone();
-    let run = run.serving(RemoteScenario::accepting(&key).holding("Reading List", states));
-    fs::write(run.scratch.file(LINT), PUBLISHED).unwrap();
-    let output = pull(&run.scratch, &["--sequence", "1"]);
-    assert_eq!(output.status.code(), Some(0), "{output:?}");
-    assert!(!run.scratch.file(LINT).exists());
+    for (args, _) in WRITTEN {
+        let run = at_a_second(Some(PUBLISHED), |files| {
+            files.insert(format!("spec/{LINT}"), PUBLISHED.to_owned());
+            // No version reads a comment: it stands for a text that an older one read.
+            let product = files.get_mut(&format!("spec/{PRODUCT}")).unwrap();
+            product.push_str("# read once\n");
+        });
+        let output = pull(&run.scratch, &args);
+        assert_eq!(output.status.code(), Some(0), "{args:?}: {output:?}");
+        assert!(!run.scratch.file(LINT).exists(), "{args:?}");
+    }
 }
 
 #[test]
 fn a_pull_over_a_tree_without_a_lint_configuration_asks_the_remote_for_nothing_more() {
-    let run = at_an_unpinned(Some(PUBLISHED), None);
-    let output = pull(&run.scratch, &["--sequence", "1"]);
-    assert_eq!(output.status.code(), Some(0), "{output:?}");
-    assert_eq!(calls(&run), ["/head", "/states/1"]);
+    for (args, asked) in WRITTEN {
+        let run = at_an_unpinned(Some(PUBLISHED), None);
+        let output = pull(&run.scratch, &args);
+        assert_eq!(output.status.code(), Some(0), "{args:?}: {output:?}");
+        assert_eq!(calls(&run), ["/head", asked]);
+    }
 }
 
 #[test]
 fn a_pull_over_an_unpinned_lint_configuration_is_refused_where_the_remote_lacks_the_lock_s_state() {
-    let run = at_an_unpinned(Some(PUBLISHED), Some(PUBLISHED));
+    let mut run = at_an_unpinned(Some(PUBLISHED), Some(PUBLISHED));
     let key = run.history.key.clone();
-    let first = run.history.states[0].clone();
-    let run = run.serving(RemoteScenario::accepting(&key).holding("Reading List", vec![first]));
-    let before = tree(&run.scratch.0);
     let lock = run.lock();
-    let output = pull(&run.scratch, &["--sequence", "1"]);
-    assert_eq!(output.status.code(), Some(1), "{output:?}");
-    let message = Connected::message(&output);
     let root = lock["stateRoot"].as_str().unwrap();
-    for named in ["publish sequence 2", root, "spec/lint.yaml"] {
-        assert!(message.contains(named), "{message}");
+    // The remote holds the first state alone, or a second one of another root with the same file.
+    let first = run.history.states[0].clone();
+    let other = adding(PUBLISHED, &first);
+    for held in [vec![first.clone()], vec![first, other]] {
+        run = run.serving(RemoteScenario::accepting(&key).holding("Reading List", held));
+        let before = tree(&run.scratch.0);
+        let output = pull(&run.scratch, &["--sequence", "1"]);
+        assert_eq!(output.status.code(), Some(1), "{output:?}");
+        let message = Connected::message(&output);
+        assert!(message.starts_with("cannot tell whether"), "{message}");
+        for named in ["spec/lint.yaml", "publish sequence 2", root] {
+            assert!(message.contains(named), "{message}");
+        }
+        assert_eq!(tree(&run.scratch.0), before);
+        assert_eq!(run.lock(), lock);
     }
-    assert_eq!(tree(&run.scratch.0), before);
-    assert_eq!(run.lock(), lock);
+    // The way on that the refusal names.
+    fs::remove_file(run.scratch.file(LINT)).unwrap();
+    let output = pull(&run.scratch, &["--sequence", "1"]);
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+}
+
+#[test]
+fn a_lock_s_state_that_does_not_read_is_refused_naming_the_remote_s_address() {
+    let run = at_an_unpinned(Some(PUBLISHED), Some(PUBLISHED));
+    let lock = run.lock();
+    let head = json!({ "publishSequence": 2, "stateRoot": lock["stateRoot"] });
+    let before = tree(&run.scratch.0);
+    // The state without its files, and with the lint configuration without its text.
+    for files in [json!(null), json!([{ "path": "spec/lint.yaml" }])] {
+        // One answer stands for the head and for the state.
+        let answer = json!({ "head": head, "lock": lock, "files": files });
+        let server = Server::start(Always(Response::json(200, &answer)));
+        let address = document_address(&server.url(), &run.history.key);
+        let (mut command, _) = signed_in::command(&run.scratch, BrowserScenario::Absent, None);
+        let output = command
+            .args(["pull", "--sequence", "1", "--format", "json"])
+            .env("LOFT_REMOTE_ENDPOINT", &address)
+            .env("LOFT_REMOTE_TOKEN", TOKEN)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(1), "{output:?}");
+        let message = Connected::message(&output);
+        let said = format!("{address}: the remote's published state does not read");
+        assert!(message.contains(&said), "{message}");
+        assert_eq!(tree(&run.scratch.0), before);
+    }
 }
 
 #[test]

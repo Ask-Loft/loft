@@ -1,8 +1,7 @@
 //! A published state as the remote serves it under `states/<sequence>`: its files under `spec/`
-//! and its lock, which they must verify against. Pull, publish and `loft interface` take states
-//! through it, from the document's own remote and from another document's.
-
-use std::collections::BTreeMap;
+//! and its lock. Pull, publish and `loft interface` take states through it, from the document's own
+//! remote and from another document's: [`state`] verifies the files against the lock, and
+//! [`files_of`] gives them as they come.
 
 use loftspec::change::publish::Lock;
 use loftspec::codec::Files;
@@ -51,15 +50,14 @@ pub fn state(client: &Client, sequence: u64) -> Result<(Files, Lock), StateError
     Ok((files, lock))
 }
 
-/// The text of each file of the published state that `lock` names, by its path from the top of the
-/// tree, as the remote gives it. No text is parsed, so the state may be one that an older `loft`
-/// published and this one no longer reads.
+/// The files of the published state that `lock` names, as the remote gives them. No file is read or
+/// verified, so the state may be one that an older `loft` published and this one no longer reads.
 ///
 /// # Errors
 ///
-/// The remote holds no state of the lock's publish sequence and state root, cannot be reached or
-/// refuses the call.
-pub fn texts(client: &Client, lock: &Lock) -> Result<BTreeMap<String, String>, RemoteError> {
+/// The remote holds no state of the lock's publish sequence and state root, cannot be reached,
+/// refuses the call, or gives no files, or one without its path or text.
+pub fn files_of(client: &Client, lock: &Lock) -> Result<Files, RemoteError> {
     let sequence = lock.publish_sequence.get();
     let missing = || RemoteError::StateNotHeld {
         sequence,
@@ -74,11 +72,11 @@ pub fn texts(client: &Client, lock: &Lock) -> Result<BTreeMap<String, String>, R
     if state["lock"]["stateRoot"] != lock.state_root.to_string() {
         return Err(missing());
     }
-    let files = state["files"].as_array().into_iter().flatten();
-    Ok(files
-        .filter_map(|file| {
-            let (path, text) = (file["path"].as_str()?, file["text"].as_str()?);
-            Some((path.to_owned(), text.to_owned()))
+    files::read(&state["files"], "gave")
+        .ok()
+        .filter(|files| !files.is_empty())
+        .ok_or_else(|| RemoteError::Unreadable {
+            address: client.address().to_owned(),
+            what: "published state",
         })
-        .collect())
 }

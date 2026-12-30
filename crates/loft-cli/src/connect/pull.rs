@@ -265,12 +265,13 @@ fn same_lint(client: &Client, ours: &Files, lock: &Lock) -> Result<(), Stop> {
     if lock.state_view == StateView::One
         && let Some(bytes) = ours.get(&lint)
     {
-        let published = states::texts(client, lock).map_err(|error| {
+        let published = states::files_of(client, lock).map_err(|error| {
             refused(format!(
-                "{error}, so whether the pull would overwrite changes to {lint} cannot be told"
+                "cannot tell whether the pull would overwrite changes to {lint} (moving the file out \
+                 of spec/ lets the pull through): {error}"
             ))
         })?;
-        if published.get(&lint.to_string()).map(String::as_bytes) != Some(bytes.as_slice()) {
+        if published.get(&lint) != Some(bytes) {
             return Err(overwriting(&format!(
                 "{lint} is not the one in the state loft.lock.json names"
             )));
