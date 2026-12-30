@@ -175,6 +175,32 @@ fn a_subject_each_side_replaces_differently_is_removed_and_both_replacements_are
 }
 
 #[test]
+fn a_record_both_sides_add_as_two_kinds_is_of_ours_kind_with_a_conflict_over_it() {
+    let base = "key: 00000000-0000-7000-8000-000000000001
+slug: choice
+title: \"Choice\"
+context: \"Context.\"
+state:
+  kind: proposed
+";
+    let key = "00000000-0000-7000-8000-000000000002";
+    let option =
+        format!("{base}options:\n  - key: {key}\n    title: \"A\"\n    description: \"B.\"\n");
+    let risk =
+        format!("{base}consequences:\n  - key: {key}\n    kind: risk\n    statement: \"R.\"\n");
+    for (ours, theirs, [left, right]) in [
+        (&option, &risk, ["option", "consequence"]),
+        (&risk, &option, ["consequence", "option"]),
+    ] {
+        let (text, _) = merged(base, ours, theirs);
+        assert!(text.starts_with(ours.as_str()), "{text}");
+        let expected =
+            format!("      - field: recordKind\n        ours: {left}\n        theirs: {right}\n");
+        assert!(text.ends_with(&expected), "{text}");
+    }
+}
+
+#[test]
 fn changing_an_option_to_different_driver_variants_keeps_the_merged_conflicts() {
     let head = "key: 00000000-0000-7000-8000-000000000001
 slug: choice

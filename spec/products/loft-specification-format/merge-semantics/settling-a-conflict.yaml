@@ -1,7 +1,7 @@
 key: 01a15fdc-a1db-756d-9d40-05f0f7b9f0dd
 slug: settling-a-conflict
 name: "Settling a conflict"
-body: "How a tool that holds a document in memory settles one conflict record, named by its identifier: by taking base's, ours' or theirs' side, or, for a conflict over a field, a value its caller gives. Settling gives a new document that reads, without the conflict record; it changes no other conflict record. A conflict over `record` takes a side only, keeping or deleting the record, and a deletion takes with it the edges that name what it deletes, as `loft fmt` names a node a settled decision references by its former label; so do a conflict over `parent`, which moves the record under the parent that side names, and one over `position`, which moves it after the record that side names."
+body: "How a tool that holds a document in memory settles one conflict record, named by its identifier: by taking base's, ours' or theirs' side, or, for a conflict over a field, a value its caller gives. Settling gives a new document that reads, without the conflict record; it changes no other conflict record. A conflict over `record` takes a side only, keeping or deleting the record, and a deletion takes with it the edges that name what it deletes, as `loft fmt` names a node a settled decision references by its former label; so do a conflict over `parent`, which moves the record under the parent that side names, one over `position`, which moves it after the record that side names, and one over `recordKind`, which keeps the record. The document does not hold the fields that a side gave the record as another kind, so a person who wants that side's kind takes the record from that side by hand."
 realizes:
   - 540397b6-7607-4ca9-aaa1-529d0fab1811
 requirements:
@@ -90,10 +90,19 @@ requirements:
         name: "A side that names a record puts the record right after it."
       - key: 01a15fdc-a1db-756d-9d40-0608e79f0820
         name: "A side that holds `first` puts the record first in its list."
+  - key: 01a2c5bd-4e43-71ac-a5d6-f74adba2cebf
+    statement:
+      form: event_driven
+      when: "a conflict over `recordKind` is settled by a side that names the kind of the record in the document"
+      system: "`loftspec`"
+      shall: "keep the record as the document holds it."
+    criteria:
+      - key: 01a2c5bd-4e43-71ac-a5d6-f74ba633df8a
+        name: "The settled document differs from the document given by the conflict record alone."
   - key: 01a15fdc-a1db-756d-9d40-060982a46012
     statement:
       form: unwanted
-      if: "a settlement gives a value for a conflict over `record`, `parent` or `position`"
+      if: "a settlement gives a value for a conflict over `record`, `parent`, `position` or `recordKind`"
       system: "`loftspec`"
       shall: "refuse the settlement."
     criteria:
@@ -103,6 +112,8 @@ requirements:
         name: "A value for a conflict over `parent` is refused."
       - key: 01a15fdc-a1db-756d-9d40-060c8e630298
         name: "A value for a conflict over `position` is refused."
+      - key: 01a2c5bd-4e43-71ac-a5d6-f74cc6238b2b
+        name: "A value for a conflict over `recordKind` is refused."
       - key: 01a15fdc-a1db-756d-9d40-060dc1a3f7c0
         name: "The refusal names the conflict's field."
   - key: 01a15fdc-a1db-756d-9d40-060e1d0c3b0f
@@ -132,7 +143,9 @@ requirements:
       - key: 01a15fdc-a1db-756d-9d40-0615e7f8a5bd
         name: "An identifier that no conflict record of the document has is refused, naming it."
       - key: 01a15fdc-a1db-756d-9d40-0616e53a8e48
-        name: "A side on which a conflict over `record`, `parent` or `position` holds nothing is refused, naming the side."
+        name: "A side on which a conflict over `record`, `parent`, `position` or `recordKind` holds nothing is refused, naming the side."
+      - key: 01a2c5bd-4e43-71ac-a5d6-f74d4adc901f
+        name: "A side of a conflict over `recordKind` that names another kind than the record has in the document is refused, naming that kind."
       - key: 01a15fdc-a1db-756d-9d40-0617c6c05672
         name: "A conflict over `position` whose side names a record its list does not hold is refused, naming that record."
       - key: 01a15fdc-a1db-756d-9d40-06180068b08a

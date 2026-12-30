@@ -23,7 +23,7 @@ use crate::paths::{MONITORING, SpecPath};
 /// The most bytes the file holds: 256 KiB.
 const MAX_BYTES: usize = 262_144;
 
-// What an error says that a value is not.
+// What an error says that a value is not. `FREE_TEXT` also follows "expected".
 const NAME: &str = "a name: a lowercase letter followed by at most 62 lowercase letters, digits \
                     and underscores";
 const SOURCE: &str = "an event source's name: a lowercase letter or a digit followed by at most \
@@ -31,6 +31,8 @@ const SOURCE: &str = "an event source's name: a lowercase letter or a digit foll
 const MEASURE: &str = "a measure's name: a lowercase letter followed by at most 62 lowercase \
                        letters, digits and underscores that end in its unit, `_ms`, `_bytes`, \
                        `_cents` or `_count`";
+const FREE_TEXT: &str = "`true` without quotes; where the events carry no free text, leave \
+                         `text` out";
 const QUALITY_ATTRIBUTE: &str = "the key of a Quality Attribute, a lowercase hyphenated UUID";
 const READING: &str = "a reading: `p95`, `p99`, `median`, `mean`, `maximum`, `minimum`, `total`, \
                        `share` or `share_over`";
@@ -155,6 +157,7 @@ impl Reader {
             dimensions.iter().chain(values(measures, "name")),
             "the dimensions and measures of the event kind",
         );
+        let free_text = self.free_text(fields.get("text"), dimensions);
         let dimensions = self.each(dimensions, |reader, node| {
             reader.parsed(node, NAME, DimensionName::parse)
         });
@@ -163,7 +166,22 @@ impl Reader {
             name: name?,
             dimensions,
             measures,
+            free_text,
         })
+    }
+
+    /// Whether an event kind's `text` says that its events may carry a free text. A dimension
+    /// named `text` beside it is an error at the second of the two, since a choice by that
+    /// dimension would read as one by the free text.
+    fn free_text(&mut self, text: Option<&Entry>, dimensions: &[Node]) -> bool {
+        let set = text.filter(|text| self.flag(&text.value, FREE_TEXT));
+        let named = (dimensions.iter()).find(|node| one_line(node) == Some("text"));
+        if let (Some(text), Some(dimension)) = (set, named) {
+            let second = dimension.position.max(text.key_position);
+            let both = "an event kind that holds `text: true` takes no dimension named `text`";
+            self.fail(Some(second), Problem::Shape(both.to_owned()));
+        }
+        set.is_some()
     }
 
     fn measure(&mut self, node: &Node) -> Option<Measure> {
@@ -243,9 +261,11 @@ impl Reader {
     fn choice(&mut self, node: &Node) -> Option<Choice> {
         let fields = self.fields(node, Choice::FIELDS);
         let dimension = self.needed(node, fields, "dimension", NAME, DimensionName::parse);
-        let values = match (fields.get("is"), fields.get("not")) {
-            (Some(is), None) => Values::Is(self.listed_values(is)),
-            (None, Some(not)) => Values::Not(self.listed_values(not)),
+        let is = fields.get("is").map(|is| self.listed_values(is));
+        let not = fields.get("not").map(|not| self.listed_values(not));
+        let values = match (is, not) {
+            (Some(is), None) => Values::Is(is),
+            (None, Some(not)) => Values::Not(not),
             (is, _) => {
                 let shape = if is.is_some() {
                     "an entry holds both `is` and `not`"
@@ -284,12 +304,23 @@ impl Reader {
         self.parsed(&entry.value, expected, parse)
     }
 
+    /// Whether `node` sets the flag it is written for. A plain `true` does and is the one value a
+    /// flag takes, so one that is not set is left out.
+    fn flag(&mut self, node: &Node, expected: &'static str) -> bool {
+        if one_line(node).is_none() {
+            // `parsed` would ask for any scalar on one line, where a flag takes `true` alone.
+            self.fail(Some(node.position), Problem::Expected(expected));
+            return false;
+        }
+        let set = |text: &str| (is_plain(node) && text == "true").then_some(());
+        self.parsed(node, expected, set).is_some()
+    }
+
     /// A whole number from `least` to [`MAX_INTEGER`], written as its shortest plain decimal.
     fn whole_number(&mut self, node: &Node, least: i64, expected: &'static str) -> Option<i64> {
-        let plain = matches!(&node.value, Value::Scalar(scalar) if scalar.style == Style::Plain);
         self.parsed(node, expected, |text| {
             let number: i64 = text.parse().ok()?;
-            let shortest = plain && number.to_string() == text;
+            let shortest = is_plain(node) && number.to_string() == text;
             (shortest && (least..=MAX_INTEGER).contains(&number)).then_some(number)
         })
     }
@@ -344,6 +375,11 @@ fn last(node: &Node) -> Position {
         Value::Scalar(_) | Value::Empty => None,
     };
     within.map_or(node.position, last)
+}
+
+/// Whether `node` is a scalar written plain, neither in quotes nor as a literal block.
+fn is_plain(node: &Node) -> bool {
+    matches!(&node.value, Value::Scalar(scalar) if scalar.style == Style::Plain)
 }
 
 /// The text of a scalar that stands on the line of its field or its dash. A literal block is

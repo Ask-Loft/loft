@@ -57,6 +57,7 @@ fn declared(reading: ReadingName, side: &'static str, lacking: Lacking) -> Strin
         ("name", token("search")),
         ("dimensions", list(token("outcome"))),
         ("measures", list(measure)),
+        ("text", Out::Plain("true".to_owned())),
     ];
     let entry = vec![
         ("dimension", token("outcome")),
@@ -147,18 +148,25 @@ fn each_reading_is_listed_with_the_fields_it_takes() {
     assert_eq!(listed, taken.collect());
 }
 
+/// What the row of `field` in the field table of `record` lists as code.
+fn listed(record: &str, field: &str) -> Vec<String> {
+    let tables = field_tables(&format());
+    let (_, mark) = (tables[record].iter())
+        .find(|(name, _)| name == field)
+        .unwrap_or_else(|| panic!("{record} has no `{field}`"));
+    spans(mark).into_iter().map(str::to_owned).collect()
+}
+
 #[test]
 fn each_window_and_each_unit_of_the_format_is_listed_and_no_other() {
-    let tables = field_tables(&format());
-    let listed = |record: &str, field: &str| -> Vec<String> {
-        let (_, mark) = (tables[record].iter())
-            .find(|(name, _)| name == field)
-            .unwrap_or_else(|| panic!("{record} has no `{field}`"));
-        spans(mark).into_iter().map(str::to_owned).collect()
-    };
     assert_eq!(listed(BINDING, "window"), Window::NAMES);
     let units: Vec<String> = Unit::NAMES.iter().map(|unit| format!("_{unit}")).collect();
     assert_eq!(listed(MEASURE, "name"), units);
+}
+
+#[test]
+fn true_is_listed_as_the_one_value_of_an_event_kinds_text() {
+    assert_eq!(listed(EVENT, "text"), ["true"]);
 }
 
 #[test]
