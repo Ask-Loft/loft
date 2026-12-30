@@ -182,6 +182,7 @@ pub enum Values {
 
 /// One value that an entry lists.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ListedValue {
     /// The value itself, which may be empty.
     Exact(String),
