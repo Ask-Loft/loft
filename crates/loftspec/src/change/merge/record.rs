@@ -22,43 +22,34 @@ struct Sides<'a> {
     needed: bool,
 }
 
-impl<'a> Sides<'a> {
-    /// The value of a field that the sides give apart, or that the record would lack.
-    fn held(&self) -> Option<&'a Val> {
-        if self.base_record && !self.needed {
-            self.base
-        } else {
-            self.base.or(self.ours).or(self.theirs)
-        }
-    }
-}
-
 /// Merges a record that holds conflicts over its own fields, with no list of keyed records in
 /// it: its fields, then the conflicts already on it, merged as a set, followed by those the
 /// merge writes.
 pub(super) fn merge_own(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Rec {
-    own(base, ours, theirs, merge_fields)
+    own(base, ours, theirs, |host| {
+        merge_fields(base, ours, theirs, host)
+    })
 }
 
 /// Ours' fields as they are, with a conflict over each field to which theirs gives another
 /// value, beside the conflicts already on the versions, merged as [`merge_own`] merges them.
 pub(super) fn keep_ours(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Rec {
-    own(base, ours, theirs, |base, ours, theirs, host| {
+    own(base, ours, theirs, |host| {
         keep(ours, base, ours, theirs, host)
     })
 }
 
-/// The record that `fields` makes of three versions, holding the conflicts already on them and
-/// then those that `fields` writes.
+/// The record whose fields `fields` gives, holding the conflicts already on its three versions
+/// and then those that `fields` writes.
 fn own(
     base: Option<&Rec>,
     ours: &Rec,
     theirs: &Rec,
-    fields: impl FnOnce(Option<&Rec>, &Rec, &Rec, &mut Host<'_>) -> Rec,
+    fields: impl FnOnce(&mut Host<'_>) -> Rec,
 ) -> Rec {
     // Variant fallback can discard tentative conflicts. Update carried copies only afterward.
     let mut found = Vec::new();
-    let mut record = fields(base, ours, theirs, &mut Host::root(&mut found));
+    let mut record = fields(&mut Host::root(&mut found));
     record.conflicts = carried(base, ours, theirs);
     for conflict in found {
         hold(&mut record, conflict);
@@ -166,7 +157,7 @@ fn sides<'a>(each: &Field, base: Option<&'a Rec>, ours: &'a Rec, theirs: &'a Rec
 fn merge_field(each: &Field, sides: &Sides<'_>, host: &mut Host<'_>) -> Option<Val> {
     let alike = |left: &_, right: &_| same(*left, *right);
     if let Some(kept) = three_way(&sides.base, sides.ours, sides.theirs, alike)
-        && (kept.is_some() || !sides.needed || sides.held().is_none())
+        && (kept.is_some() || !sides.needed)
     {
         return kept.cloned();
     }
@@ -189,9 +180,13 @@ fn merge_field(each: &Field, sides: &Sides<'_>, host: &mut Host<'_>) -> Option<V
                 &mut host.nest(each.name),
             )))
         }
-        _ => {
-            host.conflict(each.name, [sides.base, sides.ours, sides.theirs]);
-            sides.held().cloned()
+        (_, base, ours, theirs) => {
+            host.conflict(each.name, [base, ours, theirs]);
+            if sides.base_record && !sides.needed {
+                base.cloned()
+            } else {
+                base.or(ours).or(theirs).cloned()
+            }
         }
     }
 }

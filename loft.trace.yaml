@@ -9866,7 +9866,7 @@ links:
         body: bba3196b9702f98cf5d1ca27da79ce350c42a5ca3ba0f5b682bdc38c8754a328
       - file: "crates/loftspec/tests/change/merge/kinds.rs"
         name: "a_driver_both_sides_add_in_two_variants_conflicts_only_over_the_fields_that_differ"
-        body: f15b09e08b75dceefa6edad8f8e1b71a6601609ac164f35dd44d6f4c248df739
+        body: b290cc54462691a112fdc485292f5036e69c93372fba5ba497852f06d8fd905b
   - node: 01a13070-322f-7493-9495-406eeb869dce
     reviewed: 9c9b2ced6333bf7e896789e62b4bb27af0f4172fb297b3e53c28f51c08bcd1fe
     tests:
@@ -9881,10 +9881,10 @@ links:
         body: 293f44515d9046491ab2c63826106ca7edc7b3a8bf4d9a4fd50efe489e046988
       - file: "crates/loftspec/tests/change/merge/kinds.rs"
         name: "a_driver_both_sides_add_in_two_variants_conflicts_only_over_the_fields_that_differ"
-        body: f15b09e08b75dceefa6edad8f8e1b71a6601609ac164f35dd44d6f4c248df739
+        body: b290cc54462691a112fdc485292f5036e69c93372fba5ba497852f06d8fd905b
       - file: "crates/loftspec/tests/change/merge/kinds.rs"
         name: "a_requirement_both_sides_add_in_two_forms_conflicts_only_over_the_slots_that_differ"
-        body: a8e022154c87c7a500a732f750c5c236f8793f22939f9bfcfa5b55fdcf0c177f
+        body: f25b35421ff6aa060764368ac66b84107b0c039a9b14cdbf5c9f2560eaeeb1a1
       - file: "crates/loftspec/tests/change/merge/kinds.rs"
         name: "every_change_of_kind_or_variant_merges_with_the_same_conflicts_in_either_direction"
         body: afae4680dd58737b0b2f56eedcc694507bddfd93ad7cb09450443fb5c6ea19c0
@@ -9908,7 +9908,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/change/merge/kinds.rs"
         name: "a_required_field_the_sides_give_apart_and_base_lacks_holds_ours_with_a_conflict"
-        body: 9907e85027bf77fbc8fdf214d4d3dd833e190b86574c86a448f8688b3c88989c
+        body: ce632dbf407a16456b328a6596ae6a8e41acac7d21e5c59764855f533f4ffda2
       - file: "crates/loftspec/tests/change/merge/kinds.rs"
         name: "a_required_field_that_both_sides_give_a_record_they_turn_into_one_kind_holds_ours"
         body: bb318175ef30e8eb98bbd10506d585ab55e99d02888262f7cd03f3bdfa98bd49
@@ -9929,7 +9929,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/change/merge/kinds.rs"
         name: "a_required_field_the_sides_give_apart_and_base_lacks_holds_ours_with_a_conflict"
-        body: 9907e85027bf77fbc8fdf214d4d3dd833e190b86574c86a448f8688b3c88989c
+        body: ce632dbf407a16456b328a6596ae6a8e41acac7d21e5c59764855f533f4ffda2
       - file: "crates/loftspec/tests/change/merge/kinds.rs"
         name: "a_required_field_that_a_change_of_kind_leaves_out_keeps_its_base_value_with_a_conflict"
         body: e53b62a168f7dca6702747f6a64456f5854e9c7350ca091492e440af0921e090
@@ -11054,7 +11054,7 @@ links:
         body: 8a9de8c8fa8a63abbe814db11b8562989cc83fd4a706b846dab7c9c6f8b7e014
       - file: "crates/loftspec/tests/change/merge/kinds.rs"
         name: "a_driver_that_a_side_turns_into_a_node_elsewhere_is_ours_where_both_deleted_its_subject"
-        body: aa819ecc900f476dc501599703959a5238b9bf966feea91c889f280fb9857c3b
+        body: 1e87e625a30140de9e4d07087fd431579259187ce19f3bcb37cd3e7c1048bb82
   - node: 01a2c579-93dd-715e-aaa3-8981343bf11d
     reviewed: b92645631778dd507d951c34b51911e0616ba06cec7d715688953cc5f33759ec
     tests:

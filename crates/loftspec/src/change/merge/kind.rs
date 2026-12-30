@@ -38,9 +38,10 @@ pub(super) fn merge_kinds(key: Key, sides: &[Flat; 3], sure: &BTreeSet<Key>) -> 
     merge_own(base.as_ref(), &read(ours), &read(theirs))
 }
 
-/// The record keyed `key` as ours holds it, of ours' kind, for a record that cannot stand as
-/// its merged kind, which neither side holds it as. It conflicts over each field to which
-/// theirs, read as ours' kind without base's values, does not give the same value.
+/// The record keyed `key` as ours holds it, in kind and fields, with a conflict over each field
+/// to which theirs does not give the same value: for a record that cannot stand as its merged
+/// kind, where neither side is of that kind. Theirs is read without base's values, so that a
+/// field its kind lacks is a difference.
 pub(super) fn in_ours_kind(key: Key, sides: &[Flat; 3]) -> Rec {
     let (base, ours, theirs) = versions(key, sides);
     let read = |version: &Rec| as_kind(version, ours.kind, None);

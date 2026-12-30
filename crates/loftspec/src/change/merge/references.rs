@@ -1,11 +1,11 @@
-//! The references the tree merger's records hold that the reader resolves (F-32): a record one
-//! side deleted and the other left as it was is kept, as the other side holds it, with a
-//! conflict over `record`, while a record the merge keeps references it; and a field both sides
-//! changed apart, whose base value names a record both sides deleted, takes a compatible value
-//! from the current inputs, preferring ours. The second runs first, before the merge places the
-//! records, since it can change a record's kind; the first then runs to a fixed point, after
-//! which every reference names a record the merge keeps, but one that no place can take, which
-//! leaves the result unreadable. The merge driver, which sees one file, does neither.
+//! The references the tree merger's records hold that the reader resolves (F-32). First a field
+//! both sides changed apart, whose base value names a record both sides deleted, takes a
+//! compatible value from the current inputs, preferring ours: before the merge places the
+//! records, since this can change a record's kind. Then a record one side deleted and the other
+//! left as it was is kept, as the other side holds it, with a conflict over `record`, while a
+//! record the merge keeps references it. This runs to a fixed point, after which every reference
+//! names a record the merge keeps, but one that no place can take, which leaves the result
+//! unreadable. The merge driver, which sees one file, does neither.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -22,20 +22,13 @@ use crate::identity::Key;
 /// Repairs each reference that a merged record holds to a record both sides deleted. Prefer ours
 /// where the field's shape and the holder's variant allow it. A record that then still cannot
 /// stand as its merged kind, which neither side holds it as, takes ours' kind and fields.
-pub(super) fn repair_references(
-    top: Option<&mut Rec>,
-    records: &mut BTreeMap<Key, Rec>,
-    sides: &[Flat; 3],
-) {
+pub(super) fn repair_references(records: &mut BTreeMap<Key, Rec>, sides: &[Flat; 3]) {
     let [base, ours, theirs] = sides;
     let gone = |key: &Key| {
         base.nodes.contains_key(key)
             && !ours.nodes.contains_key(key)
             && !theirs.nodes.contains_key(key)
     };
-    if let (Some(top), Some(left), Some(right)) = (top, &ours.top, &theirs.top) {
-        take_ours(top, [left, right], &gone);
-    }
     for (key, record) in records {
         let (Some(left), Some(right)) = (ours.nodes.get(key), theirs.nodes.get(key)) else {
             continue;
@@ -53,22 +46,18 @@ pub(super) fn repair_references(
 /// is examined once, starting with the records the merge kept and following references until no
 /// more records are kept.
 pub(super) fn keep_referenced(
-    top: Option<&Rec>,
     records: &BTreeMap<Key, Rec>,
     fates: &mut BTreeMap<Key, Fate>,
     places: &BTreeMap<Key, Placed>,
 ) {
-    let tentative = |fates: &BTreeMap<Key, Fate>| {
-        fates
-            .values()
-            .any(|fate| matches!(fate, Fate::Tentative(_)))
-    };
-    let mut referenced = top.map(references).unwrap_or_default();
     let mut work: Vec<Key> = kept(fates).collect();
-    while !work.is_empty() && tentative(fates) {
-        referenced.extend(work.iter().flat_map(|key| references(&records[key])));
-        let deleted: Vec<(Key, Side)> = referenced
-            .drain(..)
+    while fates
+        .values()
+        .any(|fate| matches!(fate, Fate::Tentative(_)))
+    {
+        let deleted: Vec<(Key, Side)> = work
+            .iter()
+            .flat_map(|key| references(&records[key]))
             .filter_map(|key| match fates.get(&key) {
                 Some(Fate::Tentative(side)) if placed(key, fates, places) => Some((key, *side)),
                 _ => None,
@@ -178,29 +167,20 @@ fn take_ours(record: &mut Rec, inputs: [&Rec; 2], gone: &impl Fn(&Key) -> bool) 
         let Some(version) = inputs.into_iter().find(|side| side.kind == record.kind) else {
             continue;
         };
-        let siblings: BTreeSet<_> = record
-            .conflicts
-            .iter()
-            .filter(|each| holder_path(&each.field) == holder_path(path))
-            .map(|each| each.field.clone())
-            .collect();
-        for sibling in &siblings {
-            record.set_at_path(sibling, version.at_path(sibling).cloned());
+        let mut conflicts = std::mem::take(&mut record.conflicts);
+        for each in &conflicts {
+            if holder_path(&each.field) == holder_path(path) {
+                record.set_at_path(&each.field, version.at_path(&each.field).cloned());
+            }
         }
-        drop_settled(record, &siblings);
+        // A conflict written while the record held base's value is settled where both sides
+        // agree with the value it holds now.
+        conflicts.retain(|each| {
+            let held = record.at_path(&each.field);
+            !same(each.ours.as_ref(), held) || !same(each.theirs.as_ref(), held)
+        });
+        record.conflicts = conflicts;
     }
-}
-
-/// Drops each conflict over a field of `paths` whose sides both agree with what the record now
-/// holds: one written while it held base's value, over a change that both sides made alike.
-fn drop_settled(record: &mut Rec, paths: &BTreeSet<String>) {
-    let mut conflicts = std::mem::take(&mut record.conflicts);
-    conflicts.retain(|conflict| {
-        let held = record.at_path(&conflict.field);
-        let agrees = |side: &Option<Val>| same(side.as_ref(), held);
-        !(paths.contains(&conflict.field) && agrees(&conflict.ours) && agrees(&conflict.theirs))
-    });
-    record.conflicts = conflicts;
 }
 
 /// Whether the value `record` holds at the field `conflict` names references a record `gone`
