@@ -80,8 +80,7 @@ fn key_of(yard: &Yard) -> String {
 }
 
 #[test]
-fn shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_reached_the_branch()
-{
+fn shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_were_merged() {
     // Merged on the 3rd as the forge says, though its Yard Log was committed first.
     let tree = approved_to_ship();
     let merged = [

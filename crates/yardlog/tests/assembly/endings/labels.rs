@@ -65,7 +65,7 @@ fn a_labels_file_of_another_format_or_label_does_not_read() {
 }
 
 #[test]
-fn labels_follow_the_highest_held_in_the_order_the_assemblies_reached_the_branch() {
+fn labels_follow_the_highest_held_in_the_order_the_assemblies_were_merged() {
     let unlabeled = |last, merged| Unlabeled {
         key: YardLogKey::new(key(last)),
         merged: at(merged),

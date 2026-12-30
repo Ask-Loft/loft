@@ -38275,20 +38275,20 @@ links:
     reviewed: b81327a4b9a4e5c90e494a6af30810dbc9855e43f6337fb85d59ed69219c1f9f
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
-        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_reached_the_branch"
-        body: b3179bd0aff64e9026073a8292e0719ac839564ad95027679f7f00b4c411c779
+        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_were_merged"
+        body: bea1b095aee4065b434698d72e206135e9d3c3662b8b12d50716e2f7ffc7d234
       - file: "crates/yardlog/tests/assembly/endings/labels.rs"
-        name: "labels_follow_the_highest_held_in_the_order_the_assemblies_reached_the_branch"
-        body: 9e8cedc123e06ecd627d66816e78945cbb5ec5fdc8bb70e969dfe6eec5296f4f
+        name: "labels_follow_the_highest_held_in_the_order_the_assemblies_were_merged"
+        body: 4c65e22b171d0fb957391e819888cd2bb6d8c3a0c0a5c604683fdea6665eebbe
   - node: 01a23be9-04b6-7011-83c3-f7b57233f987
     reviewed: 3531c8df08a383e2563e3584b86b6f468cb78d973a6c85c2717a0e5b7aa83e5d
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
-        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_reached_the_branch"
-        body: b3179bd0aff64e9026073a8292e0719ac839564ad95027679f7f00b4c411c779
+        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_were_merged"
+        body: bea1b095aee4065b434698d72e206135e9d3c3662b8b12d50716e2f7ffc7d234
       - file: "crates/yardlog/tests/assembly/endings/labels.rs"
-        name: "labels_follow_the_highest_held_in_the_order_the_assemblies_reached_the_branch"
-        body: 9e8cedc123e06ecd627d66816e78945cbb5ec5fdc8bb70e969dfe6eec5296f4f
+        name: "labels_follow_the_highest_held_in_the_order_the_assemblies_were_merged"
+        body: 4c65e22b171d0fb957391e819888cd2bb6d8c3a0c0a5c604683fdea6665eebbe
       - file: "crates/yardlog-store/tests/reached_contract.rs"
         name: "a_yard_log_reached_the_branch_with_the_latest_commit_of_its_first_parent_chain_that_brought_it"
         body: 6177b75f10eb7db284a542c04d0063892d98346d9a2d8cecf810c638d8c6e2f3
@@ -38305,14 +38305,14 @@ links:
     reviewed: d1040231ee1cc7977b21b5017cf418761fa11e6ac19fa69c953985fee7580219
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
-        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_reached_the_branch"
-        body: b3179bd0aff64e9026073a8292e0719ac839564ad95027679f7f00b4c411c779
+        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_were_merged"
+        body: bea1b095aee4065b434698d72e206135e9d3c3662b8b12d50716e2f7ffc7d234
   - node: 01a23be9-04b6-7011-83c3-f7b797161f9b
     reviewed: 5a3d4167a36b84e2313fe95a55bb7d13ec3a3ac1ae676625e30524161e7d1d39
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
-        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_reached_the_branch"
-        body: b3179bd0aff64e9026073a8292e0719ac839564ad95027679f7f00b4c411c779
+        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_were_merged"
+        body: bea1b095aee4065b434698d72e206135e9d3c3662b8b12d50716e2f7ffc7d234
   - node: 01a23be9-04b6-7011-83c3-f7b878641549
     reviewed: 823468ac26edc60ab82786a2f558168421c17b7952cbdc4e9a4c10d0ff6db817
     tests:
@@ -38320,8 +38320,8 @@ links:
         name: "an_assembly_that_the_branch_s_commits_do_not_hold_is_given_no_label"
         body: dd0027a14840ca1d0e66c0548c9d15f82bea13ca946ea6593da166e2fa7dde1c
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
-        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_reached_the_branch"
-        body: b3179bd0aff64e9026073a8292e0719ac839564ad95027679f7f00b4c411c779
+        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_were_merged"
+        body: bea1b095aee4065b434698d72e206135e9d3c3662b8b12d50716e2f7ffc7d234
   - node: 01a23be9-04b6-7011-83c3-f7b9108d0bec
     reviewed: 1b1c4aca65c3189c3847912914f64e5a87e81c3b94077bdd477b7f3ab76184dd
     tests:
@@ -38341,14 +38341,14 @@ links:
         name: "a_labels_file_of_another_format_or_label_does_not_read"
         body: 8d1e800b3684479ac03142ce6e188703476f217f21523e25c1bf00333b5688f4
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
-        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_reached_the_branch"
-        body: b3179bd0aff64e9026073a8292e0719ac839564ad95027679f7f00b4c411c779
+        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_were_merged"
+        body: bea1b095aee4065b434698d72e206135e9d3c3662b8b12d50716e2f7ffc7d234
   - node: 01a23ec9-357d-7110-8bd5-64c78f787c92
     reviewed: ad8bdd0e35dded8e1aa32dce81e173c3417696ac277848f7ed4597bacbbceef8
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
-        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_reached_the_branch"
-        body: b3179bd0aff64e9026073a8292e0719ac839564ad95027679f7f00b4c411c779
+        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_were_merged"
+        body: bea1b095aee4065b434698d72e206135e9d3c3662b8b12d50716e2f7ffc7d234
   - node: 01a23be9-04b6-7011-83c3-f7bc05aa84f8
     reviewed: ae3fefa8134a8d384781e16e97de3dc14701054426c4067a6fb9e6c8e3622ae2
     tests:
@@ -41332,8 +41332,8 @@ links:
         name: "a_labels_file_is_saved_beside_the_root_through_the_journal_and_left_by_every_write"
         body: 218b8c7e8a4c3e5081418e72f0968e7688ae3bb1df5bbecfc2f6fea2827c7339
       - file: "crates/loft-cli/tests/yard/assembly/endings/labels.rs"
-        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_reached_the_branch"
-        body: b3179bd0aff64e9026073a8292e0719ac839564ad95027679f7f00b4c411c779
+        name: "shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_were_merged"
+        body: bea1b095aee4065b434698d72e206135e9d3c3662b8b12d50716e2f7ffc7d234
   - node: 01a1646f-546d-7042-befd-ebcda23e7abb
     reviewed: e07ad9907977bb79889438dc05c721feb054f0e0c4c4710bfeaf5ba42786a81f
     tests:
@@ -45717,6 +45717,9 @@ links:
       - file: "crates/loft-cli/src/yard/serve/trees/entries.rs"
         name: "the_page_server_forgets_what_it_read_of_a_yard_log_no_tree_holds_any_more"
         body: 6de7ad37f5fd2395a56dafe438c492ff4f15bd89b09d3dec0140812bc692e9d1
+      - file: "crates/loft-cli/src/yard/serve/trees/merges.rs"
+        name: "an_answer_is_forgotten_once_a_listing_no_longer_asks_for_it"
+        body: c93f25458ff8376a14247cdebfb74ce3a8ba6b61d5747c4f401084730e6f722e
   - node: 01a1646f-546d-7042-befd-eb2917150250
     reviewed: f3e644a2dbf7b72aecc7a6f2ff18978289e92aba080dc4ceb275a2bc3210b160
     tests:
