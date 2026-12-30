@@ -54612,7 +54612,7 @@ links:
   - node: 01a2a85e-2838-71e7-9c42-7d084bf7caae
     reviewed: fccbfbfc0e2fa29713011896e56d8b3dfa057cf2cfb75dda771d345c02cb5ed7
     tests:
-      - file: "crates/yardlog-store/src/git.rs"
+      - file: "crates/yardlog-store/src/git/status.rs"
         name: "status_paths_keep_even_non_utf8_names"
         body: ba8a9ea71da2c6f094e5628e93387122d9ad2170dbec8741bcfdfb9e4fae16dd
       - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
