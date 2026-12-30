@@ -40980,6 +40980,18 @@ links:
       - file: "crates/yardlog/tests/assembly/merge/mod.rs"
         name: "a_drop_either_copy_holds_is_kept_the_earlier_where_both_hold_one"
         body: e0e948f17d4ca0d3e6e81874211918429d05442d68e2996591391772286e9d5e
+  - node: 01a2c546-167d-7628-a12d-bd6b3e4c085f
+    reviewed: d80c751afad8d929a8462ff6c2f29075aa2716fbbfe3a9b129a2eec27b655057
+    tests:
+      - file: "crates/yardlog/tests/assembly/merge/mod.rs"
+        name: "a_merge_either_copy_holds_is_kept_the_earlier_recorded_where_both_hold_one"
+        body: bb1e30f1c30267ff7cf4b57db9796a46a40232ee316fdad0193be9c89529347e
+  - node: 01a2c546-167d-7628-a12d-bd6c0473338e
+    reviewed: 4beea585e7ec7c779a7fb26f1037c9fcc0b8c0020555d8517dfc249bc67069bb
+    tests:
+      - file: "crates/yardlog/tests/assembly/merge/mod.rs"
+        name: "the_merge_the_forge_gave_one_copy_is_kept_at_the_earlier_time_whenever_it_was_recorded"
+        body: 8eef8aceb22fc59d831a79a4a37d7c0ec0dfa87357b40ce8d72da34b8a5a8f0a
   - node: 01a2377e-15f0-72f6-894d-85edfe8ef794
     reviewed: bbffb3511c69ff712622b6e28a819242797d2271754758630ae8c2ae967d8b4f
     tests:
