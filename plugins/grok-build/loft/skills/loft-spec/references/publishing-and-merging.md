@@ -109,11 +109,15 @@ the remote's head into the tree three ways, from the state the lock names, and w
 labels and lock. Settle each conflict record it writes, as below, run the loop, commit the tree,
 and only then publish again. `loft pull --sequence <n>` and `loft pull --branch <name>` write a
 published state or a branch's draft over a tree still at its lock; run them only when the user
-asks.
+asks. Over a lock without `stateView` they also refuse a `spec/lint.yaml` that is not the one in
+the state the lock names, or that they cannot compare because the remote does not hold that state.
+Report the refusal, and move the file out of `spec/` to pull all the same only when the user
+agrees.
 
 `spec/lint.yaml`, `spec/berth.yaml` and each copy of another document's Interface are not merged
-by key. Where your tree and the head changed one to different contents since the lock,
-`loft pull` names it and writes nothing, and goes on refusing a file you merge by hand:
+by key. Where your tree and the head both added `spec/lint.yaml` and one of them left it empty,
+`loft pull` keeps the other's. Where they otherwise changed one to different contents since the
+lock, `loft pull` names it and writes nothing, and goes on refusing a file you merge by hand:
 
 1. Keep your version of the file outside `spec/`.
 2. Undo each change to the file that no publish holds yet: put it back as it was before them, or

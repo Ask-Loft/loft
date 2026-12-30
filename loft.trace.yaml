@@ -11013,6 +11013,9 @@ links:
       - file: "crates/loftspec/tests/change/merge/tree/monitoring.rs"
         name: "a_declaration_the_sides_left_apart_refuses_the_merge_naming_the_file"
         body: c473abe9bc1182baa53ba7874e0dd1944f23dc9edf94779792285a346da2d110
+      - file: "crates/loftspec/tests/change/merge/tree/monitoring.rs"
+        name: "two_declarations_added_apart_one_of_them_empty_are_refused_by_both_mergers"
+        body: 8e3679c29d6feb4756a623bec3da4df50a68675368c7d17db06dd21b4a6ec6e2
   - node: 01a2bbfa-c1d5-7301-8b90-adad4b922117
     reviewed: 4c8dbb3bce0a3e9d1ece994286133407e7cd4dac5f8357a6041b11140a4f0db9
     tests:
@@ -23676,6 +23679,9 @@ links:
       - file: "crates/loft-cli/tests/connect/remote/escapes.rs"
         name: "a_lock_in_a_remote_s_answer_that_does_not_read_is_named_with_its_reason_escaped"
         body: e658528845789a6f215e604ac175ba5d03dd9fd9d110c87ef243d416cbc1083a
+      - file: "crates/loft-cli/tests/connect/pull/lint.rs"
+        name: "a_lock_s_state_that_does_not_read_is_refused_naming_the_remote_s_address_and_the_cause"
+        body: d272c3e3520bc2812b1bb5a0b1b728489b233f1ec11b8650739ca0dd548b02f5
   - node: 01a2088e-6d7b-7030-9dc9-5c9c547ab3fb
     reviewed: ca0948a5c8fee13e34101f46c9222b7276533cda179000433047a1566375d422
     tests:
@@ -23869,8 +23875,11 @@ links:
         name: "a_head_that_does_not_read_is_refused_naming_the_remote_s_address"
         body: 7673d9d795ab1ba58bdcc65abe6dfd91c6b019269fc9f0d93866ea3361d95064
       - file: "crates/loft-cli/tests/connect/pull/lint.rs"
-        name: "a_lock_s_state_that_does_not_read_is_refused_naming_the_remote_s_address"
-        body: 7b0af99b0d86aec52458de64eab1be42ff58d750ab3b64a9e51409ad5b31085b
+        name: "a_lock_s_state_that_does_not_read_is_refused_naming_the_remote_s_address_and_the_cause"
+        body: d272c3e3520bc2812b1bb5a0b1b728489b233f1ec11b8650739ca0dd548b02f5
+      - file: "crates/loft-cli/tests/connect/publish/connected.rs"
+        name: "a_base_the_remote_gives_with_a_file_without_its_text_is_refused_and_nothing_is_sent"
+        body: 9bf6741ee8818f1be6178ded61e19f8d4713dd1bda9ebc0340a0a4ee855dd109
   - node: 01a156aa-d531-70a7-88e0-0c1021a20f3a
     reviewed: f5758699919e13af39620e0b2adfdbe94d80b645ec554372497a0d7b569c1e1b
     tests:
@@ -23895,6 +23904,12 @@ links:
       - file: "crates/loft-cli/tests/connect/publish/connected_reach.rs"
         name: "a_refusal_is_reported_with_its_status_and_code_and_says_when_to_try_again"
         body: 84c0b1d75fdb9cd78e217514d66e1cff163ef52608ffcdbfe4333a17300045c2
+      - file: "crates/loft-cli/tests/connect/pull/lint.rs"
+        name: "a_lock_s_state_that_does_not_read_is_refused_naming_the_remote_s_address_and_the_cause"
+        body: d272c3e3520bc2812b1bb5a0b1b728489b233f1ec11b8650739ca0dd548b02f5
+      - file: "crates/loft-cli/tests/connect/publish/connected.rs"
+        name: "a_base_the_remote_gives_with_a_file_without_its_text_is_refused_and_nothing_is_sent"
+        body: 9bf6741ee8818f1be6178ded61e19f8d4713dd1bda9ebc0340a0a4ee855dd109
   - node: 01a209e1-45d1-7294-9f68-a49a295a002f
     reviewed: d7984eb98ce57b0e9e72c5054d94f9f6db7b79ce7828ebda3b2acbb6e99ae0fe
     tests:

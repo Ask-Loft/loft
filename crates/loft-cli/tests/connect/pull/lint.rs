@@ -170,13 +170,23 @@ fn a_pull_over_an_unpinned_lint_configuration_is_refused_where_the_remote_lacks_
 }
 
 #[test]
-fn a_lock_s_state_that_does_not_read_is_refused_naming_the_remote_s_address() {
+fn a_lock_s_state_that_does_not_read_is_refused_naming_the_remote_s_address_and_the_cause() {
     let run = at_an_unpinned(Some(PUBLISHED), Some(PUBLISHED));
     let lock = run.lock();
     let head = json!({ "publishSequence": 2, "stateRoot": lock["stateRoot"] });
     let before = tree(&run.scratch.0);
-    // The state without its files, and with the lint configuration without its text.
-    for files in [json!(null), json!([{ "path": "spec/lint.yaml" }])] {
+    let outside = json!([{ "path": "notes/\u{1b}[0mlint.yaml", "text": PUBLISHED }]);
+    for (files, cause) in [
+        (json!(null), "gave no files"),
+        (
+            json!([{ "path": "spec/lint.yaml" }]),
+            "gave a file without its path or text",
+        ),
+        (
+            outside,
+            "gave a file outside spec/: notes/\\u{1b}[0mlint.yaml",
+        ),
+    ] {
         // One answer stands for the head and for the state.
         let answer = json!({ "head": head, "lock": lock, "files": files });
         let server = Server::start(Always(Response::json(200, &answer)));
@@ -190,7 +200,8 @@ fn a_lock_s_state_that_does_not_read_is_refused_naming_the_remote_s_address() {
             .unwrap();
         assert_eq!(output.status.code(), Some(1), "{output:?}");
         let message = Connected::message(&output);
-        let said = format!("{address}: the remote's published state does not read");
+        let said =
+            format!("{address}: the remote's published state does not read: the remote {cause}");
         assert!(message.contains(&said), "{message}");
         assert_eq!(tree(&run.scratch.0), before);
     }

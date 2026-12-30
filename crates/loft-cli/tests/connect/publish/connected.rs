@@ -5,13 +5,14 @@
 use std::fs;
 
 use serde_json::{Value, json};
-use software_plant::remote::{RemoteScenario, document_path};
+use software_plant::http::{Response, Server};
+use software_plant::remote::{RemoteScenario, TOKEN, document_address, document_path};
 use software_plant::{BrowserScenario, GitScenario};
 
 use crate::common::base::DECLARATION;
 use crate::common::remote::connected::{ADDED, Connected, connected, paths, serve};
 use crate::common::remote::signed_in::{document, sign_ins};
-use crate::common::remote::{history, signed_in};
+use crate::common::remote::{Always, history, signed_in};
 use crate::common::{Scratch, tree};
 use crate::connect::pull::DECISION;
 
@@ -211,6 +212,45 @@ fn a_lock_the_remote_does_not_hold_is_refused_naming_it_and_saying_to_pull() {
         "{message}"
     );
     assert!(message.contains("`loft pull`"), "{message}");
+    assert_eq!(tree(&run.scratch.0), before);
+}
+
+#[test]
+fn a_base_the_remote_gives_with_a_file_without_its_text_is_refused_and_nothing_is_sent() {
+    let mut run = connected(2, 2, RemoteScenario::accepting);
+    run.git = GitScenario::clean_on("main");
+    run.change();
+    let state = &run.history.states[1];
+    let listed = |(path, text)| json!({ "path": path, "text": text });
+    let mut files: Vec<Value> = state.files.iter().map(listed).collect();
+    files[0]["text"].take();
+    // One answer stands for the head, which is past the lock, and for the lock's state.
+    let head = json!({ "publishSequence": 3, "stateRoot": "root" });
+    let answer = json!({ "head": head, "lock": state.lock, "files": files });
+    let server = Server::start(Always(Response::json(200, &answer)));
+    let address = document_address(&server.url(), &run.history.key);
+    let before = tree(&run.scratch.0);
+    let output = run.publish_with(&[
+        ("LOFT_REMOTE_ENDPOINT", &address),
+        ("LOFT_REMOTE_TOKEN", TOKEN),
+    ]);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let message = Connected::message(&output);
+    let said = format!(
+        "{address}: the remote's published state does not read: the remote gave a file without \
+         its path or text"
+    );
+    assert!(message.contains(&said), "{message}");
+    let asked: Vec<String> = server
+        .requests()
+        .iter()
+        .map(|request| format!("{} {}", request.method, request.path))
+        .collect();
+    let path = document_path(&run.history.key);
+    assert_eq!(
+        asked,
+        [format!("GET {path}/head"), format!("GET {path}/states/2")]
+    );
     assert_eq!(tree(&run.scratch.0), before);
 }
 

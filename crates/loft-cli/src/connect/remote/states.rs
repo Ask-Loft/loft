@@ -56,7 +56,7 @@ pub fn state(client: &Client, sequence: u64) -> Result<(Files, Lock), StateError
 /// # Errors
 ///
 /// The remote holds no state of the lock's publish sequence and state root, cannot be reached,
-/// refuses the call, or gives no files, or one without its path or text.
+/// refuses the call, or gives no files, one without its path or text, or one outside `spec/`.
 pub fn files_of(client: &Client, lock: &Lock) -> Result<Files, RemoteError> {
     let sequence = lock.publish_sequence.get();
     let missing = || RemoteError::StateNotHeld {
@@ -72,11 +72,14 @@ pub fn files_of(client: &Client, lock: &Lock) -> Result<Files, RemoteError> {
     if state["lock"]["stateRoot"] != lock.state_root.to_string() {
         return Err(missing());
     }
-    files::read(&state["files"], "gave")
-        .ok()
-        .filter(|files| !files.is_empty())
-        .ok_or_else(|| RemoteError::Unreadable {
-            address: client.address().to_owned(),
-            what: "published state",
-        })
+    let unreadable = |reason: String| RemoteError::Unreadable {
+        address: client.address().to_owned(),
+        what: "published state",
+        reason: Some(reason),
+    };
+    let files = files::read(&state["files"], "gave").map_err(unreadable)?;
+    if files.is_empty() {
+        return Err(unreadable("the remote gave no files".to_owned()));
+    }
+    Ok(files)
 }

@@ -259,7 +259,8 @@ fn from_head(
 
 /// Refuses a tree at the roots of `lock` whose `spec/lint.yaml` is not the one in the state that
 /// `lock` names. The roots of a lock of state view 1 leave the file out, so the remote says what
-/// that state held. It is asked only where the tree holds the file, whose text a pull could lose.
+/// that state held. It is asked only where the tree holds the file, whose text a pull could lose: a
+/// file deleted since goes unnoticed, and the pull may bring it back.
 fn same_lint(client: &Client, ours: &Files, lock: &Lock) -> Result<(), Stop> {
     let lint = SpecPath::new(LINT);
     if lock.state_view == StateView::One

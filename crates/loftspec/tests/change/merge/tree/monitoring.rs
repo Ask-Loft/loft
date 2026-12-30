@@ -1,7 +1,7 @@
 //! The monitoring declaration in the tree merger: `spec/berth.yaml` merges as one value, whether a
 //! side added it, changed it or removed it.
 
-use loftspec::change::merge::{MergeError, TreeMergeError, merge_tree};
+use loftspec::change::merge::{MergeError, TreeMergeError, merge_file, merge_tree};
 use loftspec::codec;
 use loftspec::paths::{LINT, MONITORING};
 
@@ -57,6 +57,20 @@ fn a_declaration_the_sides_left_apart_refuses_the_merge_naming_the_file() {
         let refused = merged(sides).unwrap_err();
         assert_eq!(refused, apart(&[MONITORING]), "{sides:?}");
         assert!(refused.to_string().contains("spec/berth.yaml"), "{refused}");
+    }
+}
+
+#[test]
+fn two_declarations_added_apart_one_of_them_empty_are_refused_by_both_mergers() {
+    // An empty declaration does not read, so neither merger takes the other side's for it.
+    for (ours, theirs) in [("", DECLARATION), (DECLARATION, "")] {
+        let whole = merged([None, Some(ours), Some(theirs)]);
+        assert!(
+            matches!(whole, Err(TreeMergeError::Unreadable(_))),
+            "{whole:?}"
+        );
+        let file = merge_file(&path(MONITORING), b"", ours.as_bytes(), theirs.as_bytes());
+        assert!(matches!(file, Err(MergeError::Unreadable(_))), "{file:?}");
     }
 }
 
