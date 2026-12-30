@@ -157,17 +157,31 @@ impl Reader {
             dimensions.iter().chain(values(measures, "name")),
             "the dimensions and measures of the event kind",
         );
+        let free_text = self.free_text(fields.get("text"), dimensions);
         let dimensions = self.each(dimensions, |reader, node| {
             reader.parsed(node, NAME, DimensionName::parse)
         });
         let measures = self.each(measures, Self::measure);
-        let free_text = self.flag(fields.get("text"), FREE_TEXT);
         Some(EventKind {
             name: name?,
             dimensions,
             measures,
             free_text,
         })
+    }
+
+    /// Whether an event kind's `text` says that its events may carry a free text. A dimension
+    /// named `text` beside it is an error at the second of the two, since a choice by that
+    /// dimension would read as one by the free text.
+    fn free_text(&mut self, text: Option<&Entry>, dimensions: &[Node]) -> bool {
+        let set = text.filter(|text| self.flag(&text.value, FREE_TEXT));
+        let named = (dimensions.iter()).find(|node| one_line(node) == Some("text"));
+        if let (Some(text), Some(dimension)) = (set, named) {
+            let second = dimension.position.max(text.key_position);
+            let both = "an event kind that holds `text: true` takes no dimension named `text`";
+            self.fail(Some(second), Problem::Shape(both.to_owned()));
+        }
+        set.is_some()
     }
 
     fn measure(&mut self, node: &Node) -> Option<Measure> {
@@ -288,13 +302,16 @@ impl Reader {
         self.parsed(&entry.value, expected, parse)
     }
 
-    /// Whether a flag is set. A plain `true` sets it and is the one value it takes, so a flag that
-    /// is not set is left out.
-    fn flag(&mut self, field: Option<&Entry>, expected: &'static str) -> bool {
-        field.is_some_and(|entry| {
-            let set = |text: &str| (is_plain(&entry.value) && text == "true").then_some(());
-            self.parsed(&entry.value, expected, set).is_some()
-        })
+    /// Whether `node` sets the flag it is written for. A plain `true` does and is the one value a
+    /// flag takes, so one that is not set is left out.
+    fn flag(&mut self, node: &Node, expected: &'static str) -> bool {
+        if one_line(node).is_none() {
+            // `parsed` would ask for any scalar on one line, where a flag takes `true` alone.
+            self.fail(Some(node.position), Problem::Expected(expected));
+            return false;
+        }
+        let set = |text: &str| (is_plain(node) && text == "true").then_some(());
+        self.parsed(node, expected, set).is_some()
     }
 
     /// A whole number from `least` to [`MAX_INTEGER`], written as its shortest plain decimal.

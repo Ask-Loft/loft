@@ -4,6 +4,7 @@
 use loftspec::base::monitoring::Unit;
 
 use super::{example_with, one_of, read, refused};
+use crate::common::text::DECLARATION;
 
 const NAME: &str = "a name: a lowercase letter followed by at most 62 lowercase letters, digits \
                     and underscores";
@@ -51,6 +52,11 @@ fn naming((before, name): (&str, &str), written: &str) -> String {
         &format!("{before}{name}\n"),
         &format!("{before}{written}\n"),
     )
+}
+
+/// A declaration whose one event kind holds `fields` beside its name.
+fn holding(fields: &str) -> String {
+    format!("{DECLARATION}{fields}")
 }
 
 /// Asserts that each of `names`, in place of the name in each of `fields`, is read.
@@ -187,16 +193,34 @@ fn a_name_that_an_event_kind_declares_twice_is_an_error_at_the_second() {
         ),
         &twice("duration_ms"),
     );
-    let kind =
-        |fields: &str| format!("sources:\n  - name: api\nevents:\n  - name: search\n{fields}");
     refused(
-        &kind("    dimensions:\n      - price_cents\n    measures:\n      - name: ^price_cents\n"),
+        &holding(
+            "    dimensions:\n      - price_cents\n    measures:\n      - name: ^price_cents\n",
+        ),
         &twice("price_cents"),
     );
     refused(
-        &kind("    measures:\n      - name: price_cents\n    dimensions:\n      - ^price_cents\n"),
+        &holding(
+            "    measures:\n      - name: price_cents\n    dimensions:\n      - ^price_cents\n",
+        ),
         &twice("price_cents"),
     );
+}
+
+#[test]
+fn a_dimension_named_text_beside_a_free_text_is_an_error_at_the_second_of_the_two() {
+    let both = "an event kind that holds `text: true` takes no dimension named `text`";
+    refused(
+        &holding("    dimensions:\n      - outcome\n      - text\n    ^text: true\n"),
+        both,
+    );
+    refused(
+        &holding("    text: true\n    dimensions:\n      - outcome\n      - ^\"text\"\n"),
+        both,
+    );
+    let named = read(&holding("    dimensions:\n      - text\n")).events;
+    assert_eq!(named[0].dimensions[0].as_str(), "text");
+    assert!(!named[0].free_text);
 }
 
 #[test]

@@ -34,8 +34,8 @@ impl EventSource {
     pub const FIELDS: &'static [&'static str] = &["name"];
 }
 
-/// A kind of event: each event of the kind carries a value for each dimension, a string that may
-/// be empty, and a whole number for each measure, which may be negative.
+/// A kind of event: each event of the kind carries a string value for each dimension, which may be
+/// empty, and a whole number for each measure, which may be negative.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EventKind {
     pub name: EventKindName,

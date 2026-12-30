@@ -656,7 +656,8 @@ a reading needs as a dimension or a measure.
 
 A name is a lowercase letter and at most 62 more lowercase letters, digits and underscores. An
 event source's name may also begin with a digit and hold dots and hyphens. No list names one thing
-twice, and no dimension shares its name with a measure of its event kind.
+twice, no dimension shares its name with a measure of its event kind, and none is named `text`
+beside `text: true`.
 
 ```yaml path=spec/berth.yaml
 sources:
