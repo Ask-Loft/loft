@@ -56,13 +56,15 @@ requirements:
         name: "In a `record` conflict, a side that deleted the record holds `null` and a side that kept it holds its key."
       - key: 01a13070-322e-74de-b959-5a97400e809d
         name: "In a `position` conflict, each side holds the key of the record that the record follows on that side, or `first`."
+      - key: 01a2c5bd-4e43-71ac-a5d6-f74ee9bb70df
+        name: "In a `recordKind` conflict, each side holds the name of the record's kind on that side, such as `driver` or `quality_attribute`."
   - key: 01a13070-322f-7493-9495-40683e19e26e
     statement:
       form: ubiquitous
       system: "The Format"
-      shall: "reserve the names `conflicts`, `parent`, `position` and `record` for conflict records."
+      shall: "reserve the names `conflicts`, `parent`, `position`, `record` and `recordKind` for conflict records."
     criteria:
       - key: 01a13070-322f-7493-9495-4069696d55fe
-        name: "No record kind defines a field named `parent`, `position` or `record`."
+        name: "No record kind defines a field named `parent`, `position`, `record` or `recordKind`."
       - key: 01a13070-322f-7493-9495-406a938807d8
         name: "No record kind uses the name `conflicts` for anything but its list of conflict records."
