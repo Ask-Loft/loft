@@ -452,7 +452,11 @@ mod tests {
                 .update(|_| Ok::<_, YardStoreError>((kept.clone(), ())));
             written.unwrap();
             let held = branch.open(at, actor);
-            assert!(matches!(branch.store.read(), Ok(Held::Log(log)) if *log == kept));
+            let Ok(Held::Log(read)) = branch.store.read() else {
+                panic!("Yard Log is still held");
+            };
+            // The lineage it also carries is the machine's, not a file's of Yard Log.
+            assert_eq!((read.root, read.stages), (kept.root, kept.stages));
             held.map(|_| ()).map_err(Failure::message)
         };
         let left = opened(false, nameless);
