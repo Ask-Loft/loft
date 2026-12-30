@@ -200,7 +200,7 @@ requirements:
       - key: 01a164cf-8fd5-7533-a02e-c0521d4db6c6
         name: "`config --get <name>` prints the value of a name the scenario sets, and exits 1 and prints nothing for one it does not set."
       - key: 01a164cf-8fd5-7533-a02e-c053f8d7d124
-        name: "`grep -q -F -e <text> <revision> -- <path>` prints nothing and exits 0 where what the scenario gives the path at the revision holds the text, 1 where it does not or gives the path nothing, and 128 with git's `unable to resolve revision` message for a revision that names no commit."
+        name: "`grep -q -F -e <text> <revision> -- <path>` prints nothing and exits 0 where what the scenario gives the path at the revision holds the text, 1 where it does not or gives the path nothing, and 128 for a revision that names no commit, with git's `unable to parse object` message for a full commit id and its `unable to resolve revision` message for any other."
       - key: 01a169c2-313f-70fe-a064-ad6feaedaefb
         name: "`reflog show --format=%gs refs/heads/<branch> --` prints the subject of each entry the scenario gives the branch's reflog, newest first, and exits 128 with git's `bad revision` message for a branch whose reflog it does not give."
       - key: 01a169c2-313f-70fe-a064-ad708e34e9fc
@@ -234,7 +234,7 @@ requirements:
       - key: 01a2c113-f7eb-76f5-956f-1c93c9868fa3
         name: "`merge-base <revision> <revision>` exits 128 with git's `Not a valid object name` message where the first of its revisions that names no commit is no full commit id."
       - key: 01a2c16e-bfa3-72f3-8dd6-5b69a7819ebd
-        name: "`merge-base`, that `log` and each `rev-list` read a revision `refs/heads/<branch>` as the local branch it names, and as one that names no commit where the repository holds no such branch."
+        name: "`grep`, `merge-base`, that `log` and each `rev-list` read a revision `refs/heads/<branch>` as the local branch it names, and as one that names no commit where the repository holds no such branch."
       - key: 01a164cf-8fd5-7533-a02e-c054dfca0a97
         name: "Each of these calls run outside a repository exits 128 with git's message, except `config --get`, which exits 1."
   - key: 01a2c545-8b32-707b-bedc-15fbdcb12856

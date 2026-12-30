@@ -18,9 +18,9 @@ requirements:
       - key: 01a23be9-04b6-7011-83c3-f7b43a48a247
         name: "The next label's number is one more than the highest number that any Assembly's labels file in the tree holds, starting at 1."
       - key: 01a23be9-04b6-7011-83c3-f7b57233f987
-        name: "Assemblies labeled by one publish take their numbers in the order of their recorded merges, and one with no recorded merge by the merge of its own branch into the publish branch, or else into its base branch, dated as Yard Client would record it."
+        name: "Assemblies labeled by one publish take their numbers in the order of their recorded merges, and one with no recorded merge by the merge of its own branch into the publish branch, or else into its base branch where the publish branch holds that merge, dated as Yard Client would record it."
       - key: 01a2c546-167b-7497-9b17-44194fd92f98
-        name: "An Assembly whose Yard Log only another branch brought to the publish branch, as one cut from the Assembly's and merged first, is given no label while its own branch is not merged."
+        name: "An Assembly whose Yard Log only another branch brought to the publish branch, as one cut from the Assembly's and merged first, is given no label until the publish branch holds the merge of its own branch."
       - key: 01a23be9-04b6-7011-83c3-f7b6922c74a3
         name: "An Assembly that has a label keeps it."
       - key: 01a23be9-04b6-7011-83c3-f7b797161f9b
