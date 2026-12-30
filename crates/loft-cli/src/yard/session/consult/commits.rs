@@ -93,7 +93,7 @@ pub fn git_commit(commands: &[Vec<Word>], dir: &str) -> Option<Commit> {
 
 /// The subcommand `git` `args` runs, run in `here`, the words after it, and the directory it
 /// runs in.
-fn subcommand<'a>(
+pub(super) fn subcommand<'a>(
     args: &'a [&'a Word],
     here: &str,
 ) -> Option<(&'a str, impl Iterator<Item = &'a str>, String)> {

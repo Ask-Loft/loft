@@ -15,71 +15,24 @@ use yardlog::Time;
 use yardlog::session::usage::Counts;
 
 use crate::yard::home_json::strings;
+use crate::yard::session::consult::checker;
 use crate::yard::session::event::{Event, Who};
 use pace::{Kept, Pace, Span};
 
 pub use told::{Asked, Told};
 
-/// The build and test programs whose run is a check, by the name of their file.
-const CHECKERS: &[&str] = &[
-    "ant",
-    "bazel",
-    "biome",
-    "black",
-    "bun",
-    "cargo",
-    "cmake",
-    "ctest",
-    "cypress",
-    "deno",
-    "dotnet",
-    "eslint",
-    "go",
-    "gradle",
-    "gradlew",
-    "jest",
-    "just",
-    "make",
-    "mocha",
-    "mvn",
-    "mvnw",
-    "mypy",
-    "ninja",
-    "npm",
-    "npx",
-    "nox",
-    "nx",
-    "phpunit",
-    "playwright",
-    "pnpm",
-    "prettier",
-    "pytest",
-    "rake",
-    "rspec",
-    "ruff",
-    "sbt",
-    "swift",
-    "tox",
-    "tsc",
-    "turbo",
-    "vitest",
-    "xcodebuild",
-    "yarn",
-];
-
 /// The `loft` subcommands that check the specification.
 const LOFT_CHECKS: &[&str] = &["check", "verify"];
 
-/// The program `program` runs, where it is one that checks: a path's last part.
-fn checker(program: &str) -> Option<&str> {
-    let name = program.rsplit('/').next().unwrap_or(program);
-    CHECKERS.contains(&name).then_some(name)
-}
+/// A host may reuse a call id. Pair it with its recorded start second.
+type Started = (String, u64);
+type Evidence = BTreeMap<Started, Vec<Started>>;
 
 /// What one tool call did, as its start or its shell command says it.
 #[derive(Debug, Clone, Default)]
 struct Did {
     edits: bool,
+    calls: Vec<Started>,
     checks: bool,
     programs: BTreeSet<String>,
 }
@@ -90,8 +43,15 @@ impl Did {
         let edits = event.posted["edits"]
             .as_array()
             .is_some_and(|classes| !classes.is_empty());
-        let checks = (event.loft().iter()).any(|run| LOFT_CHECKS.contains(&run.as_str()));
+        let checks = event.posted["shellWork"] == "check"
+            || (event.loft().iter()).any(|run| LOFT_CHECKS.contains(&run.as_str()));
         Self {
+            calls: event
+                .call()
+                .filter(|_| edits || event.posted["shellWork"].is_string())
+                .map(|id| (id.to_owned(), event.at.unix_seconds()))
+                .into_iter()
+                .collect(),
             edits,
             checks,
             programs: BTreeSet::new(),
@@ -105,6 +65,7 @@ impl Did {
             .map(str::to_owned)
             .collect();
         Self {
+            calls: Vec::new(),
             edits: false,
             checks: !programs.is_empty(),
             programs,
@@ -112,6 +73,7 @@ impl Did {
     }
 
     fn add(&mut self, other: Self) {
+        self.calls.extend(other.calls);
         self.edits |= other.edits;
         self.checks |= other.checks;
         self.programs.extend(other.programs);
@@ -137,6 +99,7 @@ struct Turn {
 pub struct Steps {
     turns: BTreeMap<String, Vec<Turn>>,
     paces: HashMap<Who, Pace>,
+    edits: HashMap<Who, Evidence>,
 }
 
 impl Steps {
@@ -158,10 +121,37 @@ impl Steps {
             "tool.start" => self.started(event),
             "tool.end" => self.ended(event),
             "shell" => self.ran(event),
+            "shell.edit" => {
+                if let Some(call) = event.call()
+                    && let Ok(beside) = event
+                        .posted
+                        .get("beside")
+                        .map(|v| serde_json::from_value(v.clone()))
+                        .transpose()
+                {
+                    self.edits.entry(event.who.clone()).or_default().insert(
+                        (call.to_owned(), event.at.unix_seconds()),
+                        beside.unwrap_or_default(),
+                    );
+                }
+            }
             "request" => self.requested(event, task),
             "compaction" => self.compacted(event, task),
             _ => {}
         }
+    }
+
+    /// A comparison can finish before or after the request is told.
+    fn edited(&self, turn: &Turn) -> bool {
+        let Some(edits) = self.edits.get(&turn.who) else {
+            return turn.did.edits;
+        };
+        let calls = &turn.did.calls;
+        turn.did.edits
+            || calls
+                .iter()
+                .filter_map(|id| edits.get(id))
+                .any(|beside| beside.iter().all(|other| calls.contains(other)))
     }
 
     /// The turns its agents made for the task whose key is `task`, in the order they were told.

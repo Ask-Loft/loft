@@ -116,3 +116,108 @@ fn the_codex_descriptor_declares_that_it_classifies_what_each_tool_call_consults
         true
     );
 }
+
+#[test]
+fn a_shell_write_names_only_its_class_and_leaves_consultation_alone() {
+    let yard = Yard::opted_in();
+    let start = started(
+        &yard,
+        "output",
+        "Bash",
+        &json!({"command":"cat src/file > spec/PRIVATE.yaml"}),
+    );
+    assert_eq!(start["shellWork"], "write", "{start}");
+    assert_eq!(start["reads"], json!(["code"]));
+    assert!(start.get("edits").is_none());
+    assert!(!state(&yard).to_string().contains("PRIVATE"));
+}
+
+#[test]
+fn a_redirect_from_a_subdirectory_can_name_a_sibling_in_the_same_worktree() {
+    let yard = Yard::opted_in();
+    let dir = yard.scratch.0.join("src");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::create_dir_all(yard.scratch.0.join(".git")).unwrap();
+    let mut pre = event(&yard, "PreToolUse");
+    pre["cwd"] = json!(dir);
+    pre["tool_name"] = json!("Bash");
+    pre["tool_use_id"] = json!("subdir");
+    pre["tool_input"] = json!({"command":"printf x > ../README.md"});
+    hook(&yard, &pre);
+    let queued = state(&yard);
+    let events = queued["events"].as_array().unwrap();
+    let start = events.iter().find(|e| e["call"] == "subdir").unwrap();
+    assert_eq!(start["shellWork"], "write");
+}
+
+#[test]
+fn a_redirect_to_another_served_tree_requests_only_comparison() {
+    let yard = Yard::opted_in();
+    let other = Yard::opted_in();
+    let tree = other.scratch.0.canonicalize().unwrap();
+    let home = yard.scratch.home().join(".yard");
+    std::fs::create_dir_all(&home).unwrap();
+    std::fs::write(home.join("trees.json"), json!({"trees":[tree]}).to_string()).unwrap();
+    let path = tree
+        .join("PRIVATE")
+        .display()
+        .to_string()
+        .replace('\\', "/");
+    let start = started(
+        &yard,
+        "other",
+        "Bash",
+        &json!({"command":format!("cat > '{path}'")}),
+    );
+    assert_eq!(start["shellWork"], "compare", "{start}");
+    assert!(!start.to_string().contains("PRIVATE"));
+}
+
+#[cfg(unix)]
+#[test]
+fn an_absolute_output_through_a_link_is_judged_by_its_destination() {
+    use std::os::unix::fs::symlink;
+    let yard = Yard::opted_in();
+    let outside = Yard::opted_in();
+    symlink(
+        outside.scratch.0.join("new"),
+        yard.scratch.0.join("dangling"),
+    )
+    .unwrap();
+    let link = outside.scratch.0.join("alias");
+    symlink(&yard.scratch.0, &link).unwrap();
+    symlink(&outside.scratch.0, yard.scratch.0.join("away")).unwrap();
+    std::fs::create_dir_all(yard.scratch.0.join(".yard")).unwrap();
+    symlink(&yard.scratch.0, yard.scratch.0.join(".yard/back")).unwrap();
+    for (id, file, writes) in [
+        ("direct", "a", true),
+        ("dangling", "dangling", false),
+        ("outside", "away/a", false),
+        ("hidden", ".yard/back/a", false),
+    ] {
+        let path = link.join(file);
+        let start = started(
+            &yard,
+            id,
+            "Bash",
+            &json!({"command":format!("cat > '{}'",path.display())}),
+        );
+        assert_eq!(
+            start.get("shellWork").and_then(Value::as_str),
+            writes.then_some("write"),
+            "{id}: {start}"
+        );
+    }
+}
+
+#[test]
+fn a_quoted_tilde_is_a_literal_filename_in_the_worktree() {
+    let yard = Yard::opted_in();
+    let start = started(
+        &yard,
+        "literal",
+        "Bash",
+        &json!({"command":"printf x > '~report'"}),
+    );
+    assert_eq!(start["shellWork"], "write");
+}

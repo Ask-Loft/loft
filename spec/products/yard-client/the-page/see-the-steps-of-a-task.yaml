@@ -49,3 +49,83 @@ requirements:
         name: "A task whose steps are kept on another machine shows its token counts and no steps."
       - key: 01a27844-0bbd-71d0-ac13-34bd90bc79ff
         name: "The steps and the sums by kind are those the page server gives, and the page sums no counts itself."
+  - key: 01a2a85e-2838-71e7-9c42-7d079ba70de0
+    statement:
+      form: event_driven
+      when: "an identified shell call ends during an Assembly's task"
+      system: "the page server"
+      shall: "determine whether the call edited a file from the last modification times of files git lists as changed or untracked in that worktree."
+    criteria:
+      - key: 01a2a85e-2838-71e7-9c42-7d084bf7caae
+        name: "The interval includes the entire first and last seconds of the call as its events report them, even in a batch."
+      - key: 01a2a85e-2838-71e7-9c42-7d093083ce55
+        name: "A second write to a file already changed counts in its own interval."
+      - key: 01a2a85e-2838-71e7-9c42-7d0ae9f4b7c4
+        name: "An ignored untracked file supplies no evidence of an edit even for an explicit redirect."
+      - key: 01a2a85e-2838-71e7-9c42-7d0b25af4009
+        name: "An overlap with another agent's known call that may write in the same worktree rules out comparison."
+      - key: 01a2a8d3-f50f-7437-ad84-1ea487273456
+        name: "A file replacing a tracked directory leaves the replacement and other changed files eligible for comparison."
+      - key: 01a2a8d3-f50f-7437-ad84-1ea50aa9b7e3
+        name: "Only the worktree of the agent's working stage can supply evidence, even where the session runs in another worktree."
+      - key: 01a2a8d3-f50f-7437-ad84-1ea6def542b0
+        name: "A Yard Log found only through an earlier event supplies no evidence of an edit."
+      - key: 01a2a8d3-f50f-7437-ad84-1ea75cd3281b
+        name: "A call made from another worktree also counts as a possible writer there when checking for overlap."
+      - key: 01a2a8d3-f50f-7437-ad84-1ea88a266cbb
+        name: "A call reported as denied supplies no evidence of an edit."
+      - key: 01a2a8d4-38d5-747c-904d-55faf8f96e54
+        name: "Once its denial is known, the call no longer rules out another call's comparison."
+      - key: 01a2a8d3-f50f-7437-ad84-1ea9b3b76d15
+        name: "A call that ran and failed can still have edited a file."
+      - key: 01a2a85e-2838-71e7-9c42-7d0c583c2f98
+        name: "Where comparison is ruled out, fails or is suspended, only an explicit write recognized by the translator counts."
+      - key: 01a2a85e-2838-71e7-9c42-7d0d5c7f6397
+        name: "No comparison runs outside an Assembly task or for a call without a matching start and end."
+  - key: 01a2a8d3-f50f-7437-ad84-1eaab324c76a
+    statement:
+      form: ubiquitous
+      system: "The page server"
+      shall: "limit how long an unfinished call can rule out a comparison in its worktree."
+    criteria:
+      - key: 01a2a8d3-f50f-7437-ad84-1eab21eaed62
+        name: "A matching call end, turn end or subagent end bounds the interval even where no open Yard Log keeps the event."
+      - key: 01a2a8d3-f50f-7437-ad84-1eacd90d720e
+        name: "The start of a later turn bounds the same agent's unfinished calls from earlier turns."
+      - key: 01a2a8d3-f50f-7437-ad84-1ead4df0f15d
+        name: "A repeated or late turn start leaves calls of the current turn open."
+      - key: 01a2a8d3-f50f-7437-ad84-1eaea450d715
+        name: "An unfinished call stops ruling out new calls that start at least an hour later."
+      - key: 01a2a8d3-f50f-7437-ad84-1eafeeb608e0
+        name: "When a worktree has 64 open calls, the next start displaces the earliest start received among them."
+  - key: 01a2a85e-2838-71e7-9c42-7d0eddc152b4
+    statement:
+      form: ubiquitous
+      system: "The page server"
+      shall: "run the comparisons in the background without delaying hooks or the acknowledgment of events."
+    criteria:
+      - key: 01a2a85e-2838-71e7-9c42-7d0ff8813034
+        name: "At most one git status for comparisons runs at a time in each worktree."
+      - key: 01a2a85e-2838-71e7-9c42-7d101c229216
+        name: "A git process still running after two seconds is terminated and reaped."
+      - key: 01a2a85e-2838-71e7-9c42-7d1121f28609
+        name: "Two consecutive overruns suspend comparisons in that worktree for ten minutes."
+  - key: 01a2a85e-2838-71e7-9c42-7d126b183817
+    statement:
+      form: event_driven
+      when: "the page server detects an edit by a shell call"
+      system: "the page server"
+      shall: "record a local `shell.edit` event for the request that made the call."
+    criteria:
+      - key: 01a2a85e-2838-71e7-9c42-7d137732d1d7
+        name: "An edit takes precedence over a check in the same request even where another request has since arrived."
+      - key: 01a2a85e-2838-71e7-9c42-7d14781e6e02
+        name: "Replaying an edit after a restart restores the same steps without another comparison."
+      - key: 01a2a85e-2838-71e7-9c42-7d15998f5de8
+        name: "The event identifies the original call without its command, file names or content."
+      - key: 01a2a8d3-f50f-7437-ad84-1eb0113a6ded
+        name: "For an edit inferred from file times, the event identifies the same agent's overlapping calls that could have written in the worktree."
+      - key: 01a2a8d3-f50f-7437-ad84-1eb122695953
+        name: "An edit inferred from file times counts only where every overlapping call the event identifies belongs to the same request or group of requests as the original call."
+      - key: 01a2a8d3-f50f-7437-ad84-1eb2bfb9c4c6
+        name: "A script that edits a file and a check in separate calls sharing a second in one request count as changes whether the host reports the request before or after its tools."
