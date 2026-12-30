@@ -82,7 +82,13 @@ requirements:
       - key: 01a2bbfa-c1d6-73ab-811b-53a3eed1e3f0
         name: "A list that is written with no entry is an error."
       - key: 01a2bbfa-c1d6-73ab-811b-53a48c4a5797
-        name: "A scalar where the Format defines a list or a record is an error."
+        name: "A scalar where the Format defines a list is an error."
+      - key: 01a2c611-de73-743f-ab74-fda52d08ce3b
+        name: "A scalar where the Format defines a record is an error."
+      - key: 01a2c611-de73-743f-ab74-fda6ce37cab7
+        name: "A record where the Format defines a list is an error."
+      - key: 01a2c611-de73-743f-ab74-fda743e2c561
+        name: "A list where the Format defines a record is an error."
       - key: 01a2bbfb-9528-7097-a868-3d2cad7f27e7
         name: "A list or a record where the Format defines a scalar is an error."
       - key: 01a2bcba-51f2-725d-b1a0-35ceb32946b8
