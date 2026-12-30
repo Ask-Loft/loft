@@ -37354,7 +37354,7 @@ links:
         name: "a_run_that_ends_once_its_worktree_is_on_the_base_branch_leaves_the_merge_to_its_own"
         body: 858d5584abd9b96757043cda309a321c9677005227109786daf40a4558155c18
   - node: 01a2c049-eab2-7572-a70c-a2253f434433
-    reviewed: 0846810c298d819a4357a467ce4d3530caa343c3a2aa4f4d76592234ef5514d8
+    reviewed: 2eb7c8c3f899dff1df0893487cd5ecb6d03b1fb332bea18478194fff333df056
     tests:
       - file: "crates/yardlog-store/tests/reached_contract.rs"
         name: "a_yard_log_reached_the_branch_with_the_latest_commit_of_its_first_parent_chain_that_brought_it"
@@ -37369,7 +37369,7 @@ links:
         name: "a_branch_rewritten_since_was_merged_with_the_commit_its_reflog_or_the_same_changes_tell"
         body: 02d3ab7670b810ca595ddc7131ebc3cf1018c587f9ec30b530641e4b1445adcf
   - node: 01a2c333-7e0a-7495-b52a-3638b04cd9d3
-    reviewed: 0bcf1d18a53e799eaadeacc3262c6965eb924f5138f259b27ce40b165295c250
+    reviewed: 4bc571e70f10cc2ccd0771e7ff723b9860019971bbf6a9fe2c6246ba06ee917d
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
         name: "the_merge_of_the_assembly_s_own_branch_is_recorded_where_one_cut_from_it_was_merged_first"
@@ -37378,7 +37378,7 @@ links:
         name: "a_branch_was_merged_with_the_first_commit_that_merged_one_of_its_own_or_changed_its_yard_log"
         body: b8922e469f96fd6d909f4cac738a3f4b8fb3e1bc63522ea07c1bdf82d97e9788
   - node: 01a2c5e4-9b75-73f0-9757-f3a2f89a8e5e
-    reviewed: 94aeab5f072f5f702060e2d9b972b264341e9297661897678c6c6a706db11494
+    reviewed: 209b90d1bb9a84cd0e3b62bfb5c02fc1131bd24075506d1170c9dff0b1212990
     tests:
       - file: "crates/yardlog-store/tests/ancestry_contract/rewritten.rs"
         name: "a_branch_rewritten_since_was_merged_with_the_commit_its_reflog_or_the_same_changes_tell"

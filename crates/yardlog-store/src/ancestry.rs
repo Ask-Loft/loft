@@ -170,9 +170,9 @@ impl YardGit {
         if !brought.merged(&own) {
             own.extend(self.past_tips(dir, &branch)?);
         }
-        // Nothing tells what work came of a branch that is no local one, which made no commit here.
-        let local = made > 0;
-        if brought.merged(&own) || local && self.holds_work(dir, &brought.commit, &branch, made)? {
+        // A branch that is no local one, or that made no commit since, tells of no work that came.
+        let worked = made > 0;
+        if brought.merged(&own) || worked && self.holds_work(dir, &brought.commit, &branch, made)? {
             return Ok(Some(brought));
         }
         let changed = self.changed(dir, before, base, root)?;

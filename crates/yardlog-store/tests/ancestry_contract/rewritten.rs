@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use super::{Built, branch, bringing, graph, merged, root, tips};
+use super::{Built, branch, bringing, chain_call, graph, merged, root, tips};
 use crate::common::{
     ABSENT, OURS, Scratch, answer_alike, commits, initialized, printed, root_file, simulated,
     unborn,
@@ -162,8 +162,8 @@ fn unmatched_call(other: &str, revision: &str) -> Vec<String> {
     call.map(str::to_owned).collect()
 }
 
-/// The calls asked of each branch of `repo`, and of what names no commit there, by a name or by a
-/// commit id.
+/// The calls asked of each branch of `repo`, of the commit that brought its Yard Log to `main` where
+/// one did, and of what names no commit there, by a name or by a commit id.
 fn calls(repo: &Path) -> Vec<Vec<String>> {
     let mut calls = vec![
         past_tips_call("missing"),
@@ -176,11 +176,17 @@ fn calls(repo: &Path) -> Vec<Vec<String>> {
         calls.push(unmatched_call("main", absent));
         calls.push(unmatched_call(absent, "missing"));
     }
+    let real = YardGit::from_command(real_git);
     for (branch, _) in tips(repo) {
         let own = format!("refs/heads/{branch}");
         calls.push(past_tips_call(&branch));
         calls.push(unmatched_call("main", &own));
         calls.push(unmatched_call(&own, "main"));
+        let root = root_file(&format!(".yard/{branch}/yardlog.yaml"), OURS);
+        if let Some(brought) = real.reached(repo, "main", &root).unwrap() {
+            calls.push(chain_call(&brought.commit, &own));
+            calls.push(unmatched_call(&brought.commit, &own));
+        }
     }
     calls
 }
