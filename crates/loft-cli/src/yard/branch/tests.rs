@@ -28,7 +28,11 @@ fn on_feature(dir: &Path, git: YardGit) -> Branch {
     let Ok(branch) = Branch::at(git, place, Beyond { port: 7411 }) else {
         panic!("the branch's Yard Log is found");
     };
-    branch
+    // The sessions of whoever runs the test, in their `~/.yard/`, are none of its own.
+    Branch {
+        store: branch.store.with_home(None),
+        ..branch
+    }
 }
 
 #[test]
