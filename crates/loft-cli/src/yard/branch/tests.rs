@@ -32,11 +32,7 @@ fn on_feature(dir: &Path, git: YardGit) -> Branch {
     let Ok(branch) = Branch::at(git, place(dir), Beyond { port: 7411 }) else {
         panic!("the branch's Yard Log is found");
     };
-    // The sessions of whoever runs the test, in their `~/.yard/`, are none of its own.
-    Branch {
-        store: branch.store.with_home(None),
-        ..branch
-    }
+    branch
 }
 
 #[test]
@@ -86,7 +82,11 @@ fn a_merge_no_one_can_be_named_to_record_is_left_for_later_and_any_other_failure
             .update(|_| Ok::<_, YardStoreError>((kept.clone(), ())));
         written.unwrap();
         let held = branch.open(at, actor);
-        assert!(matches!(branch.store.read(), Ok(Held::Log(log)) if *log == kept));
+        let Ok(Held::Log(read)) = branch.store.read() else {
+            panic!("Yard Log is still held");
+        };
+        // The lineage it also carries is the machine's, not a file's of Yard Log.
+        assert_eq!((read.root, read.stages), (kept.root, kept.stages));
         held.map(|_| ()).map_err(Failure::message)
     };
     let left = opened(false, nameless);
