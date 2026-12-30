@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use yardlog::record::assembly::Assembly;
 use yardlog::record::keys::YardLogKey;
 use yardlog::write::Facts;
-use yardlog::write::ship::{self, Seen};
+use yardlog::write::ship::{self, Shown, Unshipped};
 use yardlog::{Actor, Time, YardLog};
 use yardlog_store::ancestry::{Arrival, Heads};
 use yardlog_store::git::YardGit;
@@ -258,11 +258,6 @@ fn cycle_head(assembly: &Assembly) -> Option<&str> {
     assembly.current()?.head.as_deref()
 }
 
-/// The merge a base branch shows of an Assembly, as [`ship::merge_from_base`] reads it: the commit
-/// of its first-parent chain that merged the Assembly's branch, at its committer time, and, where it
-/// took over the branch's own commits unchanged, the newest commit both hold.
-pub type Shown = (Seen, Option<String>);
-
 /// What git shows of an Assembly's merge, read before Yard Log's lock is taken: the merge its base
 /// branch shows, and what the end of the cycle is given, the commit checked out among it.
 pub struct Sighting {
@@ -274,8 +269,7 @@ impl Sighting {
     /// Records in `log`, by `actor` at `at`, the merge this shows, dated as git gives it, where
     /// the Assembly still awaits it under Yard Log's lock.
     pub fn record(self, log: &mut YardLog, actor: Actor, at: Time) {
-        let (arrival, took_over) = self.shown;
-        let merge = ship::merge_from_base(log, arrival, took_over);
+        let merge = ship::merge_from_base(log, self.shown);
         ship::seen(log, merge, (actor, at), &self.facts);
     }
 }
@@ -347,28 +341,35 @@ impl Branch {
     /// refusal says that it is shipped.
     pub fn refuse_if_merged(&self, held: &Held) -> Result<(), Failure> {
         if self.merged(held)? {
-            let message = if log_of(held).is_some_and(|log| log.assembly().is_some()) {
-                SHIPPED
+            let error = if log_of(held).is_some_and(|log| log.assembly().is_some()) {
+                shipped()
             } else {
-                "Yard Log is closed: the base branch holds it, so the merge closed it"
+                let message =
+                    "Yard Log is closed: the base branch holds it, so the merge closed it";
+                failure::error("closed", message)
             };
-            return Err(self.refused(held, vec![failure::error("closed", message)]));
+            return Err(self.refused(held, vec![error]));
         }
         Ok(())
     }
 }
 
-/// What a change refused to a shipped Assembly says (the Feature "Ship an Assembly").
-pub const SHIPPED: &str = "the Assembly is shipped: it takes no record but its merge, the closing \
-                           of its open pull request and its publish";
+/// The error of a change refused to a shipped Assembly (the Feature "Ship an Assembly").
+fn shipped() -> Value {
+    failure::error("closed", &Unshipped::Shipped.to_string())
+}
+
+/// The error of a change to Yard Log `log`, whose recorded merge shipped its Assembly; none where
+/// it records none.
+pub fn shipped_by_record(log: &YardLog) -> Option<Value> {
+    let assembly = log.assembly()?;
+    (assembly.merged.is_some() && assembly.dropped.is_none()).then(shipped)
+}
 
 /// The error of a change refused since Yard Log `log` is closed, which says `message`, or that
 /// the Assembly is shipped where its merge closed it.
 pub fn closed(log: Option<&YardLog>, message: &str) -> Value {
-    let shipped = log
-        .and_then(YardLog::assembly)
-        .is_some_and(|assembly| assembly.merged.is_some() && assembly.dropped.is_none());
-    failure::error("closed", if shipped { SHIPPED } else { message })
+    (log.and_then(shipped_by_record)).unwrap_or_else(|| failure::error("closed", message))
 }
 
 /// The error of a change to a branch that has no Yard Log.

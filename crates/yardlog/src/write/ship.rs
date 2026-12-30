@@ -59,6 +59,9 @@ pub struct Pull {
     pub commit: Option<String>,
     /// The merge, where it is merged.
     pub merge: Option<Merge>,
+    /// The merge the base branch shows and Yard Log does not record, where it is not merged: the
+    /// person merged the branch by hand, so the forge gives no merge to record.
+    pub shown: Option<Shown>,
     pub at: Time,
     pub agent: Agent,
 }
@@ -69,8 +72,8 @@ pub enum Unshipped {
     #[error("only an Assembly records a pull request, and this Yard Log is plain")]
     Plain,
     #[error(
-        "the Assembly is shipped: its Yard Log takes no record but the merge, the closing of an \
-         open pull request and the publish, and the merge is recorded already"
+        "the Assembly is shipped: it takes no record but its merge, the closing of its open pull \
+         request and its publish"
     )]
     Shipped,
     #[error(
@@ -115,11 +118,12 @@ pub enum Undropped {
 }
 
 /// Records `pull` for the Assembly whose Yard Log is `log`, and, where it is merged, the merge,
-/// ending the cycle as merged and closing Yard Log unless an agent closed it already. Once the merge
-/// is recorded, it takes two more: a merged pull request, which takes the place of a merge recorded
-/// from the base branch, and the closing of one recorded as open, as after a merge made by hand,
-/// which leaves the merge as it is. The end of one recorded as open is taken once the person sent
-/// the Assembly back too, with the ship request it was recorded for. Gives the record's key and Yard
+/// ending the cycle as merged and closing Yard Log unless an agent closed it already. Once the
+/// Assembly is shipped, its merge recorded or shown by the base branch, it takes two more: a merged
+/// pull request, which takes the place of a merge recorded from the base branch, and the closing of
+/// one recorded as open, as after a merge made by hand, which leaves a merge recorded as it is and
+/// else records the one shown. The end of one recorded as open is taken once the person sent the
+/// Assembly back too, with the ship request it was recorded for. Gives the record's key and Yard
 /// Log's revision.
 ///
 /// # Errors
@@ -131,13 +135,14 @@ pub enum Undropped {
 /// ends no pull request recorded as open; or `pull` leaves out what its state needs.
 pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u64), Unshipped> {
     let assembly = log.assembly().ok_or(Unshipped::Plain)?;
-    let follows = assembly.merged.is_some()
+    let (approved, open) = (approved_request(log), open_request(log, pull.number));
+    let shipped = assembly.merged.is_some() || pull.shown.is_some();
+    let follows = shipped
         && match pull.state {
             PullState::Merged => source(assembly) == MergeSource::Base,
-            PullState::Closed => is_open(log, pull.number),
+            PullState::Closed => open.is_some(),
             PullState::Open => false,
         };
-    let (approved, open) = (approved_request(log), open_request(log, pull.number));
     let request = if assembly.dropped.is_some() {
         if pull.state != PullState::Closed {
             return Err(Unshipped::Dropped);
@@ -147,7 +152,7 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
         // Closed Yard Log takes no answer, so the gate stands as it did at the close, whether the
         // agent or the merge the base branch showed closed it.
         return Err(Unshipped::ClosedUnapproved);
-    } else if assembly.merged.is_some() && !follows {
+    } else if shipped && !follows {
         return Err(Unshipped::Shipped);
     } else if log.is_closed() && !follows && pull.state != PullState::Merged {
         return Err(Unshipped::Closed);
@@ -158,6 +163,8 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
     let merge = whole(pull)?;
     let since = (merge.as_ref())
         .and_then(|(_, at)| interrupted_by(log, at.unwrap_or(pull.at), &facts.heard));
+    // Dated before the pull request is recorded, which is a change to Yard Log of its own.
+    let shown = (pull.shown.clone()).map(|shown| merge_from_base(log, shown));
     let act = super::act(log, pull.at, Actor::Agent(pull.agent.clone()));
     let key = PullKey::mint();
     let record = PullRequest {
@@ -180,6 +187,9 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
         } else {
             merged(log, act, (commit, at), since, facts);
         }
+    } else if let Some(shown) = shown {
+        let recorder = Actor::Agent(pull.agent.clone());
+        seen(log, shown, (recorder, pull.at), facts);
     }
     Ok((key, log.root.revision))
 }
@@ -229,6 +239,11 @@ fn whole(pull: &Pull) -> Result<Option<Merge>, Unshipped> {
 /// A merge as git gives it on the base branch: its commit and when it was merged.
 pub type Seen = (String, Time);
 
+/// What the base branch shows of an Assembly's merge, as [`merge_from_base`] reads it: the commit
+/// of its first-parent chain that merged the Assembly's branch, at its committer time, and, where it
+/// took over the branch's own commits unchanged, the newest commit both hold.
+pub type Shown = (Seen, Option<String>);
+
 /// Whether Yard Log `log`, which its agent closed while the Assembly waited for its merge, takes
 /// the record of the merge as a pull request recorded as merged: Yard Log is closed, the Assembly
 /// is neither shipped nor dropped, and the person approved its ship request, or a pull request is
@@ -238,8 +253,8 @@ pub type Seen = (String, Time);
 pub fn takes_the_merge(log: &YardLog) -> bool {
     log.assembly().is_some_and(|assembly| {
         let waits = log.is_closed() && assembly.dropped.is_none() && assembly.merged.is_none();
-        let open = || (assembly.pulls.iter()).any(|pull| is_open(log, pull.number));
-        waits && (approved_request(log).is_some() || open())
+        let mut open = (assembly.pulls.iter()).filter_map(|pull| open_request(log, pull.number));
+        waits && approved_request(log).or_else(|| open.next()).is_some()
     })
 }
 
@@ -271,7 +286,7 @@ pub fn may_be_merged(log: &YardLog) -> bool {
 /// such a merge. Otherwise it is `arrival`, the commit of the base branch's first-parent chain that
 /// merged the Assembly's branch, which a merge or a squash makes, at its committer time.
 #[must_use]
-pub fn merge_from_base(log: &YardLog, arrival: Seen, took_over: Option<String>) -> Seen {
+pub fn merge_from_base(log: &YardLog, (arrival, took_over): Shown) -> Seen {
     match took_over {
         Some(commit) => (commit, last_change(log)),
         None => arrival,
@@ -318,28 +333,18 @@ pub fn source(assembly: &Assembly) -> MergeSource {
 /// took the merge's place afterwards.
 #[must_use]
 pub fn closed_by_seen_merge(log: &YardLog) -> bool {
-    let Some(assembly) = log.assembly() else {
-        return false;
-    };
-    match (&assembly.merged, &log.root.closed) {
-        (Some(merged), Some(closed)) => {
-            let by_pull = (assembly.pulls.iter()).any(|pull| pull.act.revision == closed.revision);
-            merged.act.revision == closed.revision && !by_pull
-        }
-        _ => false,
-    }
+    let close = log.root.closed.as_ref().map(|close| close.revision);
+    let closed = |act: &Act| Some(act.revision) == close;
+    log.assembly().is_some_and(|assembly| {
+        (assembly.merged.iter()).any(|merged| closed(&merged.act))
+            && !(assembly.pulls.iter()).any(|pull| closed(&pull.act))
+    })
 }
 
 /// The latest record of the pull request numbered `number` in `log`, where it holds one.
 fn latest(log: &YardLog, number: u64) -> Option<&PullRequest> {
     let mut pulls = log.assembly()?.pulls.iter().rev();
     pulls.find(|pull| pull.number == number)
-}
-
-/// Whether the pull request numbered `number` is recorded in `log` as open.
-#[must_use]
-pub fn is_open(log: &YardLog, number: u64) -> bool {
-    open_request(log, number).is_some()
 }
 
 /// The ship request of the pull request numbered `number` where it is recorded in `log` as open. It

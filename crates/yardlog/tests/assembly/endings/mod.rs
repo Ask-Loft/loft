@@ -12,7 +12,7 @@ mod ship;
 use serde_json::json;
 use yardlog::actor::act::Channel;
 use yardlog::record::body::Verdict;
-use yardlog::write::ship::{Pull, PullState};
+use yardlog::write::ship::{Pull, PullState, Unshipped, pull as record};
 use yardlog::{Time, YardLog};
 
 use crate::assembly::cycles::planned;
@@ -66,6 +66,7 @@ pub fn pull(state: &str, seconds: u64) -> Pull {
         state: PullState::given(state).unwrap(),
         commit: Some(format!("p{seconds}")),
         merge: None,
+        shown: None,
         at: at(seconds),
         agent: main_agent(),
     }
@@ -77,5 +78,15 @@ pub fn merged_pull(seconds: u64, merged_at: Option<Time>) -> Pull {
     Pull {
         merge: Some(("m1".to_owned(), merged_at)),
         ..pull("merged", seconds)
+    }
+}
+
+/// Asserts that `log` refuses each of `pulls` with `error`, and stays as it was.
+pub fn refuses(log: &YardLog, pulls: impl IntoIterator<Item = Pull>, error: &Unshipped) {
+    for recorded in pulls {
+        let mut after = log.clone();
+        let refused = record(&mut after, &recorded, &facts());
+        assert_eq!(refused.as_ref(), Err(error), "{recorded:?}");
+        assert_eq!(&after, log, "{recorded:?}");
     }
 }

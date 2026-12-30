@@ -13,7 +13,7 @@ use std::path::Path;
 
 use clap::Args;
 use serde_json::{Value, json};
-use yardlog::write::ship::{self, Pull, PullState, Unshipped, pull};
+use yardlog::write::ship::{Pull, PullState, Unshipped, may_be_merged, pull};
 use yardlog::{Actor, Time, YardLog};
 
 use crate::finish::Finished;
@@ -89,40 +89,24 @@ fn attempt(dir: &Path, args: PrArgs) -> Result<(&'static str, Value), Failure> {
     let settler = agent.clone();
     let held = branch.open(at, || Ok(Actor::Agent(settler)))?;
     let state = PullState::given(&args.state).expect("clap checks it");
-    // Merged by hand, with a pull request recorded as open: the forge gives no merge to record.
-    let by_hand = state != PullState::Merged && branch.merged(&held)?;
-    let closes = state == PullState::Closed
-        && log_of(&held).is_some_and(|log| ship::is_open(log, args.number));
-    if by_hand && !closes {
-        return Err(branch.refused(&held, vec![failure::error("shipped", branch::SHIPPED)]));
-    }
+    let by_hand = |log: &&YardLog| state != PullState::Merged && may_be_merged(log);
     let record = Pull {
         url: args.url,
         number: args.number,
         state,
         commit: args.commit,
         merge: args.merge_commit.map(|commit| (commit, args.merged_at)),
+        shown: (log_of(&held).filter(by_hand)).map_or(Ok(None), |log| branch.shown(log, false))?,
         at,
         agent: agent.clone(),
     };
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
         let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
-        let shown = if by_hand {
-            branch.shown(&log, false).map_err(Unapplied::Failed)?
-        } else {
-            None
-        };
-        // Dated before the pull request is recorded, which is a change to Yard Log of its own.
-        let merge = shown.map(|(seen, took)| ship::merge_from_base(&log, seen, took));
-        let (key, _) = pull(&mut log, &record, &facts)
+        let (key, revision) = pull(&mut log, &record, &facts)
             .map_err(|unshipped| Unapplied::Refused(refusal(&unshipped)))?;
-        if let Some(merge) = merge {
-            let recorder = Actor::Agent(agent.clone());
-            ship::seen(&mut log, merge, (recorder, at), &facts);
-        }
-        let given = (log.root.revision, recorded(&log, key));
-        Ok((log, given))
+        let given = recorded(&log, key);
+        Ok((log, (revision, given)))
     })?;
     let fields = branch.answer(applied)?;
     wrote(&agent, branch.tree(), at);
