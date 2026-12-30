@@ -8,6 +8,7 @@ use loftspec::codec::read_declaration;
 
 use super::{DECLARED, EXAMPLE, example_with, read, refused, sized};
 use crate::common::merge::with;
+use crate::common::text::DECLARATION;
 
 const LIST: &str = "expected a list of at least one entry";
 const ONE_LINE: &str = "expected a scalar on one line";
@@ -64,10 +65,7 @@ fn a_declaration_without_bindings_is_read_with_none() {
 
 #[test]
 fn an_event_kind_without_dimensions_or_without_measures_is_read_with_none() {
-    let with = |rest: &str| {
-        let text = format!("sources:\n  - name: api\nevents:\n  - name: search\n{rest}");
-        read(&text).events.remove(0)
-    };
+    let with = |rest: &str| read(&format!("{DECLARATION}{rest}")).events.remove(0);
     let measures = with("    measures:\n      - name: duration_ms\n");
     assert_eq!(measures.dimensions, []);
     assert_eq!(measures.measures.len(), 1);
@@ -107,6 +105,11 @@ fn a_text_that_is_anything_but_a_plain_true_is_an_error() {
     ] {
         refused(&holding(other), &format!("expected {FREE_TEXT}"));
     }
+    // One that is refused allows no free text, so a dimension named `text` is no fault beside it.
+    refused(
+        &format!("{DECLARATION}    dimensions:\n      - text\n    text: ^false\n"),
+        &format!("`false` is not {FREE_TEXT}"),
+    );
 }
 
 #[test]
@@ -281,6 +284,17 @@ fn a_list_or_a_record_where_the_format_defines_a_scalar_is_an_error() {
     );
     refused(
         &example_with("    window: 6h\n", "    window:\n      ^hours: 6\n"),
+        ONE_LINE,
+    );
+    refused(
+        &example_with(
+            "    minimumSample: 200\n",
+            "    minimumSample:\n      ^- 200\n",
+        ),
+        ONE_LINE,
+    );
+    refused(
+        &example_with("    threshold: 500\n", "    threshold:^\n"),
         ONE_LINE,
     );
     refused(

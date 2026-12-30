@@ -218,9 +218,11 @@ fn a_dimension_named_text_beside_a_free_text_is_an_error_at_the_second_of_the_tw
         &holding("    text: true\n    dimensions:\n      - outcome\n      - ^\"text\"\n"),
         both,
     );
-    let named = read(&holding("    dimensions:\n      - text\n")).events;
-    assert_eq!(named[0].dimensions[0].as_str(), "text");
-    assert!(!named[0].free_text);
+    // Each may stand in an event kind of its own.
+    let apart = "    dimensions:\n      - text\n  - name: request_received\n    text: true\n";
+    let events = read(&holding(apart)).events;
+    assert_eq!(events[0].dimensions[0].as_str(), "text");
+    assert_eq!([events[0].free_text, events[1].free_text], [false, true]);
 }
 
 #[test]

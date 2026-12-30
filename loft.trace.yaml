@@ -14174,13 +14174,13 @@ links:
     tests:
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "an_event_kind_without_dimensions_or_without_measures_is_read_with_none"
-        body: 541fc886d95961ef0ccc1d9c280775de020472ded6cd00f40c48defc71d4e038
+        body: 3ee95d7f0f722c78b78d8df2097682aeb5f09248e16f1ab27da38946bbe7ef9e
   - node: 01a2bbfa-c1d6-73ab-811b-539c59a66ed1
     reviewed: bd6d28ce39a8c4cf59cfa048dcaf3192043098e03869620c7d21c4f044002fa1
     tests:
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "an_event_kind_without_dimensions_or_without_measures_is_read_with_none"
-        body: 541fc886d95961ef0ccc1d9c280775de020472ded6cd00f40c48defc71d4e038
+        body: 3ee95d7f0f722c78b78d8df2097682aeb5f09248e16f1ab27da38946bbe7ef9e
   - node: 01a2c2cc-de50-72ae-8bec-2c895ef8c36b
     reviewed: 9e7ed367678457fa89ddf767221907492deec628003e26f5a16b5e6816a76b80
     tests:
@@ -14264,7 +14264,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "a_list_or_a_record_where_the_format_defines_a_scalar_is_an_error"
-        body: 70f9f8e08ca69e3cd1a684ae9993287cefb8b2b395f54249cd1eb6ef5f160970
+        body: d340ca6754b86ed3831910e48aff3bb7af296491066baa9a6f0beed7a323909a
   - node: 01a2bcba-51f2-725d-b1a0-35ceb32946b8
     reviewed: e58012d2189f396021414fdaef996b9bd78b4ff3911aa4207583b1ce92c503a9
     tests:
@@ -14276,7 +14276,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "a_text_that_is_anything_but_a_plain_true_is_an_error"
-        body: 7e1ecb47906487d52133518cbbd59800824a6d4c574e459b6e8ae1f972076567
+        body: 1b3ffaaa81beb893d5de2d0950506f17073fd5176f900bd573cbaf989f028afc
   - node: 01a2bbfa-c1d6-73ab-811b-53a6dce4fd82
     reviewed: fc855401376f5cbeb94f4103cb0c643aa57cc2f0269dd5d5f41b66ba0d19d84c
     tests:
@@ -14480,7 +14480,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/monitoring/names.rs"
         name: "a_dimension_named_text_beside_a_free_text_is_an_error_at_the_second_of_the_two"
-        body: e3c9f1bd5e426022cecf385944edc46a44a9a72dd54cb05079b4dd76b191e34e
+        body: a2dea5439a88a3e96b4b5e3837f2ee86bd075d3825b200c93411ba50e9ee5a71
   - node: 01a2bbfa-c1d6-73ab-811b-53c8cd7bedb6
     reviewed: b5c46ef828b75b6d2ad681bd7ec8a79df7e81aa752c18b66ad4d5e291bb5d1d5
     tests:

@@ -23,7 +23,7 @@ use crate::paths::{MONITORING, SpecPath};
 /// The most bytes the file holds: 256 KiB.
 const MAX_BYTES: usize = 262_144;
 
-// What an error says that a value is not.
+// What an error says that a value is not. `FREE_TEXT` also follows "expected".
 const NAME: &str = "a name: a lowercase letter followed by at most 62 lowercase letters, digits \
                     and underscores";
 const SOURCE: &str = "an event source's name: a lowercase letter or a digit followed by at most \
