@@ -5,11 +5,12 @@
 //! that brought a text into a path, and whose commits came to a branch ([`ancestry`]).
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
 use super::ancestry::{self, Ancestry, AncestryCall, from_top};
+use super::place::top_level;
 use super::{GitScenario, NOT_A_REPOSITORY, Reply, Repository};
 
 /// The calls of Yard Client's store.
@@ -234,31 +235,12 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
     }
 }
 
-/// The directory a call runs in: the last `-C` it names, or the current directory.
-pub(super) fn directory(args: &[String]) -> PathBuf {
-    let named = args
-        .windows(2)
-        .filter(|pair| pair[0] == "-C")
-        .map(|pair| PathBuf::from(&pair[1]))
-        .next_back();
-    named.unwrap_or_else(|| std::env::current_dir().unwrap_or_default())
-}
-
 /// Answers a call outside any repository: git reads its configuration there too.
 pub(super) fn outside(call: YardCall) -> Reply {
     match call {
         YardCall::Config | YardCall::Flag => Reply::fail(1, ""),
         _ => Reply::fail(128, NOT_A_REPOSITORY),
     }
-}
-
-/// What `rev-parse --show-toplevel` prints from `dir`: the top of the worktree, resolved on disk.
-fn top_level(repository: &Repository, dir: &Path) -> String {
-    let mut top = dir.canonicalize().unwrap_or_else(|_| dir.to_owned());
-    for _ in 0..repository.prefix.matches('/').count() {
-        top.pop();
-    }
-    top.display().to_string()
 }
 
 /// What `rev-parse --git-common-dir` prints: the path the scenario gives it, or `.git` at the top.

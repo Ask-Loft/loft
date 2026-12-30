@@ -14,6 +14,7 @@ mod commits;
 mod head;
 mod index;
 mod launcher;
+mod place;
 mod stopped;
 mod yard;
 
@@ -398,7 +399,7 @@ impl GitScenario {
             Call::Launcher => launcher::answer(&self.launchers, operands[0]),
             Call::Stopped(call) => stopped::answer(call, &operands, repository),
             Call::Base(call) => base::answer(call, &operands, repository, input),
-            Call::Yard(call) => yard::answer(call, &operands, repository, &yard::directory(args)),
+            Call::Yard(call) => yard::answer(call, &operands, repository, &place::directory(args)),
             Call::Index(call) => index::answer(call, &operands, repository),
             Call::Head(call) => head::answer(call, &operands, repository),
             Call::Branch(call) => branch::answer(call, &operands, repository),
