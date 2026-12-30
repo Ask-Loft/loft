@@ -55,3 +55,22 @@ pub(super) fn listed(repository: &Repository, worktrees: &[Worktree], dir: &Path
     }
     printed
 }
+
+/// The branch the worktree that holds `dir` is on: the one the scenario gives that worktree where
+/// it lists it among `worktrees`, else the repository's.
+pub(super) fn branch<'a>(
+    repository: &'a Repository,
+    worktrees: &'a [Worktree],
+    dir: &Path,
+) -> Option<&'a str> {
+    let top = top_level(repository, dir);
+    let is_top = |listed: &&Worktree| {
+        let path = Path::new(&listed.path);
+        path.canonicalize()
+            .is_ok_and(|path| path == Path::new(&top))
+    };
+    match worktrees.iter().find(is_top) {
+        Some(worktree) => worktree.branch.as_deref(),
+        None => repository.branch.as_deref(),
+    }
+}

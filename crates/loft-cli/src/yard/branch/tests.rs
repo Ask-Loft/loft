@@ -7,7 +7,7 @@ use yardlog::{Actor, Agent, Key, Time, YardLog};
 use yardlog_store::git::YardGit;
 use yardlog_store::{Held, Place, YardStoreError};
 
-use super::Branch;
+use super::{Branch, hold_to};
 use crate::yard::args::Beyond;
 use crate::yard::failure::Failure;
 
@@ -16,19 +16,39 @@ fn scratch() -> PathBuf {
     std::env::temp_dir().join(format!("loft-branch-{}", Key::mint()))
 }
 
-/// The Yard Log of `feat/x` in the worktree whose top is `dir`, `git` answering for git.
-fn on_feature(dir: &Path, git: YardGit) -> Branch {
-    let place = Place {
+/// The worktree at `dir`, in which there is no repository, as git once said it is on `feat/x`.
+fn place(dir: &Path) -> Place {
+    Place {
         tree: dir.to_owned(),
         branch: Some("feat/x".to_owned()),
         checked_out: Some("feat/x".to_owned()),
         common_dir: dir.join(".git"),
         git_yard: dir.join(".git").join("yard"),
-    };
-    let Ok(branch) = Branch::at(git, place, Beyond { port: 7411 }) else {
+    }
+}
+
+/// The Yard Log of `feat/x` in the worktree whose top is `dir`, `git` answering for git.
+fn on_feature(dir: &Path, git: YardGit) -> Branch {
+    let Ok(branch) = Branch::at(git, place(dir), Beyond { port: 7411 }) else {
         panic!("the branch's Yard Log is found");
     };
     branch
+}
+
+#[test]
+fn the_branch_named_is_held_against_the_place_given_as_git_said_it_and_git_is_not_asked_again() {
+    let dir = Path::new("/work/shelf");
+    assert!(hold_to(&place(dir), Some("feat/x")).is_ok());
+    // Taken as on another branch, the worktree is still on the one git said.
+    for place in [place(dir), place(dir).on("feat/y")] {
+        let message = hold_to(&place, Some("feat/y"))
+            .map_err(Failure::message)
+            .expect_err("another branch is refused");
+        assert!(
+            message.contains("on the branch `feat/x`, not on `feat/y`"),
+            "{message}"
+        );
+    }
 }
 
 #[test]

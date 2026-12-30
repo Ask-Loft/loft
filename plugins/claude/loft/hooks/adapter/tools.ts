@@ -3,14 +3,21 @@
 
 import type { ToolSpec } from 'claude-code'
 
-import { ASSEMBLES } from './contract'
+import { ASSEMBLES, NAMES_BRANCH } from './contract'
 import { isObject } from '../model'
 import { pageOf } from './log'
 import { callerArgs, type Caller } from './run'
 
 export type ToolName = 'yard_read' | 'yard_write' | 'yard_wait' | 'yard_withdraw' | 'yard_close' | 'yard_published' | 'yard_assembly'
 
-type Field = { type: 'integer' | 'boolean' | 'string' | 'array'; description: string; isRequired?: boolean; oneOf?: readonly string[] }
+type Field = {
+  type: 'integer' | 'boolean' | 'string' | 'array'
+  description: string
+  isRequired?: boolean
+  oneOf?: readonly string[]
+  /** The yard protocol from which the tool takes the field, where not every one does. */
+  since?: number
+}
 
 /** The actions `yard_assembly` takes, each running `loft yard assembly` with it. */
 const ASSEMBLY_ACTIONS = ['start', 'back', 'pause', 'resume', 'pr'] as const
@@ -25,6 +32,14 @@ const TREE: Field = {
     "A directory of the worktree whose Yard Log to reach, of this repository or another, in place of your working tree: the worktree that holds your working stage, else your own directory.",
 }
 
+/** The branch a call means, which the worktree it reaches is to be on. */
+const BRANCH: Field = {
+  type: 'string',
+  description:
+    'The branch you mean, which the worktree this call reaches is to be on: name it beside `tree`. Where the worktree is on another branch by then, the call is refused and changes nothing.',
+  since: NAMES_BRANCH,
+}
+
 const FIELDS: Record<ToolName, Record<string, Field>> = {
   yard_read: {
     since: { type: 'integer', description: 'Return only what changed after this revision.' },
@@ -33,6 +48,7 @@ const FIELDS: Record<ToolName, Record<string, Field>> = {
       description: "Return each loft block's report, which is otherwise given by its size in bytes and the number of items of each list it counts; best with `since`.",
     },
     tree: TREE,
+    branch: BRANCH,
   },
   yard_write: {
     batch: {
@@ -45,12 +61,14 @@ const FIELDS: Record<ToolName, Record<string, Field>> = {
     parent: {
       type: 'string',
       description:
-        "Only on the write that opens a wave's Yard Log: the parent's branch and the id of its stage for this wave, as `<branch>:<stage id>`. That branch becomes the wave's base branch.",
+        "The parent of the wave whose Yard Log this writes: the parent's branch and the id of its stage for this wave, as `<branch>:<stage id>`. That branch becomes the base branch of a Yard Log the write opens; one already open takes a parent once, and only where its base branch is that branch.",
+      since: NAMES_BRANCH,
     },
     tree: TREE,
+    branch: BRANCH,
   },
-  yard_wait: { submission: { type: 'string', description: "The submission's key, as `yard_write` gave it.", isRequired: true }, tree: TREE },
-  yard_withdraw: { submission: { type: 'string', description: "The submission's key.", isRequired: true }, tree: TREE },
+  yard_wait: { submission: { type: 'string', description: "The submission's key, as `yard_write` gave it.", isRequired: true }, tree: TREE, branch: BRANCH },
+  yard_withdraw: { submission: { type: 'string', description: "The submission's key.", isRequired: true }, tree: TREE, branch: BRANCH },
   yard_close: {
     drop: {
       type: 'string',
@@ -58,6 +76,7 @@ const FIELDS: Record<ToolName, Record<string, Field>> = {
         "Drop the branch's Assembly, as the person asked, with their reason in their words: final, and only an Assembly's Yard Log takes it.",
     },
     tree: TREE,
+    branch: BRANCH,
   },
   yard_published: {
     branch: { type: 'string', description: 'The branch whose Yard Log the merge brought into the base branch.', isRequired: true },
@@ -82,6 +101,7 @@ const FIELDS: Record<ToolName, Record<string, Field>> = {
     mergeCommit: { type: 'string', description: 'Required with `pr` and the state `merged`: the merge commit, which ships the Assembly.' },
     mergedAt: { type: 'string', description: 'With `pr` and the state `merged`, when the forge merged it, in RFC 3339.' },
     tree: TREE,
+    branch: BRANCH,
   },
 }
 
@@ -107,9 +127,14 @@ export function toolsOf(protocol: number): ToolName[] {
   return TOOL_NAMES.filter(name => name !== 'yard_assembly' || protocol >= ASSEMBLES)
 }
 
-/** The tool as `$.tool.register` takes it. */
-export function specOf(name: ToolName): ToolSpec {
-  const fields = FIELDS[name]
+/** The fields a tool takes where the `loft` that runs speaks `protocol`. */
+function fieldsOf(name: ToolName, protocol: number): Record<string, Field> {
+  return Object.fromEntries(Object.entries(FIELDS[name]).filter(([, { since }]) => since === undefined || protocol >= since))
+}
+
+/** The tool as `$.tool.register` takes it, for a `loft` of `protocol`. */
+export function specOf(name: ToolName, protocol: number): ToolSpec {
+  const fields = fieldsOf(name, protocol)
   return {
     name,
     description: DESCRIPTIONS[name],
@@ -158,10 +183,10 @@ function leftOut(args: Record<string, unknown>): string | undefined {
 
 /**
  * The input's arguments, a value of a fixed list in the list's own letters, or the fault that names
- * the field at fault.
+ * the field at fault, which may be one the tool takes only from a protocol later than `protocol`.
  */
-export function argumentsOf(name: ToolName, e: Record<string, unknown>): { args: Record<string, unknown> } | { fault: string } {
-  const fields = FIELDS[name]
+export function argumentsOf(name: ToolName, e: Record<string, unknown>, protocol: number): { args: Record<string, unknown> } | { fault: string } {
+  const fields = fieldsOf(name, protocol)
   const args: Record<string, unknown> = {}
   for (const [field, value] of Object.entries(e)) {
     if (RESERVED.has(field) || value === undefined) continue

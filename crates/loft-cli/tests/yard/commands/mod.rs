@@ -9,7 +9,7 @@ mod published;
 mod read;
 mod read_context;
 mod read_history;
-mod settle;
+pub mod settle;
 mod take_up;
 mod task;
 mod wait;

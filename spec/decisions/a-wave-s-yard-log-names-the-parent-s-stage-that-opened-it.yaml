@@ -87,7 +87,7 @@ consequences:
     statement: "The agent that cuts a wave's branch opens the wave's Yard Log at once, naming its parent."
   - key: 01a289dc-c3ed-748f-80e9-b71695b87347
     kind: risk
-    statement: "A wave's Yard Log that another write opens before its parent is named, as on a branch cut by hand where the mod records a plan or a question first, keeps no parent."
+    statement: "A wave's Yard Log that another write opens first with a base branch other than the parent's branch, as on a branch cut from `HEAD` by hand where the mod records a plan or a question first, keeps no parent."
 subjects:
   - role: affected
     node: 01a16469-559e-73c4-85f2-71b98f3a0df7

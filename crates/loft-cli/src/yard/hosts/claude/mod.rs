@@ -9,7 +9,8 @@
 //! A hook it does not serve, or one it cannot serve because Yard Log or the page server cannot be
 //! reached, it answers with nothing, so that Claude Code goes on as it would without the plugin;
 //! so it answers every hook whose working tree does not use Loft, writing nothing (`uses_loft`).
-//! A session in which Yard Client waits to be asked is answered by `waiting` until it asks.
+//! A session in which Yard Client waits to be asked is answered by `waiting` until it asks. With a
+//! prompt, `refused` tells the agent that the sending waits for a new sign-in.
 //!
 //! With `--observations` it relays a batch of the Loft mod's observations through the translator
 //! instead (`observations`), and with `--post` an earlier mod's own request.
@@ -22,6 +23,7 @@ mod legacy;
 mod observations;
 mod plan;
 mod provider;
+mod refused;
 mod runs;
 mod session;
 mod store;

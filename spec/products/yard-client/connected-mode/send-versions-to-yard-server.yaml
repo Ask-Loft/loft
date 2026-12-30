@@ -2,15 +2,15 @@ key: 01a20dc8-c593-7357-875c-81d1ad8af92a
 slug: send-versions-to-yard-server
 name: "Send versions to Yard Server"
 body: |
-  One sending serves every caller: `loft yard flush` runs it, whoever starts it. It takes the oldest entries of the outbox for its address, at most 16 and at most 1 MiB of them, sends them as one batch of versions and settles each entry by what Yard Server answers for its version, then takes the next batch, until no entry is left that it may send in this run. A batch that does not go stays where it is, and the run ends; the next run sends it again. While Yard Server cannot be reached, nothing goes and nothing is lost.
+  One sending serves every caller: `loft yard flush` runs it, whoever starts it. It takes the oldest entries of the outbox for its address, at most 16 and at most 1 MiB of them, sends them as one batch of versions and settles each entry by what Yard Server answers for its version, then takes the next batch, until no entry is left that it may send in this run. The entries of a batch that does not go stay where they are, and "Get past a version that does not go" states how the run finds out whether one version is the cause or Yard Server takes nothing at all. While Yard Server cannot be reached, nothing goes and nothing is lost.
 
   No command an agent or a hook runs waits for Yard Server: `loft yard write`, `loft yard task`, `loft yard published` and `loft yard close` only put entries, and the session of the agent host runs the sending in the background, as "Flush in the background" states. Only one sending runs at a time for each home of Yard, under the lock `~/.yard/flush.lock`, so that two sessions never send one batch twice; a sending that finds the lock held ends at once, and the next beat of its session tries again. A run ends by itself after 5 minutes, so that a long backlog on a slow link does not hold the lock for longer.
 
-  Yard Server answers each version of a batch with an outcome of its own: it stored it, it already held it, it held another version under the same key, it refused it, or it will take it later. A version it holds is gone from the outbox; a version it will never take is moved into `~/.yard/outbox/dead/` with the reason, so that it holds up no other; a version it will take later stays, and is sent again at most once an hour, as a mail queue holds a deferred message. Only a refusal that Yard Server gives with its own code moves a version aside: a `400` or a `413` without it may come from a proxy on the way, and its entries stay. A batch too large for something on the way is split in halves until each goes, as a Kafka producer splits one, so that only a version too large on its own is moved aside.
+  Yard Server answers each version of a batch with an outcome of its own: it stored it, it already held it, it held another version under the same key, it refused it, or it will take it later. A version it holds is gone from the outbox; a version it will never take is moved into `~/.yard/outbox/dead/` with the reason, so that it holds up no other; a version it will take later stays, and is sent again at most once an hour, as a mail queue holds a deferred message. Only a refusal that Yard Server gives with its own code moves a version aside: a `400` or a `413` without it may come from a proxy on the way, and its entries stay. A batch too large for something on the way is split in halves until each goes, as a Kafka producer splits one, so that only a version too large on its own stays behind.
 
   A refusal of the whole batch that Yard Server may lift later names the time to come back, and the sending keeps away until then, an hour at most. A batch that does not go for any other reason keeps the sending away from its address for a while that doubles with each such run in a row, from 5 seconds to 5 minutes and drawn at random within each step, as the clients of AWS and gRPC back off, so that a revoked token or a server that is down does not draw a request from every machine at every beat, all at once.
 
-  The order of versions is the order of their keys, which grow with time, and Yard Server may count on it as a best effort only: it breaks around an entry passed over, between the branches of two locks, and between two versions written by two commands within one millisecond.
+  The order of versions is the order of their keys, which grow with time, and Yard Server may count on it as a best effort only: it breaks around an entry passed over or put off, with a probe, between the branches of two locks, and between two versions written by two commands within one millisecond.
 realizes:
   - 01a13a90-3554-7631-bb13-097e6805bffe
   - 01a16469-559e-73c4-85f2-71a7729da1ec
@@ -57,7 +57,7 @@ requirements:
     statement:
       form: ubiquitous
       system: "The sending"
-      shall: "pass over each entry whose version `~/.yard/flush.json` records as one Yard Server will take later, until 1 hour has passed since Yard Server last answered a version of the address `later`."
+      shall: "pass over each entry whose version `~/.yard/flush.json` marks `later`, until 1 hour has passed since the sending last marked a version of the address so."
     criteria:
       - key: 01a21dc4-1383-72e5-acab-a99d625af275
         name: "Within the hour, a run takes the entries for the address that are not marked `later` and passes over those that are."
@@ -79,7 +79,7 @@ requirements:
       - key: 01a213cb-9c28-769e-b7c8-44041d79bbe5
         name: "An entry put into the outbox while a batch was on its way goes in a later batch of the same run."
       - key: 01a21406-1007-7756-963c-231ff029b03e
-        name: "An entry that a run has taken once is not taken again in the same run, whatever became of it."
+        name: "An entry that a run has taken once is sent again in the same run only in a part of the batch it was in, whatever became of it."
       - key: 01a213cb-9c28-769e-b7c8-440585b9e102
         name: "The run ends once no entry for the address is left that it has not taken."
   - key: 01a21406-1007-7756-963c-2320393e8670
@@ -94,6 +94,8 @@ requirements:
         name: "A run that ends this way gives the outcome `sent` and counts the entries left as `remaining`."
       - key: 01a21406-1007-7756-963c-2323b1bcc7c2
         name: "The run reads the time from the clock port, so that a test passes 5 minutes without waiting them."
+      - key: 01a2a2b6-fe3e-73b6-a15f-22574f860170
+        name: "A run whose 5 minutes pass while it sends a batch in parts ends after the part on its way is settled, and the entries not sent stay in the outbox unmarked."
   - key: 01a20dc8-c593-7357-875c-81e4c864dfdc
     statement:
       form: ubiquitous
@@ -149,12 +151,10 @@ requirements:
   - key: 01a21406-1007-7756-963c-23290da47544
     statement:
       form: unwanted
-      if: "an answer of `200` does not read, or names no outcome this `loft` knows for a version of the batch"
+      if: "an answer of `200` that reads names no outcome this `loft` knows for a version of the batch"
       system: "the sending"
       shall: "leave each entry of the batch it cannot settle in the outbox and end the run as `failed`."
     criteria:
-      - key: 01a21406-1007-7756-963c-232a3844f2a0
-        name: "After an answer of `200` that is not JSON, every entry of the batch stays and the outcome is `failed`."
       - key: 01a21406-1007-7756-963c-232b090998a7
         name: "An entry whose version the answer leaves out stays, while the entries the answer settles are settled."
       - key: 01a21406-1007-7756-963c-232c0196f55b
@@ -205,10 +205,10 @@ requirements:
       form: unwanted
       if: "Yard Server answers a batch of versions with `400` or `413` without a problem document whose code is the one Yard Server gives that status"
       system: "the sending"
-      shall: "leave each entry the answer is to in the outbox and end the run as `failed`."
+      shall: "leave each entry the answer is to in the outbox."
     criteria:
       - key: 01a21dc4-1383-72e5-acab-a9a910caf369
-        name: "After a `400` whose body is HTML, every entry of the batch stays in the outbox and the outcome is `failed`."
+        name: "After a `400` whose body is HTML, every entry of the batch stays in the outbox."
       - key: 01a21dc4-1383-72e5-acab-a9aa015e65e9
         name: "After a `400` with an empty body, every entry of the batch stays in the outbox."
       - key: 01a21dc4-1383-72e5-acab-a9ab9bd3b531
@@ -228,6 +228,8 @@ requirements:
         name: "No entry of the batch leaves the outbox."
       - key: 01a21406-1007-7756-963c-2330343a3d6f
         name: "The run that received the answer ends with the outcome `paused`, even where earlier batches of it went."
+      - key: 01a2a2b6-fe3e-73b6-a15f-225845fcf486
+        name: "Such an answer to a probe, or to a part of a batch, ends the run `paused` as well."
       - key: 01a213cb-9c28-769e-b7c8-440fa06d3e2b
         name: "A run before the named time makes no request and gives the outcome `paused`."
       - key: 01a213cb-9c28-769e-b7c8-441051faadf9
@@ -245,9 +247,9 @@ requirements:
   - key: 01a20dc8-c593-7357-875c-81eac0f01173
     statement:
       form: unwanted
-      if: "Yard Server answers a batch of versions with another status, or gives no answer in time"
+      if: "Yard Server answers a batch of versions with another status or with a `200` that does not read, or gives no answer in time"
       system: "the sending"
-      shall: "leave the batch's entries in the outbox and end the run as `failed`."
+      shall: "leave the batch's entries in the outbox."
     criteria:
       - key: 01a20dc8-c593-7357-875c-81eb86f2fa9a
         name: "After a refusal of the token, every entry of the batch stays in the outbox."
@@ -257,8 +259,8 @@ requirements:
         name: "Where Yard Server accepts the connection and never answers, the sending gives up when its wait has passed and every entry stays."
       - key: 01a20dc8-c593-7357-875c-81ee69667a91
         name: "Where no server listens at the address, every entry stays."
-      - key: 01a20dc8-c593-7357-875c-81efcf58f20d
-        name: "No request follows the failed one within the same run."
+      - key: 01a21406-1007-7756-963c-232a3844f2a0
+        name: "After an answer of `200` that is not JSON, every entry of the batch stays."
   - key: 01a21dc4-1383-72e5-acab-a9b02f0d74ae
     statement:
       form: unwanted

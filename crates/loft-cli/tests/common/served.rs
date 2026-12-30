@@ -5,7 +5,7 @@
 
 use std::cell::RefCell;
 use std::io::{self, BufRead, BufReader, Read, Write};
-use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, ToSocketAddrs, UdpSocket};
 use std::ops::Range;
 use std::path::PathBuf;
 use std::process::Child;
@@ -231,19 +231,7 @@ impl Served {
     }
 
     pub fn send_at(&self, address: IpAddr, head: &str, body: &[u8]) -> Reply {
-        let mut stream = TcpStream::connect((address, self.port)).unwrap();
-        stream
-            .set_read_timeout(Some(Duration::from_secs(30)))
-            .unwrap();
-        let request = format!(
-            "{head}content-length: {}\r\nconnection: close\r\n\r\n",
-            body.len()
-        );
-        stream.write_all(request.as_bytes()).unwrap();
-        stream.write_all(body).unwrap();
-        let mut whole = Vec::new();
-        stream.read_to_end(&mut whole).unwrap();
-        reply(&whole)
+        send_to((address, self.port), head, body)
     }
 
     /// `GET path`, addressed to the page server.
@@ -284,6 +272,23 @@ impl Drop for Served {
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
+}
+
+/// Sends the page server at `at` a request as [`Served::send`] does, whoever started it.
+pub fn send_to(at: impl ToSocketAddrs, head: &str, body: &[u8]) -> Reply {
+    let mut stream = TcpStream::connect(at).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(30)))
+        .unwrap();
+    let request = format!(
+        "{head}content-length: {}\r\nconnection: close\r\n\r\n",
+        body.len()
+    );
+    stream.write_all(request.as_bytes()).unwrap();
+    stream.write_all(body).unwrap();
+    let mut whole = Vec::new();
+    stream.read_to_end(&mut whole).unwrap();
+    reply(&whole)
 }
 
 fn reply(whole: &[u8]) -> Reply {

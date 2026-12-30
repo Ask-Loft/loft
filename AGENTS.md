@@ -253,8 +253,9 @@ both addresses at a closed loopback port; a test that exercises either switches 
 `tests/common/telemetry.rs` or `asking` in `tests/machine/update/mod.rs`. Run a gate's own `loft`
 through `cargo run`, never `target/debug/loft` directly, or set `LOFT_TELEMETRY=internal`.
 `.cargo/config.toml` also forces `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN` empty,
-so connected mode is off unless a test turns it on, and `LOFT_YARD_HOME` empty, so no test
-inherits a dogfood home; a
+so the variables turn connected mode on only in a test that sets them, and `LOFT_YARD_HOME` empty,
+so no test inherits a dogfood home. A kept sign-in with `loft.yardServer` turns connected mode on
+too, and a test has neither unless it makes them. A
 `loft yard` command checked by hand against a dogfood home therefore runs `target/debug/loft`
 with `LOFT_TELEMETRY=internal`, not `cargo run`.
 

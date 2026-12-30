@@ -20,4 +20,4 @@ pub mod worktrees;
 pub use error::YardStoreError;
 pub use files::{ATTRIBUTE, YARD};
 pub use place::Place;
-pub use store::{Held, Updated, YardStore};
+pub use store::{Held, History, Past, Updated, YardStore};

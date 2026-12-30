@@ -51,14 +51,14 @@ fn document(root: &Path, args: &PageArgs) -> Result<Value, Failure> {
     let branch = Branch::locate(&dir, args.beyond.clone())?;
     let mut fields = branch.located();
     let budget = super::Budget::new();
-    let mut attempted = args.beyond.port;
-    let reason = match super::ensure(args.beyond.port, false, &budget) {
+    let mut attempted = args.beyond.page.port;
+    let reason = match super::ensure(args.beyond.page.port, false, &budget) {
         Ok(Some(server)) => {
             let home = Home::from_env().ok_or_else(Failure::no_home)?;
             let port = server["port"]
                 .as_u64()
                 .and_then(|n| u16::try_from(n).ok())
-                .unwrap_or(args.beyond.port);
+                .unwrap_or(args.beyond.page.port);
             attempted = port;
             let request = json!({"tree":fields["tree"]});
             match page::post::deliver(&home, port, "/api/register", &request, budget.left()) {

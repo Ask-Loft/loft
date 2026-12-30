@@ -4,7 +4,8 @@
 use serde_json::{Value, json};
 
 use crate::http::Response;
-use crate::remote::problem::{conflict, invalid, refusal};
+use crate::http::problem::refusal;
+use crate::remote::problem::{conflict, invalid};
 use crate::remote::{Call, Held, State, head_mark};
 
 /// The longest name a document may have, in Unicode scalar values.

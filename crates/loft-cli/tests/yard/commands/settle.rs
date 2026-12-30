@@ -59,7 +59,7 @@ fn merge(
 
 /// Yard Log of two copies that each wrote a note `n1` after a common base, merged: this copy's
 /// at revision 2 a minute after the base, the other's a minute later.
-fn merged() -> Yard {
+pub fn merged() -> Yard {
     let mut yard = Yard::new();
     yard.write("s1", ASK, &[]);
     let dir = yard.folder(BRANCH);

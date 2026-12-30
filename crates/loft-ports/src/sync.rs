@@ -1,7 +1,7 @@
 //! Writing to disk so that a write survives a crash or a power loss: a file synced before it is
 //! renamed into place, and a directory synced after a rename into it.
 
-use std::fs::{self, OpenOptions};
+use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::path::Path;
 use std::process;
@@ -43,6 +43,48 @@ pub fn remove_if_present(path: &Path) -> Result<(), PortError> {
 ///
 /// The temporary file cannot be written, or cannot be moved into place.
 pub fn replace_synced(path: &Path, bytes: &[u8], private: bool) -> Result<(), PortError> {
+    replace(path, bytes, private, File::sync_all)?;
+    sync_folder_of(path)
+}
+
+/// Replaces each of `files`, a name in the folder `dir` with its bytes, as [`replace_synced`] does
+/// one, but syncs once for them all: each file's bytes are handed to the disk before it gets its
+/// name, and `dir` is synced after the last, also where `files` gives none. On Apple's systems a
+/// full sync makes the disk write down all it holds, at some milliseconds each, and the folder's
+/// covers every file handed over before it.
+///
+/// # Errors
+///
+/// `files` gives an error, a file cannot be written or moved into place, or `dir` cannot be synced:
+/// those before it are replaced, and synced where `dir` can be.
+pub fn replace_all_synced<E: From<PortError>>(
+    dir: &Path,
+    files: impl IntoIterator<Item = Result<(String, Vec<u8>), E>>,
+) -> Result<(), E> {
+    let written: Result<(), E> = files.into_iter().try_for_each(|file| {
+        let (name, bytes) = file?;
+        Ok(replace(&dir.join(name), &bytes, false, hand_over)?)
+    });
+    let synced = sync_dir(dir);
+    written?;
+    Ok(synced?)
+}
+
+/// Hands a file's bytes to the disk.
+#[cfg(target_vendor = "apple")]
+fn hand_over(file: &File) -> io::Result<()> {
+    Ok(rustix::fs::fsync(file)?)
+}
+
+/// Hands a file's bytes to the disk.
+#[cfg(not(target_vendor = "apple"))]
+fn hand_over(file: &File) -> io::Result<()> {
+    file.sync_all()
+}
+
+/// Replaces the file at `path` with `bytes` through a temporary file beside it, which `sync` syncs
+/// before it is moved into place.
+fn replace(path: &Path, bytes: &[u8], private: bool, sync: SyncFile) -> Result<(), PortError> {
     static NEXT: AtomicU64 = AtomicU64::new(0);
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let temporary = path.with_file_name(format!(
@@ -50,14 +92,16 @@ pub fn replace_synced(path: &Path, bytes: &[u8], private: bool) -> Result<(), Po
         process::id(),
         NEXT.fetch_add(1, Ordering::Relaxed)
     ));
-    let written =
-        write_new(&temporary, bytes, private).and_then(|()| move_into_place(&temporary, path));
+    let written = write_new(&temporary, bytes, private, sync)
+        .and_then(|()| move_into_place(&temporary, path));
     if written.is_err() {
         let _ = fs::remove_file(&temporary);
     }
-    written?;
-    sync_folder_of(path)
+    written
 }
+
+/// How a file's bytes reach the disk before the file is given its name.
+type SyncFile = fn(&File) -> io::Result<()>;
 
 /// Syncs the folder `path` names, where it names one.
 fn sync_folder_of(path: &Path) -> Result<(), PortError> {
@@ -74,15 +118,15 @@ fn sync_folder_of(path: &Path) -> Result<(), PortError> {
 ///
 /// Nothing is there, and the file cannot be created.
 pub fn create_if_absent(path: &Path) -> Result<(), PortError> {
-    match write_new(path, b"", true) {
+    match write_new(path, b"", true, File::sync_all) {
         Err(error) if !path.exists() => Err(error),
         Err(_) => Ok(()),
         Ok(()) => sync_folder_of(path),
     }
 }
 
-/// Writes a new file, synced, readable only by its owner where `private`.
-fn write_new(path: &Path, bytes: &[u8], private: bool) -> Result<(), PortError> {
+/// Writes a new file, synced by `sync`, readable only by its owner where `private`.
+fn write_new(path: &Path, bytes: &[u8], private: bool, sync: SyncFile) -> Result<(), PortError> {
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -94,7 +138,7 @@ fn write_new(path: &Path, bytes: &[u8], private: bool) -> Result<(), PortError> 
     let _ = private;
     let mut handle = options.open(path).map_err(io_error(path))?;
     handle.write_all(bytes).map_err(io_error(path))?;
-    handle.sync_all().map_err(io_error(path))
+    sync(&handle).map_err(io_error(path))
 }
 
 /// Writes `bytes` to a new file at `path`, synced to disk.

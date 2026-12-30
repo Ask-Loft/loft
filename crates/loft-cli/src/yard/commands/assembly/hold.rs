@@ -15,7 +15,7 @@ use yardlog::{Actor, Agent, Channel, YardLog};
 
 use crate::finish::Finished;
 use crate::out::format::Output;
-use crate::yard::args::{Beyond, Writer};
+use crate::yard::args::{OnBranch, Writer};
 use crate::yard::branch::{self, Branch, Unapplied};
 use crate::yard::caller::Caller;
 use crate::yard::commands::answer::person;
@@ -31,7 +31,7 @@ pub struct PauseArgs {
     #[command(flatten)]
     pub writer: Writer,
     #[command(flatten)]
-    pub beyond: Beyond,
+    pub beyond: OnBranch,
     #[command(flatten)]
     pub output: Output,
 }
@@ -41,7 +41,7 @@ pub struct ResumeArgs {
     #[command(flatten)]
     pub writer: Writer,
     #[command(flatten)]
-    pub beyond: Beyond,
+    pub beyond: OnBranch,
     #[command(flatten)]
     pub output: Output,
 }
@@ -98,7 +98,7 @@ fn attempt(
     deed: Deed,
     reason: Option<String>,
     writer: &Writer,
-    beyond: Beyond,
+    beyond: OnBranch,
 ) -> Result<Value, Failure> {
     let caller = Caller::new(&writer.clone().into());
     let dir = &target(

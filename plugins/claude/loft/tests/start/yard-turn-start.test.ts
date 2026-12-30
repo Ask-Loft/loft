@@ -115,6 +115,37 @@ test("a session whose tools Claude Code no longer lists at the main agent's firs
   expect([...w.state.toolsAtTurn.t1!].sort()).toEqual([...TOOLS].sort())
 })
 
+/** The registered tools that take `field`, by their names. */
+const taking = (w: World, field: string) =>
+  w.state.tools.filter(tool => field in (tool.inputSchema as { properties: object }).properties).map(tool => tool.name)
+
+test('under protocol 6 the tools are registered, and registered again where Claude Code dropped them, without the optional branch and parent', async ($, on) => {
+  const w = world(on, { protocol: 6 })
+  await start($)
+  const registered = w.state.tools
+  expect(taking(w, 'tree')).toEqual([...TOOLS, 'yard_assembly'])
+  expect(taking(w, 'branch')).toEqual(['yard_published'])
+  expect(taking(w, 'parent')).toEqual([])
+  // An attach that dropped every tool the mod registered at the session's start.
+  w.state.tools = []
+  await $.turn.start({ text: 'go', turnId: 't1' })
+  expect(w.state.tools).toEqual(registered)
+  const answered = await $.tool.call({ tool: 'mcp__loft__yard_close', branch: 'feat/shelf' } as never)
+  expect((answered as { deny?: string }).deny).toBe('`yard_close` takes no field `branch`.')
+  expect(yardRuns(w).filter(run => run.startsWith('close'))).toEqual([])
+})
+
+test('under protocol 7 the tools are registered, and registered again where Claude Code dropped them, with the optional branch and parent', async ($, on) => {
+  const w = world(on, { protocol: 7 })
+  await start($)
+  const registered = w.state.tools
+  expect(taking(w, 'branch')).toEqual([...TOOLS, 'yard_assembly'])
+  expect(taking(w, 'parent')).toEqual(['yard_write'])
+  w.state.tools = []
+  await $.turn.start({ text: 'go', turnId: 't1' })
+  expect(w.state.tools).toEqual(registered)
+})
+
 test("a session whose tools Claude Code lists at the main agent's first turn has none registered again", async ($, on) => {
   const w = world(on)
   await start($)

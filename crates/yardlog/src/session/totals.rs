@@ -65,6 +65,12 @@ impl TotalsFormat {
         canonical.then(|| digits.parse().ok().map(Self)).flatten()
     }
 
+    /// The number of the format, `<n>` of `yardtokens/<n>`.
+    #[must_use]
+    pub const fn number(self) -> u32 {
+        self.0
+    }
+
     /// Whether this `loft` may write a totals file of this format.
     #[must_use]
     pub fn is_known(self) -> bool {

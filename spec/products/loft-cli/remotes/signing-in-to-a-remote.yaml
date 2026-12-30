@@ -216,7 +216,11 @@ requirements:
       - key: 01a18e1f-8daa-7674-9603-5ae8d862574c
         name: "Each sign-in registers anew."
       - key: 01a18e1f-8daa-7674-9603-5ae902b405f2
-        name: "A registration that the authorization server refuses ends the sign-in with an error that names the OAuth `error` it gave."
+        name: "A registration that the authorization server refuses ends the sign-in with an error that names the OAuth `error` it gave, or else the status of the answer."
+      - key: 01a2a839-d636-7110-837c-a727094d321f
+        name: "A registration answered `429` ends the sign-in with an error that says that the sign-ins from this network address have reached the authorization server's limit, and gives the wait that the answer's `Retry-After` asks for, in minutes rounded up and at least 1."
+      - key: 01a2a839-d636-7110-837c-a7281250d412
+        name: "Where a registration's `429` gives no `Retry-After` that reads, the error says to try again later."
   - key: 01a18e1f-8daa-7674-9603-5aea6ec39261
     statement:
       form: event_driven
@@ -307,6 +311,8 @@ requirements:
         name: "The refresh is a form-encoded `POST` to the sign-in's token endpoint of `grant_type` `refresh_token`, the `refresh_token`, the `client_id` and the `resource`."
       - key: 01a18e1f-8daa-7674-9603-5b07dc3da22f
         name: "The refreshed access token and its expiry replace those kept for the resource that the refresh names, and the refreshed refresh token replaces the sign-in's, in `loft/remotes.json` before the refreshed access token is sent."
+      - key: 01a2a843-d703-733a-bf48-53644b84a09c
+        name: "The access token of a companion resource is kept with its lifetime, the number of seconds that `expires_in` gives, as `expiresIn`."
       - key: 01a18e1f-8daa-7674-9603-5b08ca689ee4
         name: "A sign-in whose access token for the resource called expires later than 5 minutes ahead, and that records no refresh, is not refreshed."
       - key: 01a18e1f-8daa-7674-9603-5b09d3876706

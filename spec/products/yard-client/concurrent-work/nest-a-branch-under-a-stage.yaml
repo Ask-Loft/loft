@@ -4,7 +4,9 @@ name: "Nest a branch under a stage"
 body: |
   Large work runs in waves: each wave on a branch of its own cut from a parent branch, with a Yard Log of its own, and the parent's Yard Log keeps one stage for each wave. A worktree is on one branch, so Yard Client knew nothing of the parent: an agent in a wave could write the parent's stage into the wave's own Yard Log, and the parent's stage stayed as last written after the wave was merged.
 
-  A wave's Yard Log therefore names its parent, as a birth certificate names a child's parents and a parent's names no child: its root holds `parent`, the key of the parent's Yard Log as `key` and the key of the parent's stage that opened the wave as `openedBy`. It is written once, by the write that opens the wave's Yard Log, whoever cuts the wave: that write names the parent's branch and the stage, which the parent's plan already names, and records the parent's branch as the wave's base branch, however the wave's branch was cut, so that `parent` does not repeat it. The decision 'A wave's base branch is its parent's branch' says why. A Yard Log takes its parent only as it opens, so the agent that cuts a wave's branch opens the wave's Yard Log at once, before any work on the wave: a Yard Log that another write opens first, such as a plan or a question the mod records, keeps no parent.
+  A wave's Yard Log therefore names its parent, as a birth certificate names a child's parents and a parent's names no child: its root holds `parent`, the key of the parent's Yard Log as `key` and the key of the parent's stage that opened the wave as `openedBy`. It is written once, as a rule by the write that opens the wave's Yard Log, whoever cuts the wave: that write names the parent's branch and the stage, which the parent's plan already names, and records the parent's branch as the wave's base branch, however the wave's branch was cut, so that `parent` does not repeat it. The decision 'A wave's base branch is its parent's branch' says why.
+
+  Another write may open the wave's Yard Log first, such as a plan or a question the mod records. A later write can then still name the parent, where the base branch recorded is the parent's branch, as it is for a wave cut from the parent's branch by name. The base branch is recorded once, as Yard Log opens, and no later write changes it, so a wave whose Yard Log opened with another base branch, as one cut from `HEAD` does, names no parent. The agent that cuts a wave's branch therefore opens the wave's Yard Log at once, before any work on the wave.
 
   The parent keeps no list of its waves, and Yard Client derives no status for them. The parent's stage for a wave is written `planned` when the wave is planned, and `done` by the agent that merges the wave into the parent's branch; it is never made `active`, since an active stage is the working stage of the agent that holds it, and the work of the wave lies in the wave's own Yard Log, where the person sees whether it runs. Yard Server takes `parent` with Yard Log's passport, as "Send Yard Log's passport" states, and can tell from it which waves a stage has.
 tags:
@@ -33,15 +35,32 @@ requirements:
         name: "A write that opens Yard Log without `--parent` records no parent."
       - key: 01a288ff-9939-705b-aa7c-fa5c88e463aa
         name: "The parent's Yard Log and its stage are left as they are."
+  - key: 01a2a73e-8155-750c-9f25-d5ace20a5384
+    statement:
+      form: event_driven
+      when: "a `loft yard write` to an open Yard Log that names no parent is given `--parent <branch>:<stage id>`, and the base branch that Yard Log records is that branch"
+      system: "the command"
+      shall: "record in Yard Log's root the key of the parent's Yard Log as `parent.key` and the key of its stage of that id as `parent.openedBy`."
+    criteria:
+      - key: 01a2a73e-8155-750c-9f25-d5ad41e4127c
+        name: "The parent's Yard Log is found as a write that opens Yard Log finds it."
+      - key: 01a2a73e-8155-750c-9f25-d5ae247c4724
+        name: "The base branch that Yard Log records stays as it was."
+      - key: 01a2a73e-8155-750c-9f25-d5afd65d8a1b
+        name: "A write whose batch holds no block records the parent."
+      - key: 01a2a73e-8155-750c-9f25-d5b013802210
+        name: "The parent's Yard Log and its stage are left as they are."
   - key: 01a288ff-9939-705b-aa7c-fa5d920f9baf
     statement:
       form: unwanted
-      if: "a `loft yard write` is given `--parent` and Yard Log is already open, or no Yard Log of the parent's branch is found, or the parent's Yard Log cannot be read, is of a newer format, is closed, by its agent or by the merge, or holds no stage of that id"
+      if: "a `loft yard write` is given `--parent` and Yard Log already names a parent, or is open with a base branch other than the parent's branch, or no Yard Log of the parent's branch is found, or the parent's Yard Log cannot be read, is of a newer format, is closed, by its agent or by the merge, or holds no stage of that id"
       system: "the command"
       shall: "refuse, naming which of them."
     criteria:
       - key: 01a288ff-9939-705b-aa7c-fa5e4a67af38
-        name: "A `--parent` given to a write to an open Yard Log is refused, saying that Yard Log is already open."
+        name: "A `--parent` given to a write to a Yard Log that names a parent, the same one or another, is refused, saying that it names one already."
+      - key: 01a2a73e-8155-750c-9f25-d5b113c12ebe
+        name: "A `--parent` given to a write to an open Yard Log whose base branch is not the parent's branch is refused, naming both branches."
       - key: 01a289dc-c3f5-7356-a7da-e4e04aa9b63f
         name: "A Yard Log that another write opens after the command looked and before it writes is taken as already open."
       - key: 01a288ff-9939-705b-aa7c-fa5fc95f7a86
@@ -57,17 +76,19 @@ requirements:
   - key: 01a288ff-9939-705b-aa7c-fa62d8d7f12c
     statement:
       form: unwanted
-      if: "a write to a Yard Log that names a parent, or one that opens Yard Log with `--parent`, adds a stage whose id is the id of the parent's stage that opened it, in the parent's Yard Log as the command finds it"
+      if: "a write to a Yard Log that names a parent, or one given `--parent`, adds a stage whose id is the id of the parent's stage that opened it, in the parent's Yard Log as the command finds it"
       system: "the command"
       shall: "refuse the write, naming the stage and the parent's branch."
     criteria:
       - key: 01a288ff-9939-705b-aa7c-fa63ce7c5fd3
         name: "The refusal names the stage and the parent's branch, and says that the stage belongs to the parent's Yard Log."
       - key: 01a28946-8d6c-7209-8e65-cea5631255e3
-        name: "The write that opens Yard Log with `--parent` and adds a stage of the id that `--parent` names is refused."
+        name: "A write given `--parent` that adds a stage of the id that `--parent` names is refused."
       - key: 01a288ff-9939-705b-aa7c-fa64e81c54ce
         name: "No file is written."
       - key: 01a288ff-9939-705b-aa7c-fa65cb8f31b4
         name: "A stage of any other id is written as it would be."
       - key: 01a288ff-9939-705b-aa7c-fa66caeba465
         name: "Where the parent's Yard Log is not found or cannot be read, the write is not refused for it."
+      - key: 01a2a839-1b69-7300-881f-369abbe0b640
+        name: "Where Yard Log already holds a stage of that id, the write is not refused for it."

@@ -1,6 +1,7 @@
 //! Independent page server startup and recovery.
 use crate::common::served::Served;
 use crate::common::yard::Yard;
+use crate::common::yard::stream::stream_until;
 use serde_json::json;
 use std::fs;
 
@@ -266,9 +267,9 @@ fn an_open_stream_announces_a_deliberate_stop_before_closing() {
     )
     .unwrap();
     let mut reader = BufReader::new(stream);
-    assert!(super::logs::stream_until(&mut reader, "hello"));
+    assert!(stream_until(&mut reader, "hello"));
     assert!(yard.run(&["stop"]).status.success());
-    assert!(super::logs::stream_until(&mut reader, "stopped"));
+    assert!(stream_until(&mut reader, "stopped"));
 }
 
 #[test]
@@ -426,7 +427,7 @@ fn a_failed_join_and_a_wildcard_leave_the_original_stream_open() {
     )
     .unwrap();
     let mut reader = BufReader::new(stream);
-    assert!(super::logs::stream_until(&mut reader, "hello"));
+    assert!(stream_until(&mut reader, "hello"));
     let named = yard.home_file("server.json");
     assert_eq!(
         yard.run(&["serve", "--background", "--join", "--session", "bad/name"])
@@ -442,7 +443,7 @@ fn a_failed_join_and_a_wildcard_leave_the_original_stream_open() {
     );
     assert_eq!(yard.home_file("server.json"), named);
     assert!(yard.run(&["stop"]).status.success());
-    assert!(super::logs::stream_until(&mut reader, "stopped"));
+    assert!(stream_until(&mut reader, "stopped"));
 }
 
 #[test]

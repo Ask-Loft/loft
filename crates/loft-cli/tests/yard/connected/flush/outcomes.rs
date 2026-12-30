@@ -2,7 +2,8 @@
 //! Server holds leaves the outbox, a version it will never take is moved into `dead/` with the
 //! reason, a version it will take later stays, and an answer the flush cannot read settles
 //! nothing. A `400` or `413` without Yard Server's own code settles nothing either, and a `413`
-//! splits a batch of several versions in halves.
+//! splits a batch of several versions in halves. A file that is not an entry is in no batch: it
+//! is moved into `dead/` alone.
 
 use std::fs;
 
@@ -13,11 +14,11 @@ use crate::common::remote::signed_in::real_now;
 use crate::common::yard::Yard;
 use crate::yard::connected::mode::{
     STAGE_BATCH, connected, entries, flush, keys, later_after, notes, outbox, readdress,
-    records_sent, write,
+    records_sent, version_keys, write,
 };
 
 /// The files of `dead/`, each with the reason kept beside it.
-fn dead(yard: &Yard) -> Vec<(String, String)> {
+pub fn dead(yard: &Yard) -> Vec<(String, String)> {
     let dir = outbox(yard).join("dead");
     let Ok(listing) = fs::read_dir(&dir) else {
         return Vec::new();
@@ -36,7 +37,7 @@ fn dead(yard: &Yard) -> Vec<(String, String)> {
 
 /// Writes the stage offline and `count` notes for `server`'s address: the keys of the notes'
 /// entries.
-fn waiting(yard: &Yard, endpoint: &str, count: usize) -> Vec<String> {
+pub fn waiting(yard: &Yard, endpoint: &str, count: usize) -> Vec<String> {
     write(yard, STAGE_BATCH, &[]);
     write(yard, &notes(count), &connected(endpoint));
     keys(yard)
@@ -200,6 +201,37 @@ fn after_a_413_the_batch_s_one_entry_is_in_dead_with_the_status_and_code() {
     );
 }
 
+#[test]
+fn a_file_with_a_damaged_key_is_in_dead_alone_and_the_entries_around_it_are_sent() {
+    let yard = Yard::new();
+    let server = YardServer::accepting();
+    let put = waiting(&yard, &server.url(), 5);
+    // One digit is lost from the key of the entry in the middle, in its name and in its record.
+    let damaged = put[2][..put[2].len() - 1].to_owned();
+    let dir = outbox(&yard);
+    let whole = dir.join(format!("{}.json", put[2]));
+    let text = fs::read_to_string(&whole).unwrap();
+    fs::remove_file(&whole).unwrap();
+    fs::write(
+        dir.join(format!("{damaged}.json")),
+        text.replace(&put[2], &damaged),
+    )
+    .unwrap();
+    assert_eq!(keys(&yard)[2], damaged);
+    let (code, flushed) = flush(&yard, &connected(&server.url()));
+    assert_eq!((code, &flushed["outcome"]), (Some(0), &json!("sent")));
+    assert_eq!((&flushed["sent"], &flushed["dead"]), (&json!(4), &json!(1)));
+    assert_eq!(
+        version_keys(&records_sent(&server).concat()),
+        [&*put[0], &put[1], &put[3], &put[4]]
+    );
+    assert_eq!(
+        dead(&yard),
+        [(format!("{damaged}.json"), "not-an-entry".to_owned())]
+    );
+    assert_eq!(keys(&yard), Vec::<String>::new());
+}
+
 /// The number of records each request to `server` carried, in the order sent.
 fn batch_sizes(server: &YardServer) -> Vec<usize> {
     records_sent(server).iter().map(Vec::len).collect()
@@ -258,7 +290,8 @@ fn a_413_without_its_code_splits_a_batch_of_several_versions_as_well() {
     let server = YardServer::answering_with(413, "Request Entity Too Large");
     let put = waiting(&yard, &server.url(), 2);
     let (_, flushed) = flush(&yard, &connected(&server.url()));
-    assert_eq!(batch_sizes(&server), [2, 1]);
+    // The older half does not go either, and nor does the probe that follows it.
+    assert_eq!(batch_sizes(&server), [2, 1, 1]);
     assert_eq!(flushed["outcome"], "failed");
     assert_eq!(keys(&yard), put);
 }
@@ -276,12 +309,7 @@ fn after_a_413_to_a_batch_of_4_the_halves_go_older_first_and_none_is_moved_into_
     let (code, flushed) = flush(&yard, &connected(&server.url()));
     assert_eq!((code, &flushed["outcome"]), (Some(0), &json!("sent")));
     assert_eq!(batch_sizes(&server), [4, 2, 2]);
-    let held: Vec<Value> = server
-        .records()
-        .iter()
-        .map(|record| record["version"]["key"].clone())
-        .collect();
-    assert_eq!(held, put.iter().map(|key| json!(key)).collect::<Vec<_>>());
+    assert_eq!(version_keys(&server.records()), put);
     assert_eq!((&flushed["sent"], &flushed["dead"]), (&json!(4), &json!(0)));
     assert_eq!(dead(&yard), Vec::new());
     assert_eq!(keys(&yard), Vec::<String>::new());

@@ -1,6 +1,6 @@
 //! The versions of `git.yaml` in the outbox: each write in connected mode that saves the branch's
-//! position puts a version of it, the file as the write saved it, keyed before the versions of the
-//! blocks the same write saves.
+//! position puts a version of it, the file as the write saved it with its texts cleaned, keyed
+//! before the versions of the blocks the same write saves.
 
 use std::fs;
 

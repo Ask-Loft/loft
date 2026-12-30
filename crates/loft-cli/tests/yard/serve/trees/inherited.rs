@@ -9,10 +9,10 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use software_plant::GitScenario;
 
-use super::open_page;
 use crate::common::served::Served;
 use crate::common::yard::BRANCH;
-use crate::yard::serve::logs::{stream_until, tree, with_inherited};
+use crate::common::yard::stream::{expect_change, followed_stream, names_log};
+use crate::yard::serve::logs::{tree, with_inherited};
 
 #[test]
 fn each_tree_lists_only_its_current_branch_s_yard_log_and_its_repository_counts_the_inherited_ones()
@@ -77,15 +77,13 @@ fn a_repository_s_inherited_yard_logs_are_given_a_page_at_a_time_filtered_by_bra
 fn a_change_to_an_inherited_yard_log_reaches_open_pages_within_six_seconds() {
     let mut yard = with_inherited();
     let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
-    let mut reader = open_page(&served);
+    let mut reader = followed_stream(&yard, &served);
     // Written on `main`, whose Yard Log the page server's tree holds as inherited.
     yard.git = GitScenario::clean_on("main");
     let note = r#"[{"id": "n1", "kind": "note", "stage": "shape", "markdown": "Seen."}]"#;
     yard.write("s1", note, &[]);
-    assert!(
-        stream_until(&mut reader, "change"),
-        "no change within 6 seconds"
-    );
+    let limit = Duration::from_secs(6);
+    expect_change(&mut reader, limit, |change| names_log(change, "main"));
 }
 
 #[test]

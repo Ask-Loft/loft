@@ -5,8 +5,8 @@ use serde_json::json;
 
 use super::files::texts;
 use crate::http::Response;
+use crate::http::problem::refusal;
 use crate::remote::State;
-use crate::remote::problem::refusal;
 
 pub(super) fn published(state: &State, sequence: &str) -> Response {
     let found = state.held.as_ref().and_then(|held| {

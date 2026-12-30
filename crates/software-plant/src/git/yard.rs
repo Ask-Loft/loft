@@ -265,6 +265,11 @@ pub(super) fn outside(call: YardCall) -> Reply {
     }
 }
 
+/// The branch the worktree that holds `dir` is on.
+pub(super) fn branch<'a>(repository: &'a Repository, dir: &Path) -> Option<&'a str> {
+    worktrees::branch(repository, &repository.yard.worktrees, dir)
+}
+
 /// What `rev-parse --git-common-dir` prints: the path the scenario gives it, or `.git` at the top.
 fn common_dir(repository: &Repository) -> String {
     repository

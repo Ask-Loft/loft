@@ -16,7 +16,7 @@ requirements:
       form: ubiquitous
       system: "A `loft yard` command that an agent runs"
       shall: "take the calling agent's session with `--session <id>` and, for a subagent, its agent with `--agent <id>` and `--agent-type <type>`."
-    body: "The commands that an agent runs are `read`, `write`, `wait`, `withdraw`, `close`, `published` and `answer`; `answer` takes the session whose agent asked. `upgrade` is run by the person, `continue` records what a session continues, and `serve` and `protocol` act on no branch's Yard Log."
+    body: "The commands that an agent runs are `read`, `write`, `wait`, `withdraw`, `close`, `published` and `answer`; `answer` takes the session whose agent asked. `upgrade` and `backfill` are run by the person, `continue` records what a session continues, and `serve` and `protocol` act on no branch's Yard Log."
     criteria:
       - key: 01a1646f-546d-7042-befd-ea63f62a04eb
         name: "A command run without `--agent` acts for the session's main agent."

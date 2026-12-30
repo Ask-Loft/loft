@@ -75,7 +75,8 @@ says so and imports all the same.
 A server may also offer companion resources beside the document: other services on its origin,
 under the same sign-in, which its protected resource metadata lists. `loft remote set` and
 `loft remote login` then ask your consent once for the document and every companion resource,
-and keep the sign-in with them in `loft/remotes.json`. `loft` itself calls none of them yet:
+and keep the sign-in with them in `loft/remotes.json`. `loft yard flush` sends Yard Log to the one
+of the kind `yard`, a Yard Server, once `git config loft.yardServer true` turns connected mode on;
 `loft publish` and `loft pull` use the document's own access token. A companion resource on
 another origin than the address, or whose own metadata does not vouch for it, is left out with a
 warning; one whose metadata cannot be reached is left out with every one listed after it, so a

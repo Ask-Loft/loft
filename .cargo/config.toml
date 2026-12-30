@@ -11,8 +11,9 @@ LOFT_UPDATE_ENDPOINT = "http://127.0.0.1:9"
 # A dogfood `LOFT_YARD_HOME` is never inherited: every test keeps the machine's files in its own
 # home. An empty value is ignored, so `~/.yard/` of the home each test gives applies.
 LOFT_YARD_HOME = { value = "", force = true }
-# Connected mode is off in every process Cargo runs: a test that turns it on names a Yard Server
-# simulator of the Software Plant.
+# The two variables of connected mode are forced empty, so that no test inherits a Yard Server. A
+# kept sign-in with `loft.yardServer` turns connected mode on too, and a test has neither unless it
+# makes them, because its home and its git configuration are its own.
 LOFT_YARD_SERVER_ENDPOINT = { value = "", force = true }
 LOFT_YARD_SERVER_TOKEN = { value = "", force = true }
 

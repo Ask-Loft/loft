@@ -104,7 +104,7 @@ fn attempt(dir: &Path, args: &UpgradeArgs) -> Result<Ran, Failure> {
     for name in branches(&place.tree)? {
         let mut branch = Branch::at(YardGit::default(), place.on(&name), args.beyond.clone())?;
         // Another branch's Yard Log came with a merge or a branch cut from it: its files wait for
-        // the history sync, and only the worktree's own branch sends what its upgrade writes.
+        // `loft yard backfill`, and only the worktree's own branch sends what its upgrade writes.
         if place.branch.as_deref() != Some(name.as_str()) {
             branch.store = branch.store.with_outbox(None);
         }

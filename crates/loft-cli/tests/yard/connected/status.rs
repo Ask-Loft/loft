@@ -15,11 +15,11 @@ use crate::common::yard::{Yard, document};
 use crate::common::{EPOCH, Scratch};
 use crate::yard::connected::mode::{
     STAGE_BATCH, come_back_after, connected, flush, flush_json, flush_record, keys, notes, outbox,
-    pairs, put_off_record, write,
+    pairs, put_off_record, set_record_field, write,
 };
 
 /// `loft yard status` under `variables`, as text and as JSON.
-fn status(yard: &Yard, variables: &[(&'static str, String)]) -> (Output, Value) {
+pub fn status(yard: &Yard, variables: &[(&'static str, String)]) -> (Output, Value) {
     let text = yard
         .scratch
         .command(Some(&yard.git), &yard.clock)
@@ -43,7 +43,7 @@ fn lines(output: &Output) -> Vec<String> {
 }
 
 /// The line that starts with `key: `.
-fn line(output: &Output, key: &str) -> String {
+pub fn line(output: &Output, key: &str) -> String {
     lines(output)
         .into_iter()
         .find(|line| line.starts_with(&format!("{key}: ")))
@@ -80,6 +80,7 @@ fn with_connected_mode_on_status_names_the_address_and_counts_what_waits_for_it(
     assert_eq!(json["missing"], json!([]));
     assert_eq!(json["waiting"]["forAddress"], 3);
     assert_eq!(server.requests().len(), 0);
+    assert_eq!(json["why"], Value::Null);
     let said = String::from_utf8_lossy(&text.stdout).into_owned() + &json.to_string();
     assert!(!said.contains(TOKEN), "{said}");
 }
@@ -89,7 +90,10 @@ fn with_neither_variable_set_connected_mode_is_off() {
     let yard = Yard::new();
     let (text, json) = status(&yard, &[]);
     assert_eq!(line(&text, "connected mode"), "connected mode: off");
-    assert_eq!(json["connected"], false);
+    assert_eq!(
+        (&json["connected"], &json["why"]),
+        (&json!(false), &Value::Null)
+    );
     assert!(json.get("endpoint").is_none(), "{json}");
     assert_eq!(
         json["missing"],
@@ -124,6 +128,7 @@ fn with_one_variable_unset_or_empty_status_names_the_one_missing() {
             format!("connected mode: off; {missing} is unset or empty")
         );
         assert_eq!(json["missing"], json!([missing]));
+        assert_eq!(json["why"], format!("{missing} is unset or empty"));
     }
 }
 
@@ -149,8 +154,10 @@ fn with_both_variables_set_and_no_home_directory_known_status_says_so() {
         .args(["yard", "status"])
         .output()
         .unwrap();
-    let said = line(&output, "connected mode");
-    assert!(said.contains("no home directory is known"), "{said}");
+    assert_eq!(
+        line(&output, "connected mode"),
+        "connected mode: off; no home directory is known"
+    );
 }
 
 #[test]
@@ -170,7 +177,11 @@ fn waiting_counts_the_entries_for_other_addresses_put_off_and_of_a_newer_loft() 
     let (text, json) = status(&yard, &connected("http://127.0.0.1:1"));
     assert_eq!(
         line(&text, "waiting"),
-        "waiting: 2 for this address, 1 of them later; 1 for other addresses; 1 of a newer loft"
+        format!(
+            "waiting: 2 for this address, 1 of them later; 1 for other addresses; \
+             1 of a newer loft; later for `unknown_report_version`; nothing sends those for {}",
+            theirs.url()
+        )
     );
     assert_eq!(
         (
@@ -197,22 +208,95 @@ fn an_entry_counts_as_later_by_the_record_of_the_address_it_is_for_whatever_the_
     let (text, json) = status(&yard, &[]);
     assert_eq!(
         line(&text, "waiting"),
-        "waiting: 1 for http://127.0.0.1:1, 1 for http://127.0.0.1:2, 1 of them later"
+        "waiting: 1 for http://127.0.0.1:1, 1 for http://127.0.0.1:2, 1 of them later; \
+         later for `unknown_report_version`; \
+         nothing sends those for http://127.0.0.1:1, http://127.0.0.1:2"
     );
     assert_eq!(json["waiting"]["later"], json!(1));
     let (text, json) = status(&yard, &connected("http://127.0.0.1:1"));
     assert_eq!(
         line(&text, "waiting"),
-        "waiting: 1 for this address; 1 for other addresses, 1 of them later"
+        "waiting: 1 for this address; 1 for other addresses, 1 of them later; \
+         later for `unknown_report_version`; nothing sends those for http://127.0.0.1:2"
     );
     assert_eq!(json["waiting"]["later"], json!(1));
     assert_eq!(
         json["waiting"]["byAddress"],
         json!([
-            {"address": "http://127.0.0.1:1", "waiting": 1, "later": 0},
-            {"address": "http://127.0.0.1:2", "waiting": 1, "later": 1},
+            {"address": "http://127.0.0.1:1", "waiting": 1, "later": 0, "codes": [],
+             "sendable": true},
+            {"address": "http://127.0.0.1:2", "waiting": 1, "later": 1,
+             "codes": ["unknown_report_version"], "sendable": false},
         ])
     );
+}
+
+/// Marks each version of `later`, a key and its code, as put off for `endpoint`.
+fn put_off(yard: &Yard, endpoint: &str, later: &Value) {
+    let mut record = put_off_record("");
+    record["later"] = later.clone();
+    fs::write(flush_json(yard), json!({ endpoint: record }).to_string()).unwrap();
+}
+
+#[test]
+fn each_code_that_waiting_versions_are_put_off_for_is_named_once() {
+    let yard = Yard::new();
+    let endpoint = "http://127.0.0.1:1";
+    write(&yard, STAGE_BATCH, &connected(endpoint));
+    write(&yard, &notes(3), &connected(endpoint));
+    let put = keys(&yard);
+    let gone = "00000000-0000-7000-8000-000000000000";
+    let later = json!({
+        &put[0]: "no-answer", &put[1]: "403 forbidden", &put[2]: "no-answer", gone: "413",
+    });
+    put_off(&yard, endpoint, &later);
+    let (text, json) = status(&yard, &connected(endpoint));
+    assert_eq!(
+        line(&text, "waiting"),
+        "waiting: 4 for this address, 3 of them later; later for `403 forbidden`, `no-answer`"
+    );
+    let by_address = &json["waiting"]["byAddress"][0];
+    assert_eq!(by_address["later"], 3);
+    assert_eq!(by_address["codes"], json!(["403 forbidden", "no-answer"]));
+}
+
+#[test]
+fn one_code_of_two_addresses_is_named_once_in_the_line_and_for_each_in_the_document() {
+    let yard = Yard::new();
+    let endpoints = ["http://127.0.0.1:1", "http://127.0.0.1:2"];
+    write(&yard, STAGE_BATCH, &connected(endpoints[0]));
+    write(&yard, &notes(1), &connected(endpoints[1]));
+    let put = keys(&yard);
+    let records = json!({
+        endpoints[0]: put_off_record(&put[0]), endpoints[1]: put_off_record(&put[1]),
+    });
+    fs::write(flush_json(&yard), records.to_string()).unwrap();
+    let (text, json) = status(&yard, &connected(endpoints[0]));
+    let said = line(&text, "waiting");
+    assert_eq!(said.matches("unknown_report_version").count(), 1, "{said}");
+    for one in json["waiting"]["byAddress"].as_array().unwrap() {
+        assert_eq!(one["codes"], json!(["unknown_report_version"]));
+    }
+}
+
+#[test]
+fn what_a_server_said_is_escaped_in_the_lines_and_whole_in_the_document() {
+    const SAID: &str = "x\u{1b}[2J";
+    let yard = Yard::new();
+    let endpoint = "http://127.0.0.1:1";
+    write(&yard, STAGE_BATCH, &connected(endpoint));
+    put_off(&yard, endpoint, &json!({ &keys(&yard)[0]: SAID }));
+    set_record_field(&yard, endpoint, "why", json!(SAID));
+    let (text, json) = status(&yard, &connected(endpoint));
+    for (key, end) in [
+        ("waiting", "; later for `x\\u{1b}[2J`"),
+        ("last attempt", " sent: x\\u{1b}[2J"),
+    ] {
+        let said = line(&text, key);
+        assert!(said.ends_with(end), "{said:?}");
+    }
+    assert_eq!(json["waiting"]["byAddress"][0]["codes"], json!([SAID]));
+    assert_eq!(json["lastAttempt"]["why"], SAID);
 }
 
 #[test]
@@ -223,13 +307,16 @@ fn with_connected_mode_off_waiting_counts_every_entry_with_its_address() {
     let (text, json) = status(&yard, &[]);
     assert_eq!(
         line(&text, "waiting"),
-        "waiting: 1 for http://127.0.0.1:1, 2 for http://127.0.0.1:2"
+        "waiting: 1 for http://127.0.0.1:1, 2 for http://127.0.0.1:2; \
+         nothing sends those for http://127.0.0.1:1, http://127.0.0.1:2"
     );
     assert_eq!(
         json["waiting"]["byAddress"],
         json!([
-            {"address": "http://127.0.0.1:1", "waiting": 1, "later": 0},
-            {"address": "http://127.0.0.1:2", "waiting": 2, "later": 0},
+            {"address": "http://127.0.0.1:1", "waiting": 1, "later": 0, "codes": [],
+             "sendable": false},
+            {"address": "http://127.0.0.1:2", "waiting": 2, "later": 0, "codes": [],
+             "sendable": false},
         ])
     );
 }
@@ -345,6 +432,18 @@ fn dead_lists_each_file_with_its_reason_in_the_order_of_their_names() {
 }
 
 #[test]
+fn a_file_s_name_and_its_reason_are_escaped_in_its_dead_line_and_whole_in_the_document() {
+    const NAME: &str = "a\u{202e}.json";
+    const REASON: &str = "refused x\u{1b}[2J";
+    let yard = Yard::new();
+    dead(&yard, NAME, Some(REASON));
+    let (text, json) = status(&yard, &[]);
+    let said = lines(&text).pop().unwrap();
+    assert_eq!(said, r"dead a\u{202e}.json: refused x\u{1b}[2J");
+    assert_eq!(json["dead"], json!([{ "file": NAME, "reason": REASON }]));
+}
+
+#[test]
 fn with_no_file_in_dead_the_line_reads_dead_none_and_no_file_line_follows() {
     let yard = Yard::new();
     let (text, json) = status(&yard, &[]);
@@ -395,7 +494,7 @@ fn with_connected_mode_off_and_no_home_directory_known_status_says_no_home_is_kn
         .unwrap();
     let json = document("status", &output);
     assert_eq!(
-        (&json["connected"], &json["homeKnown"]),
-        (&json!(false), &json!(false))
+        (&json["connected"], &json["homeKnown"], &json["why"]),
+        (&json!(false), &json!(false), &Value::Null)
     );
 }

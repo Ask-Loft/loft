@@ -225,6 +225,13 @@ fn the_yard_skill_tells_the_agent_to_open_a_stage_in_another_worktree_before_it_
 }
 
 #[test]
+fn the_yard_skill_tells_the_agent_to_name_the_branch_beside_the_tree() {
+    says(&[
+        "Name the branch you mean beside the tree, so that the call is refused where the worktree is on another branch by then",
+    ]);
+}
+
+#[test]
 fn the_yard_skill_tells_the_agent_to_open_a_stage_for_each_step_and_end_it() {
     says(&[
         "Before each step of the work, write a stage for it, `active`, with a goal that names what the step leaves done",

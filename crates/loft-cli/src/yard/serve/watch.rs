@@ -19,7 +19,7 @@ use yardlog::codec::session::FOLDERS;
 use yardlog_store::YARD;
 use yardlog_store::git::{GIT_DIR_NAME, YardGit};
 use yardlog_store::home::Home;
-use yardlog_store::session::{branches, live_dir};
+use yardlog_store::session::{live_dir, outermost};
 
 use super::live::{Area, Digests};
 use crate::yard::page::served;
@@ -141,7 +141,7 @@ pub fn swept(served: &[PathBuf], current: &BTreeSet<(String, String)>) -> Digest
     let mut digests = Digests::new();
     for tree in served {
         let shown = tree.display().to_string();
-        for branch in branches(tree).unwrap_or_default() {
+        for branch in outermost(tree).unwrap_or_default() {
             let key = (shown.clone(), branch);
             if current.contains(&key) {
                 continue;

@@ -1,6 +1,7 @@
 //! Which Yard Log a call reaches: the one of the branch that the worktree holding the call's
 //! directory is on, under `.yard/` at the top of that worktree, opened by the first write on the
-//! branch with a key of its own; never one on a detached HEAD or outside a repository.
+//! branch with a key of its own; never one on a detached HEAD or outside a repository. And the
+//! branches listed where a folder under `.yard/` is a symbolic link.
 
 use std::fs;
 
@@ -164,4 +165,52 @@ fn a_branch_name_that_cannot_name_a_folder_is_refused() {
             "{branch}: {error}"
         );
     }
+}
+
+/// A worktree that holds the Yard Log of each of `branches`.
+#[cfg(unix)]
+fn holding_logs(branches: &[&str]) -> Tree {
+    let tree = Tree::new();
+    for branch in branches {
+        write(&tree.store(branch), &stage("design"));
+    }
+    tree
+}
+
+#[cfg(unix)]
+#[test]
+fn the_yard_logs_behind_a_link_that_stands_for_a_branch_s_folder_are_listed_by_their_paths() {
+    use std::os::unix::fs::symlink;
+
+    use yardlog_store::session::{branches, outermost};
+
+    let tree = holding_logs(&["main"]);
+    let other = holding_logs(&["feat/x", "fix", "fix/login"]);
+    let (yard, theirs) = (tree.top().join(".yard"), other.top().join(".yard"));
+    symlink(theirs.join("fix"), yard.join("fix")).unwrap();
+    symlink(theirs.join("feat"), yard.join("feat")).unwrap();
+    // In the folder of a Yard Log, where a link is that Yard Log's own.
+    symlink(theirs.join("fix"), yard.join("main/below")).unwrap();
+    symlink(theirs.join("fix"), yard.join(".hidden")).unwrap();
+    let listed = branches(&tree.top()).unwrap();
+    assert_eq!(listed, ["feat/x", "fix", "fix/login", "main"]);
+    assert_eq!(outermost(&tree.top()).unwrap(), ["feat/x", "fix", "main"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn no_link_behind_a_followed_link_is_followed_so_one_that_leads_back_ends_the_listing() {
+    use std::os::unix::fs::symlink;
+
+    use yardlog_store::session::{branches, outermost};
+
+    let (tree, other) = (holding_logs(&["main"]), holding_logs(&["fix"]));
+    let (yard, theirs) = (tree.top().join(".yard"), other.top().join(".yard"));
+    symlink("itself", yard.join("itself")).unwrap();
+    symlink(".", yard.join("above")).unwrap();
+    symlink(&theirs, yard.join("other")).unwrap();
+    symlink(&yard, theirs.join("back")).unwrap();
+    let expected = ["above/main", "main", "other/fix"];
+    assert_eq!(branches(&tree.top()).unwrap(), expected);
+    assert_eq!(outermost(&tree.top()).unwrap(), expected);
 }

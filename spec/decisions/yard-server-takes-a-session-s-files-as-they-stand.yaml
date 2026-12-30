@@ -76,6 +76,9 @@ consequences:
   - key: 01a27e7b-9a75-77e2-9f52-b44586e5afc4
     kind: cost
     statement: "What a session did after the last write of Yard Log reaches Yard Server only with the next write or the close."
+  - key: 01a2a73e-8155-750c-9f25-d5a15573be94
+    kind: cost
+    statement: "Yard Server gets no version of a session file that a later write replaced before it was sent."
   - key: 01a27e80-bc14-7086-ae43-266098afcfa5
     kind: risk
     statement: "Yard Server takes the newest version of a session file by its key, whose order rests on the machine's clock."

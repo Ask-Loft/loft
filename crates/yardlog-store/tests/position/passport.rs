@@ -14,7 +14,7 @@ use crate::common::{Tree, agent, at, read, write};
 use crate::outbox::{ENDPOINT, entries, outbox, records};
 
 /// The store of `branch`'s Yard Log in connected mode, opening it with its first write.
-fn connected(tree: &Tree, branch: &str) -> YardStore {
+pub fn connected(tree: &Tree, branch: &str) -> YardStore {
     tree.store(branch)
         .with_outbox(Some(outbox(&tree.scratch, ENDPOINT)))
 }
@@ -31,7 +31,8 @@ fn key(record: &Value) -> String {
     record["version"]["key"].as_str().unwrap().to_owned()
 }
 
-fn close_yard_log(store: &YardStore) {
+/// Closes the Yard Log of `store`.
+pub fn close_yard_log(store: &YardStore) {
     store
         .update(|current: Option<YardLog>| {
             let mut log = current.expect("an open Yard Log");

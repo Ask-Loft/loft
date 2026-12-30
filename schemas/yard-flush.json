@@ -30,7 +30,7 @@
             "busy",
             "paused"
           ],
-          "description": "off: connected mode is off; empty: the outbox holds no entry for the address; sent: every batch the run took went; failed: a batch did not go, or an entry could not be settled, and errors says why; busy: another flush holds ~/.yard/flush.lock, and no request was made; paused: Yard Server asked to come back later, or the flush keeps away after runs that made a request and failed, and that time has not come."
+          "description": "The first of failed, paused, sent and empty that the run came to at an address, where it sends to several. off: there is no address to send to, since the two variables name none and no kept sign-in covers a Yard Server; empty: the outbox holds no entry that the run may send now; sent: the run got past every batch it took, though a version that did not go alone may be marked later; failed: neither a batch nor its probe, another entry sent alone, went, no kept sign-in gave a token, Yard Server refused it, or an entry could not be settled, and errors says why, naming the address where the run sends to several; busy: another flush holds ~/.yard/flush.lock, and no request was made; paused: Yard Server asked to come back later, or the flush keeps away after runs that made a request and failed, and that time has not come."
         },
         "sent": {
           "type": "integer",
@@ -40,17 +40,17 @@
         "remaining": {
           "type": "integer",
           "minimum": 0,
-          "description": "The entries for the address left in the outbox, other than those counted in later and skipped."
+          "description": "The entries for the addresses of the run left in the outbox, other than those counted in later and skipped."
         },
         "later": {
           "type": "integer",
           "minimum": 0,
-          "description": "The entries for the address whose versions Yard Server will take later; they stay in the outbox."
+          "description": "The entries for the addresses of the run whose versions are marked later, as ones Yard Server will take later or ones that did not go alone; they stay in the outbox."
         },
         "skipped": {
           "type": "integer",
           "minimum": 0,
-          "description": "The entries of a newer yardlog-outbox version passed over."
+          "description": "The entries of a newer yardlog-outbox version passed over, each counted once."
         },
         "dead": {
           "type": "integer",
@@ -63,7 +63,7 @@
             "null"
           ],
           "format": "date-time",
-          "description": "The time, in UTC, before which no run makes a request to the address, where one is recorded and has not passed; null where none is. Whoever runs the flush in the background starts none before it."
+          "description": "The earliest time, in UTC, at which a run may make a request to an address left waiting, where a pause is recorded and has not passed; null where a run may make one at once. Whoever runs the flush in the background starts none before it at a beat."
         },
         "errors": {
           "type": "array",
@@ -135,6 +135,7 @@
           "type": "string",
           "enum": [
             "yard-server",
+            "sign-in",
             "outbox"
           ]
         },

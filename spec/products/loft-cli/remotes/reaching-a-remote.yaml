@@ -20,7 +20,7 @@ requirements:
       - key: 01a202c3-d202-749b-a2d8-738b742f78ea
         name: "`resource`, `accessToken` and `expiresAt` are those of the remote's protected resource, and `refreshToken` is the sign-in's one refresh token."
       - key: 01a202c3-d202-749b-a2d8-738c8b53bef8
-        name: "`resources` lists each companion resource that the sign-in asked for, as an object of its `resource` and its `kind`, and of the `accessToken` and `expiresAt` of the access token last issued for it once a refresh has issued one."
+        name: "`resources` lists each companion resource that the sign-in asked for, as an object of its `resource` and its `kind`, and of the `accessToken`, `expiresAt` and `expiresIn` of the access token last issued for it once a refresh has issued one."
       - key: 01a156aa-d531-70a7-88e0-0befdde18d29
         name: "An address that the file does not name has no sign-in in the file."
       - key: 01a2067e-f638-7716-98e2-ec1c53e34e5d

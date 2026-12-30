@@ -1,7 +1,10 @@
 //! A wave's Yard Log nested under its parent's stage (the Feature "Nest a branch under a stage"):
 //! the write that opens it with `--parent <branch>:<stage id>` records the parent and takes the
-//! parent's branch as its base, a `--parent` that names nothing open is refused, and a write in
-//! the wave that adds the parent's stage is refused.
+//! parent's branch as its base, a later write records it where that is the base already, a
+//! `--parent` that names nothing open is refused, and a write in the wave that adds the parent's
+//! stage is refused.
+
+mod later;
 
 use std::fs;
 
@@ -29,25 +32,28 @@ const PLAN: &str = r#"[
 
 const BUILD: &str = r#"[{"id": "build", "kind": "stage", "title": "Build", "status": "active"}]"#;
 
+/// A batch that adds a second stage of the wave's own.
+const REVIEW: &str = r#"[{"id": "review", "kind": "stage", "title": "Review"}]"#;
+
 /// A batch that adds a stage of the parent's stage's id, `w4`.
 const W4: &str = r#"[{"id": "w4", "kind": "stage", "title": "Wave 4"}]"#;
 
-/// A Yard on the wave's branch whose parent's Yard Log, of `feat/product`, lies in the worktree
-/// `parent`, which git lists on that branch.
+/// A Yard on the wave's branch, cut from another wave, whose parent's Yard Log, of `feat/product`,
+/// lies in the worktree `parent`, which git lists on that branch, written by a session of its own.
 fn nested() -> (Yard, Scratch) {
     let mut yard = Yard::on(WAVE);
     let parent = Scratch::empty();
     yard.git = on(PRODUCT);
-    yard.write("s1", PLAN, &["--tree", &path(&parent)]);
-    yard.git = wave_git(&yard, &parent);
+    yard.write("s0", PLAN, &["--tree", &path(&parent)]);
+    yard.git = wave_git(&yard, &parent, "feat/w3");
     (yard, parent)
 }
 
-/// git as the wave's worktree sees it: on the wave's branch, cut from another wave, with the
+/// git as the wave's worktree sees it: on the wave's branch, cut from `cut_from`, with the
 /// parent's worktree on `feat/product`.
-fn wave_git(yard: &Yard, parent: &Scratch) -> GitScenario {
+fn wave_git(yard: &Yard, parent: &Scratch, cut_from: &str) -> GitScenario {
     on(WAVE)
-        .cut_from("feat/w3")
+        .cut_from(cut_from)
         .with_worktree(&path(parent), HEAD, Some(PRODUCT))
         .with_worktree(&path(&yard.scratch), HEAD, Some(WAVE))
 }
@@ -129,19 +135,6 @@ fn a_wave_opened_without_parent_records_no_parent() {
     let root = root(&yard, WAVE);
     assert!(!root.contains("parent"), "{root}");
     assert!(root.contains("base: \"feat/w3\"\n"), "{root}");
-}
-
-#[test]
-fn a_parent_given_to_a_write_to_an_open_yard_log_is_refused_and_writes_nothing() {
-    let (yard, _parent) = nested();
-    write(&yard, BUILD, &[]);
-    let before = snapshot(&yard.scratch.0);
-    let (code, written) = write(&yard, BUILD, &["--parent", PARENT]);
-    assert_eq!(code, Some(1));
-    let (kind, message) = refusal(&written);
-    assert_eq!(kind, "parent");
-    assert!(message.contains("already open"), "{message}");
-    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
 }
 
 #[test]

@@ -21,7 +21,7 @@ use yardlog_store::git::{RootFile, YardGit};
 use yardlog_store::{Held, Place, YardStore, YardStoreError};
 
 use crate::out::errln;
-use crate::yard::args::{Beyond, DEFAULT_BASE, DEFAULT_PORT};
+use crate::yard::args::{Beyond, DEFAULT_BASE, DEFAULT_PORT, OnBranch};
 use crate::yard::failure::{self, Failure};
 use crate::yard::page::{self, sessions};
 
@@ -33,16 +33,18 @@ pub struct Branch {
 }
 
 impl Branch {
-    /// The Yard Log of the branch the worktree holding `dir` is on.
-    pub fn locate(dir: &Path, beyond: Beyond) -> Result<Self, Failure> {
+    /// The Yard Log of the branch the worktree holding `dir` is on, refused as [`located`] refuses
+    /// it, before anything of Yard Log is read or written.
+    pub fn locate(dir: &Path, on: impl Into<OnBranch>) -> Result<Self, Failure> {
+        let on = on.into();
         let git = YardGit::default();
-        let place = Place::locate(&git, dir)?;
-        Self::at(git, place, beyond)
+        let place = located(&git, dir, on.branch.as_deref())?;
+        Self::at(git, place, on.page)
     }
 
     /// The Yard Log of the branch `place` is on.
     pub fn at(git: YardGit, place: Place, beyond: Beyond) -> Result<Self, Failure> {
-        let store = YardStore::new(place)?.with_outbox(crate::yard::connected::flush::outbox());
+        let store = YardStore::new(place)?.finding_outbox(crate::yard::connected::mode::outbox);
         Ok(Self { git, store, beyond })
     }
 
@@ -285,6 +287,35 @@ impl Sighting {
         let merge = ship::merge_from_base(log, self.shown);
         ship::seen(log, merge, (actor, at), &self.facts);
     }
+}
+
+/// The worktree that holds `dir`, refused where it is not on `named`, the branch `--branch` names.
+pub fn located(git: &YardGit, dir: &Path, named: Option<&str>) -> Result<Place, Failure> {
+    let place = Place::locate(git, dir)?;
+    hold_to(&place, named)?;
+    Ok(place)
+}
+
+/// Refuses `place` where `named`, the branch `--branch` names, is another than the one its worktree
+/// is on. It is held to the very reading of git the command then acts by, so that the command
+/// reaches the Yard Log of the branch named or none. A switch of the worktree after that reading,
+/// as while a write waits for Yard Log's lock, is not seen: the write goes to the folder of the
+/// branch named all the same.
+fn hold_to(place: &Place, named: Option<&str>) -> Result<(), Failure> {
+    let Some(named) = named.filter(|named| place.checked_out.as_deref() != Some(*named)) else {
+        return Ok(());
+    };
+    let on = match &place.checked_out {
+        Some(branch) => format!("the branch `{branch}`"),
+        None => "a detached HEAD".to_owned(),
+    };
+    Err(Failure::one(
+        "branch",
+        format!(
+            "{}: the worktree is on {on}, not on `{named}`, the branch `--branch` names",
+            place.tree.display()
+        ),
+    ))
 }
 
 /// Why a change under Yard Log's lock was not applied: the store failed, or the change refused

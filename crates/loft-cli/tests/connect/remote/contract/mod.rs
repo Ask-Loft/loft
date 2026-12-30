@@ -21,7 +21,7 @@ mod writes;
 use std::time::Duration;
 
 use serde_json::{Value, json};
-use software_plant::remote::problem::CODES;
+use software_plant::http::problem::CODES;
 use software_plant::remote::{Remote, RemoteScenario, StoredState, TOKEN};
 
 use crate::common::remote::calls::{Answer, agent, call};

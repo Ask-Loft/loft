@@ -44,6 +44,7 @@ fn a_subagents_command_that_names_no_agent_is_denied_as_acting_for_the_main_agen
         "loft yard task t-1 --state done --session s1",
         "loft yard assembly pause --session s1 --host claude-code",
         "loft yard write --session s1 --input \"$TMPDIR/blocks.json\" --send",
+        "loft yard write --session s1 --input - --branch \"$BRANCH\"",
     ] {
         let reason = refusal(&yard, &as_worker(&yard, command)).expect(command);
         assert!(reason.contains("main agent"), "{reason}");

@@ -44,6 +44,7 @@ use yardlog_store::home::{Home, HomeFile};
 
 use super::args::{DEFAULT_PORT, host};
 use super::commands::protocol;
+use super::connected::mode;
 use super::failure::Failure;
 use super::page::{served, sessions};
 use crate::finish::Finished;
@@ -287,6 +288,7 @@ fn serve(
     listener: Listener,
     restored: bool,
 ) -> Result<Started, Failure> {
+    mode::go_without_variables();
     let instance = uuid::Uuid::new_v4().to_string();
     let token = token(&home)?;
     let recorded = json!({

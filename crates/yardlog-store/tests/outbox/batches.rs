@@ -10,7 +10,7 @@ use crate::common::Scratch;
 use crate::outbox::{ENDPOINT, entry, outbox, padded};
 
 /// The name of the entry file of the version `n`.
-fn name(n: u32) -> String {
+pub(super) fn name(n: u32) -> String {
     format!("00000000-0000-7000-8000-{n:012}.json")
 }
 
@@ -33,7 +33,7 @@ fn taken(scratch: &Scratch) -> Vec<String> {
         .collect()
 }
 
-fn key(n: u32) -> String {
+pub(super) fn key(n: u32) -> String {
     name(n).trim_end_matches(".json").to_owned()
 }
 
@@ -119,6 +119,29 @@ fn an_entry_whose_record_holds_no_version_key_is_moved_into_dead_and_the_others_
 }
 
 #[test]
+fn an_entry_whose_version_s_key_is_not_canonical_is_moved_into_dead_and_the_others_are_taken() {
+    for damaged in [
+        "00000000-0000-7000-8000-00000000000A",
+        "00000000000070008000000000000002",
+        "00000000-0000-7000-8000-00000000000",
+        "not-a-key",
+    ] {
+        let scratch = Scratch::new();
+        put(&scratch, ENDPOINT, 1, 10);
+        let record = format!(r#"{{"record":"version","version":{{"key":"{damaged}"}}}}"#);
+        let file = format!("{damaged}.json");
+        scratch.put(
+            &format!(".yard/outbox/{file}"),
+            &yardlog::codec::connected::entry::write(ENDPOINT, &record),
+        );
+        put(&scratch, ENDPOINT, 3, 10);
+        assert_eq!(taken(&scratch), [key(1), key(3)], "{damaged}");
+        assert!(scratch.0.join(".yard/outbox/dead").join(&file).is_file());
+        assert_eq!(reason(&scratch, &file).as_deref(), Some("not-an-entry\n"));
+    }
+}
+
+#[test]
 fn an_entry_named_by_another_key_than_its_version_s_is_moved_into_dead_and_the_others_are_taken() {
     let scratch = Scratch::new();
     put(&scratch, ENDPOINT, 1, 10);
@@ -199,21 +222,58 @@ fn a_missing_outbox_has_nothing_to_survey() {
 }
 
 #[test]
-fn an_outbox_holds_one_entry_to_send_where_one_for_its_address_waits_past_those_passed_over() {
+fn an_outbox_holds_one_entry_to_send_where_one_for_an_address_waits_past_those_passed_over() {
     let scratch = Scratch::new();
     put(&scratch, ENDPOINT, 1, 10);
     put(&scratch, "https://other.example", 2, 10);
-    let passed = std::iter::once(key(1)).collect();
-    assert!(!outbox(&scratch, ENDPOINT).holds_one_after(&passed).unwrap());
-    put(&scratch, ENDPOINT, 3, 10);
     scratch.put(&format!(".yard/outbox/{}", name(4)), "{not json");
-    assert!(outbox(&scratch, ENDPOINT).holds_one_after(&passed).unwrap());
-    assert!(scratch.0.join(".yard/outbox").join(name(4)).is_file());
+    let dir = scratch.0.join(".yard/outbox");
+    let passed = std::iter::once(key(1)).collect();
+    let holds = |endpoints: &[&str]| {
+        let endpoints = endpoints.iter().map(|one| (*one).to_owned()).collect();
+        outbox::holds_one(&dir, &endpoints, &passed).unwrap()
+    };
+    assert!(!holds(&[ENDPOINT]));
+    assert!(!holds(&[]));
+    assert!(holds(&[ENDPOINT, "https://other.example"]));
+    put(&scratch, ENDPOINT, 5, 10);
+    assert!(holds(&[ENDPOINT]));
+    assert!(dir.join(name(4)).is_file());
 }
 
 #[test]
-fn an_empty_or_missing_outbox_holds_no_entry_to_send() {
+fn the_entry_some_places_before_the_newest_is_counted_on_from_the_newest_past_the_oldest() {
     let scratch = Scratch::new();
-    let none = std::collections::BTreeSet::new();
-    assert!(!outbox(&scratch, ENDPOINT).holds_one_after(&none).unwrap());
+    for n in [1, 3, 5] {
+        put(&scratch, ENDPOINT, n, 10);
+    }
+    put(&scratch, "https://other.example", 6, 10);
+    scratch.put(&format!(".yard/outbox/{}", name(4)), "{not json");
+    scratch.put(&format!(".yard/outbox/{}", name(7)), &entry(ENDPOINT, 7, 2));
+    let before = scratch.snapshot();
+    let found = |places: usize, passed: &[u32]| {
+        let passed = passed.iter().map(|n| key(*n)).collect();
+        let entry = outbox(&scratch, ENDPOINT).before_newest(places, &passed);
+        entry.unwrap().map(|entry| entry.key)
+    };
+    for (places, n) in [(0, 5), (1, 3), (2, 1), (3, 5), (7, 3)] {
+        assert_eq!(found(places, &[]), Some(key(n)), "{places}");
+    }
+    assert_eq!(found(0, &[5]), Some(key(3)));
+    assert_eq!(found(2, &[5]), Some(key(3)));
+    assert_eq!(found(4, &[1, 3, 5]), None);
+    assert_eq!(scratch.snapshot(), before);
+}
+
+#[test]
+fn an_outbox_is_empty_that_is_missing_or_holds_no_file_that_may_be_an_entry() {
+    let scratch = Scratch::new();
+    let dir = scratch.0.join(".yard/outbox");
+    assert!(outbox::is_empty(&dir).unwrap());
+    for name in [".1.json", "note.txt", "dead/1.json"] {
+        scratch.put(&format!(".yard/outbox/{name}"), "{}");
+        assert!(outbox::is_empty(&dir).unwrap(), "{name}");
+    }
+    put(&scratch, ENDPOINT, 1, 10);
+    assert!(!outbox::is_empty(&dir).unwrap());
 }

@@ -32,7 +32,9 @@ page lists each simulator, what a test scripts with it and where its harness lie
   create, an import or a publish, its problem documents and `Retry-After`, and silence or a
   refused port. The same server is the authorization server: its metadata, registration, an
   authorization endpoint that consents or refuses, and a token endpoint that exchanges a code
-  under PKCE and rotates, refuses or lapses a refresh. It records every request. A test reaches
+  under PKCE and rotates, refuses or lapses a refresh. A scenario can put a Yard Server simulator
+  behind a companion resource (`Companion::before_yard_server`), under the access tokens issued for
+  that resource; `Remote::records` gives what it holds. It records every request. A test reaches
   it with `LOFT_REMOTE_ENDPOINT` and `LOFT_REMOTE_TOKEN`, which bypass the sign-in, or signs in
   to it as a person would; `tests/common/remote/signed_in.rs` and
   `tests/common/remote/connected.rs` hold the harness.
@@ -43,12 +45,14 @@ page lists each simulator, what a test scripts with it and where its harness lie
 - **Yard Server**: `software_plant::YardServer` takes batches of versions at
   `POST <address>/batches` on a loopback port under one bearer token and answers each version
   with its outcome (`yardlog-answer/1`); it can also fail, ask to come back later, refuse or put
-  off the versions a test names, answer as a proxy would, limit a body's size, stay silent, refuse
-  the connection or hang up, and it records every request and record. A test turns connected mode
-  on with `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN`; `tests/yard/connected/`
-  holds the harness, the scenarios a real server cannot be scripted with and the contract suite,
-  whose real half runs on demand against `LOFT_YARD_SERVER_CONTRACT_ADDRESS` and
-  `LOFT_YARD_SERVER_CONTRACT_TOKEN`.
+  off the versions a test names, let no batch through that holds a version a test names, answer as
+  a proxy would, limit a body's size, stay silent, refuse the connection or hang up, and it records
+  every request and record. A test turns connected mode on with `LOFT_YARD_SERVER_ENDPOINT` and
+  `LOFT_YARD_SERVER_TOKEN`, or as a person does: with a kept sign-in to a remote simulator that has
+  a Yard Server behind its companion resource, and `loft.yardServer` in the test's git scenario.
+  `tests/yard/connected/` holds the harness, that of the sign-in in `sign_in/`, the scenarios a
+  real server cannot be scripted with and the contract suite, whose real half runs on demand
+  against `LOFT_YARD_SERVER_CONTRACT_ADDRESS` and `LOFT_YARD_SERVER_CONTRACT_TOKEN`.
 - **the developer's toolchain**: `software_plant::ToolchainScenario` scripts the answer of each
   program the quality gate runs by the longest matching start of its arguments, records each
   call, and exits 2 on an unscripted one. The gate's tests run the unchanged gate in front of it.

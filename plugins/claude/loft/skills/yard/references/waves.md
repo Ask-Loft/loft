@@ -13,12 +13,16 @@ parent merges into its own base after the last wave.
 The parent's Yard Log keeps one stage for each wave, written `planned` while the wave runs, and
 never `active`, since an active stage is the agent's own working stage.
 
-A Yard Log takes its parent only as it opens, and a plan or a question recorded first opens it
-without one. So the agent that cuts a wave's branch opens the wave's Yard Log at once, before any
-work on the wave, with a write in the wave's worktree that names the parent's branch and the
-parent's stage that opens the wave, from the parent's plan; the write may hold no block. The wave
-takes the parent's branch as its base, and a write in the wave that adds the parent's stage is
-refused, since that stage belongs to the parent's Yard Log.
+The agent that cuts a wave's branch opens the wave's Yard Log at once, before any work on the wave,
+with a write in the wave's worktree that names the parent's branch and the parent's stage that
+opens the wave, from the parent's plan; the write may hold no block. The wave takes the parent's
+branch as its base, and a write in the wave that adds the parent's stage is refused, since that
+stage belongs to the parent's Yard Log.
+
+Where another write opened the wave's Yard Log first, such as a plan or a question recorded for
+you, a later write can still name the parent, in the same way, if the base branch recorded is the
+parent's branch. With another base branch, as for a branch cut from `HEAD`, the wave names no
+parent, since no write changes the base.
 
 Where a branch is cut from a branch whose Yard Log is open and no plan names that stage, as for a
 branch cut by hand, ask the person which stage of the parent the branch is a wave of.
@@ -37,8 +41,8 @@ the scope.
 
 ## A wave's parent in Claude Code
 
-Open a wave's Yard Log with `yard_write`, its `parent` as `BRANCH:STAGE` and its `tree` set to
-the wave's worktree; its `batch` may be empty.
+Open a wave's Yard Log with `yard_write`, its `parent` as `BRANCH:STAGE`, its `tree` set to the
+wave's worktree and its `branch` to the wave's branch; its `batch` may be empty.
 
 ## The wave's review in Claude Code
 

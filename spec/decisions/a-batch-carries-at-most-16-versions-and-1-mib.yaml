@@ -5,7 +5,7 @@ context: "A sending waits at most 10 seconds for Yard Server to answer a batch. 
 state:
   kind: accepted
   selectedOption: 01a213ce-4185-764b-8225-ec2bae751881
-  outcome: "A batch carries from one to 16 versions whose entry files hold at most 1 MiB together, and an entry larger than 1 MiB goes alone; both are constants of `loft` with no variable to change them, and Yard Server refuses an empty batch and one of more than 16 versions with `400`, and a body larger than 1 MiB with `413`."
+  outcome: "A batch carries from one to 16 versions whose entry files hold at most 1 MiB together, and an entry larger than 1 MiB goes alone; both are constants of `loft` with no variable to change them, and Yard Server refuses an empty batch and one of more than 16 versions with `400`, and a body larger than 1 MiB with `413`. A version whose batch of one would be larger than 1 MiB is not put into the outbox."
 drivers:
   - key: 01a20dc9-eaae-7491-b6c6-e7f4ed89c9e3
     kind: local
@@ -87,7 +87,7 @@ consequences:
     statement: "A backlog of more than 16 versions takes a request for each 16, and fewer where they are large."
   - key: 01a213ce-4185-764b-8225-ec2dfd469ccb
     kind: risk
-    statement: "A version whose entry is larger than 1 MiB never reaches Yard Server: it goes alone, Yard Server answers `413`, and it is moved into `~/.yard/outbox/dead/`."
+    statement: "A version whose batch of one is larger than 1 MiB never reaches Yard Server: the write leaves it out of the outbox and says so."
 subjects:
   - role: affected
     node: 01a16469-559e-73c4-85f2-71b98f3a0df7

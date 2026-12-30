@@ -2,26 +2,16 @@
 //! last answer of `later` for the address, a run passes over the entries it put off and sends the
 //! others; once the hour has passed, it sends them again with the rest.
 
-use serde_json::{Value, json};
+use serde_json::json;
 use software_plant::YardServer;
 
+use super::scripted::sent;
 use crate::common::remote::signed_in::real_now;
 use crate::common::yard::Yard;
 use crate::yard::connected::mode::{
-    STAGE_BATCH, connected, flush, flush_record, keys, later_after, notes, readdress, records_sent,
-    seconds_of, write,
+    STAGE_BATCH, connected, flush, flush_record, keys, later_after, notes, readdress, seconds_of,
+    write,
 };
-
-/// The version keys each request to `server` carried, in the order sent.
-fn sent(server: &YardServer) -> Vec<Vec<String>> {
-    records_sent(server)
-        .iter()
-        .map(|records| {
-            let key = |record: &Value| record["version"]["key"].as_str().unwrap().to_owned();
-            records.iter().map(key).collect()
-        })
-        .collect()
-}
 
 /// A Yard Log with one entry that `server` puts off until later, flushed once: the server and the
 /// entry's key.
@@ -58,7 +48,7 @@ fn within_the_hour_a_run_passes_over_the_entries_put_off_and_sends_the_others() 
         .collect();
     let (code, flushed) = flush(&yard, &variables);
     assert_eq!((code, &flushed["outcome"]), (Some(0), &json!("sent")));
-    assert_eq!(sent(&server)[1], fresh);
+    assert_eq!(sent(&server.requests())[1], fresh);
     assert_eq!(
         (&flushed["sent"], &flushed["later"]),
         (&json!(1), &json!(1))
@@ -86,5 +76,5 @@ fn once_the_hour_has_passed_a_run_sends_the_entries_put_off_again() {
     let (server, key) = put_off(&yard);
     later_after(&yard, &server.url(), real_now() - 1);
     flush(&yard, &connected(&server.url()));
-    assert_eq!(sent(&server), [vec![key.clone()], vec![key]]);
+    assert_eq!(sent(&server.requests()), [vec![key.clone()], vec![key]]);
 }

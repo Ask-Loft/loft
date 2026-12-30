@@ -8,6 +8,7 @@ pub mod find;
 pub mod fmt;
 pub mod import;
 pub mod locate;
+pub mod manifest;
 pub mod opened;
 pub mod reconcile;
 pub mod render;

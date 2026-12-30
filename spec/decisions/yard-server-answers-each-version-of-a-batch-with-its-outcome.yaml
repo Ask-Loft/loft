@@ -75,7 +75,7 @@ consequences:
     statement: "The answer no longer shows what Yard Server holds, so a person reads it on Yard Server itself."
   - key: 01a213ce-4186-77e8-a1fb-b4af83e136e5
     kind: obligation
-    statement: "A version that Yard Server may take once it is upgraded, such as one with a report of a version it does not know yet, is answered `later`, never `refused`, `400` or `413`, which move the version aside for good."
+    statement: "A version that Yard Server may take once it is upgraded, such as one with a report of a version it does not know yet, is answered `later`, never `refused`, `400` or `413`, which move the version aside, and only `loft yard backfill` sends it again."
 subjects:
   - role: affected
     node: 01a20dc8-c58a-758b-b099-8a0a2a0b43e3

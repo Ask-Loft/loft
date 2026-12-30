@@ -143,6 +143,8 @@ pub struct RemoteScenario {
     pub(super) metadata: Metadata,
     /// The OAuth error every registration is refused with.
     pub(super) refused_registration: Option<String>,
+    /// The `Retry-After` every registration is refused as `rate_limited` with.
+    pub(super) limited_registrations: Option<String>,
     /// The OAuth error every code exchange that names a single resource, one the scenario serves,
     /// is refused with.
     pub(super) refused_exchange: Option<String>,
@@ -184,6 +186,7 @@ impl RemoteScenario {
             scope: "documents".to_owned(),
             metadata: Metadata::Faithful,
             refused_registration: None,
+            limited_registrations: None,
             refused_exchange: None,
             losing_refresh: false,
             refresh_delay: Duration::ZERO,
@@ -350,6 +353,13 @@ impl RemoteScenario {
     #[must_use]
     pub fn refusing_registration(mut self, error: &str) -> Self {
         self.refused_registration = Some(error.to_owned());
+        self
+    }
+
+    /// Refuses every registration as `rate_limited`, with `Retry-After: retry_after`.
+    #[must_use]
+    pub fn limiting_registrations(mut self, retry_after: &str) -> Self {
+        self.limited_registrations = Some(retry_after.to_owned());
         self
     }
 

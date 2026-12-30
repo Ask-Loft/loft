@@ -1,13 +1,17 @@
 //! `loft yard write` as a process: what it prints for a batch applied whole or refused whole,
 //! the submission it opens, and its refusals of a batch with nothing to send, a detached HEAD
-//! and a batch based on a stale revision. What a batch does to Yard Log is tested in `yardlog`
-//! and `yardlog-store`.
+//! and a batch based on a stale revision; and that a wave's write waits for its parent's Yard Log
+//! holding no lock of its own. What a batch does to Yard Log is tested in `yardlog` and
+//! `yardlog-store`.
 
-use serde_json::json;
+use std::fs;
+
+use loft_ports::lock;
+use serde_json::{Value, json};
 
 use crate::common::snapshot::snapshot;
-use crate::common::stderr;
-use crate::common::yard::{ASK, EPOCH_TEXT, Yard, block, document};
+use crate::common::yard::{ASK, EPOCH_TEXT, HEAD, Yard, block, document, on_head};
+use crate::common::{Scratch, eventually, stderr};
 
 #[test]
 fn an_applied_batch_raises_the_revision_by_one_and_gives_the_key_of_each_block_it_wrote() {
@@ -101,4 +105,68 @@ fn a_batch_that_changes_a_block_changed_since_its_base_is_refused_with_its_curre
     assert_eq!(refused["stale"][0]["id"], "n1");
     assert_eq!(refused["stale"][0]["version"]["body"]["markdown"], "One");
     assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+}
+
+const PRODUCT: &str = "feat/product";
+const WAVE: &str = "feat/w4";
+/// The parent's plan: a stage for the wave, `w4`.
+const PLAN: &str = r#"[{"id": "w4", "kind": "stage", "title": "Wave 4"}]"#;
+const BUILD: &str = r#"[{"id": "build", "kind": "stage", "title": "Build"}]"#;
+
+/// A Yard on the wave's branch, whose own worktree holds the parent's Yard Log too.
+fn wave() -> Yard {
+    let mut yard = Yard::on(WAVE);
+    yard.git = on_head(PRODUCT);
+    yard.write("s0", PLAN, &[]);
+    yard.git = on_head(WAVE).cut_from(PRODUCT);
+    yard
+}
+
+/// Starts a write of `batch` with `extra` on the wave's branch while another holds the parent's
+/// Yard Log, and once it waits for that one, finds the wave's own Yard Log free and reads it;
+/// then lets the parent's go, and gives what the write printed.
+///
+/// The write looks for the parent's Yard Log first in the worktree on its branch, whose folder
+/// is empty here, so the lock's file it makes there says that the lock held is what it takes next.
+fn written_beside_a_write_of_the_parent(yard: &mut Yard, batch: &str, extra: &[&str]) -> Value {
+    let beside = Scratch::empty();
+    let there = beside.0.canonicalize().unwrap();
+    fs::create_dir_all(there.join(".yard").join(PRODUCT)).unwrap();
+    yard.git = (yard.git.clone()).with_worktree(there.to_str().unwrap(), HEAD, Some(PRODUCT));
+    let input = yard.scratch.home().join("wave.json");
+    fs::write(&input, batch).unwrap();
+    let args = [
+        "write",
+        "--session",
+        "s1",
+        "--input",
+        input.to_str().unwrap(),
+    ];
+    let held = yard.hold_lock(PRODUCT);
+    let write = yard.spawn(&[&args, extra].concat());
+    let looked = there.join(".git/yard/feat%2Fproduct.lock");
+    assert!(eventually(|| looked.exists()), "no look for the parent");
+    let own = yard.scratch.0.join(".git/yard/feat%2Fw4.lock");
+    assert!(!lock::is_held(&own).unwrap(), "the wave's lock is held");
+    yard.read("s2", &[]);
+    drop(held);
+    document("write", &write.wait_with_output().unwrap())
+}
+
+#[test]
+fn a_write_that_names_its_parent_waits_for_the_parent_s_yard_log_with_its_own_free() {
+    let mut yard = wave();
+    let named = ["--parent", "feat/product:w4"];
+    let written = written_beside_a_write_of_the_parent(&mut yard, BUILD, &named);
+    assert_eq!(written["outcome"], "written", "{written}");
+    let root = fs::read_to_string(yard.folder(WAVE).join("yardlog.yaml")).unwrap();
+    assert!(root.contains("\nparent:\n"), "{root}");
+}
+
+#[test]
+fn a_wave_s_write_that_adds_a_stage_waits_for_the_parent_s_yard_log_with_its_own_free() {
+    let mut yard = wave();
+    yard.write("s1", BUILD, &["--parent", "feat/product:w4"]);
+    let refused = written_beside_a_write_of_the_parent(&mut yard, PLAN, &[]);
+    assert_eq!(refused["errors"][0]["kind"], "parent", "{refused}");
 }

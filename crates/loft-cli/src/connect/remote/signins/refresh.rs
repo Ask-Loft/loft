@@ -14,8 +14,8 @@ use std::time::Duration;
 use serde_json::{Map, Value};
 
 use super::kept::{self, Kept, SignIn};
-use crate::connect::remote::RemoteError;
 use crate::connect::remote::oauth::{self, Issued, TokenError, issued, token};
+use crate::connect::remote::{Lapse, RemoteError};
 
 /// The OAuth error that refuses a refresh for a protected resource that the sign-in does not
 /// hold, or that the authorization server does not serve (RFC 8707).
@@ -138,10 +138,13 @@ fn failure(run: &Run, sign_in: &SignIn, resource: &str, error: TokenError) -> Re
         TokenError::Refused(code) if code == INVALID_TARGET => {
             RemoteError::NotCovered { address, resource }
         }
-        TokenError::Refused(error) => RemoteError::Lapsed { address, error },
+        TokenError::Refused(error) => RemoteError::Lapsed {
+            address,
+            error: Lapse::Refused(error),
+        },
         TokenError::Unreadable => RemoteError::Lapsed {
             address,
-            error: TokenError::Unreadable.to_string(),
+            error: Lapse::Unreadable(TokenError::Unreadable.to_string()),
         },
         TokenError::Unreachable(reason) => RemoteError::Unreachable {
             address: sign_in.token_endpoint.clone(),
@@ -159,7 +162,9 @@ fn repeat_failure(run: &Run, sign_in: &SignIn, recorded: &str, error: TokenError
         TokenError::Refused(code) if code == INVALID_TARGET && recorded != sign_in.resource => {
             RemoteError::Lapsed {
                 address: run.address.to_owned(),
-                error: format!("its refresh recorded for {recorded} was refused with `{code}`"),
+                error: Lapse::Refused(format!(
+                    "its refresh recorded for {recorded} was refused with `{code}`"
+                )),
             }
         }
         error => failure(run, sign_in, recorded, error),

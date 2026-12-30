@@ -2,6 +2,7 @@
 //! including when the caller disappears in the middle of a replacement.
 use super::history::History;
 use super::{Budget, Failure, ServeArgs, Started, discovery, page, running};
+use crate::yard::connected::mode;
 use crate::yard::serve::listener;
 use serde_json::Value;
 use std::process::{Command, Stdio};
@@ -135,6 +136,10 @@ impl Pending {
     }
 }
 
+/// The command that becomes the page server. It goes without the two variables of connected mode,
+/// so that the token of the session or command that starts it does not stay in a process that
+/// outlives them. On Windows the process gets this one's whole environment, and there, as in the
+/// foreground, the page server reads neither ([`mode::go_without_variables`]).
 fn successor(args: &ServeArgs) -> std::io::Result<Command> {
     let mut command = Command::new(std::env::current_exe()?);
     command
@@ -152,6 +157,8 @@ fn successor(args: &ServeArgs) -> std::io::Result<Command> {
             "--port",
             &args.port.to_string(),
         ])
+        .env_remove(mode::ENDPOINT)
+        .env_remove(mode::TOKEN)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
@@ -202,6 +209,17 @@ mod tests {
         assert!(begin(&home, 7511, true, &Budget::new(), &mut command).is_err());
         assert_eq!(home.read(HomeFile::History).unwrap().unwrap(), history);
         std::fs::remove_dir_all(home.dir()).unwrap();
+    }
+
+    #[test]
+    fn the_page_server_s_process_is_started_without_the_two_variables_of_connected_mode() {
+        let command = successor(&super::super::joining(7511)).unwrap();
+        let removed: Vec<_> = command
+            .get_envs()
+            .filter(|(_, value)| value.is_none())
+            .map(|(name, _)| name.to_owned())
+            .collect();
+        assert_eq!(removed, [mode::ENDPOINT, mode::TOKEN]);
     }
 
     #[cfg(unix)]

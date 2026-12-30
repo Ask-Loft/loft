@@ -138,6 +138,15 @@ pub struct Version {
     pub repeats: Option<VersionKey>,
 }
 
+impl Version {
+    /// Whether an Act of the person wrote it, also where an agent's command recorded that Act for
+    /// them. It names the person, so connected mode sends it nowhere.
+    #[must_use]
+    pub const fn is_the_person_s(&self) -> bool {
+        self.act.actor.agent().is_none()
+    }
+}
+
 /// When a record that a merge brought into this copy arrived.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Arrival {

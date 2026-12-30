@@ -37,9 +37,10 @@ recorded as your last, so a later read with `--since` starts from what it showed
 context says only whether decision notifications reach you. Read with `--mark-read` before your
 first write, then base your write on that result's revision. Run the commands in your own
 directory: each acts on your working tree, and `--tree DIR` names another worktree in its place,
-to open a stage there or to close its Yard Log or record a publish in it. Each result reports the
-tree and the page's address, and a read also reports whether git ignores `.yard/`; where it is
-ignored, leave it out of commits.
+to open a stage there or to close its Yard Log or record a publish in it. Add `--branch BRANCH`, the
+branch that worktree is to be on, and the command is refused where it is on another; for `published`
+alone, `--branch` is the branch merged. Each result reports the tree and the page's address, and a
+read also reports whether git ignores `.yard/`; where it is ignored, leave it out of commits.
 
 ### Questions and plan approval use the Yard page
 

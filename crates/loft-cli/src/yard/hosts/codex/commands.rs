@@ -138,7 +138,7 @@ pub fn history(dir: &str, caller: &Caller, port: u16) -> Result<Value> {
         mark_read: false,
         context: false,
         agent: Runner::from(&caller.agent()),
-        beyond: Beyond { port },
+        beyond: Beyond { port }.into(),
         output: json_output(),
     };
     let done = yard_read::document(Path::new(dir), args);

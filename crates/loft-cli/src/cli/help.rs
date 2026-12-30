@@ -6,11 +6,10 @@ use std::ffi::OsString;
 use std::path::Path;
 
 use clap::CommandFactory as _;
-use loftspec::base::yaml::{self, Value as Yaml};
-use loftspec::paths::MANIFEST;
 
 use super::Cli;
 use crate::connect::remote;
+use crate::tree::manifest;
 
 /// The command line that parses `args`: `loft`'s own, with the help of `loft remote set`'s
 /// address naming the document of the manifest in `root` where `args` name `remote`.
@@ -37,17 +36,7 @@ fn names_remote(args: &[OsString]) -> bool {
 
 /// The `documentKey` of the manifest under `root`, or none where it does not read.
 fn manifest_key(root: &Path) -> Option<String> {
-    let bytes = std::fs::read(root.join("spec").join(MANIFEST)).ok()?;
-    let Yaml::Mapping(entries) = yaml::read(&bytes).ok()??.value else {
-        return None;
-    };
-    let entry = entries
-        .into_iter()
-        .find(|entry| entry.key == "documentKey")?;
-    match entry.value.value {
-        Yaml::Scalar(scalar) => Some(scalar.text),
-        _ => None,
-    }
+    manifest::member(root, "documentKey").ok().flatten()
 }
 
 #[cfg(test)]

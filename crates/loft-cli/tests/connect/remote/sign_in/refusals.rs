@@ -1,9 +1,9 @@
 //! A sign-in that the remote's metadata or its authorization server refuses: a challenge that
 //! names metadata on another origin, metadata that names a resource on another origin, another
 //! resource or issuer, leaves out what a sign-in needs or names an address no remote may
-//! have, and a refused registration or code exchange, each run under the remote and browser
-//! simulators; an address that answers the first request with no challenge; and the scope a
-//! sign-in asks for.
+//! have, a refused or limited registration, and a refused code exchange, each run under the
+//! remote and browser simulators; an address that answers the first request with no challenge;
+//! and the scope a sign-in asks for.
 
 use software_plant::BrowserScenario;
 use software_plant::http::{Answer, Request, Responder, Response, Server};
@@ -94,6 +94,29 @@ fn a_refused_registration_or_exchange_ends_the_sign_in_naming_its_oauth_error() 
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(stderr.contains(error), "{stderr}");
         assert_eq!(visits.len(), visited);
+        assert!(!sign_ins_file(&scratch).exists(), "nothing is written");
+    }
+}
+
+#[test]
+fn a_limited_registration_ends_the_sign_in_naming_the_limit_and_when_to_try_again() {
+    for (retry_after, again) in [
+        ("781", "try again in 14 minutes"),
+        ("soon", "try again later"),
+    ] {
+        let (remote, scratch, output, visits) =
+            login(RemoteScenario::accepting("doc-limited").limiting_registrations(retry_after));
+        assert_eq!(output.status.code(), Some(1), "{retry_after}: {output:?}");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let said = format!(
+            "the registration was refused with the status 429: the sign-ins from this network \
+             address have reached the authorization server's limit, {again}"
+        );
+        assert!(stderr.contains(&said), "{retry_after}: {stderr}");
+        assert_eq!(visits, Vec::<String>::new(), "{retry_after}: no browser");
+        let requests = remote.requests();
+        let registrations = requests.iter().filter(|r| r.path == "/auth/register");
+        assert_eq!(registrations.count(), 1, "{retry_after}: asked once");
         assert!(!sign_ins_file(&scratch).exists(), "nothing is written");
     }
 }

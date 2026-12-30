@@ -4,8 +4,12 @@ import { askResultOf, feedbackIn, givenOf, planId, planPath, planTitle, question
 import { APPROVE, dialogOf, MORE, recordedOf, REJECT } from '../hooks/adapter/asking/dialog'
 import { activeStage, lastUnplanned, waitingOf, whoOf, type Block } from '../hooks/adapter/log'
 import { loftSubcommands } from '../hooks/adapter/events/shell'
-import { argumentsOf, commandOf, specOf, startedPage, TOOL_NAMES } from '../hooks/adapter/tools'
+import { argumentsOf as argumentsUnder, commandOf, specOf as specUnder, startedPage, TOOL_NAMES, type ToolName } from '../hooks/adapter/tools'
 import { block, readDoc, stage } from './yard-world'
+
+// A test that names no protocol means protocol 7, under which the tools take every field.
+const argumentsOf = (name: ToolName, e: Record<string, unknown>, protocol = 7) => argumentsUnder(name, e, protocol)
+const specOf = (name: ToolName, protocol = 7) => specUnder(name, protocol)
 
 const ASKED = [
   {
@@ -227,11 +231,11 @@ test('a subcommand is never taken from quoted text, a heredoc, or a word that is
 test("each of Yard's seven tools has a JSON schema of its input", () => {
   expect(TOOL_NAMES).toEqual(['yard_read', 'yard_write', 'yard_wait', 'yard_withdraw', 'yard_close', 'yard_published', 'yard_assembly'])
   const schema = (name: (typeof TOOL_NAMES)[number]) => specOf(name).inputSchema as { properties: object; required: string[] }
-  expect(Object.keys(schema('yard_read').properties)).toEqual(['since', 'reports', 'tree'])
-  expect(Object.keys(schema('yard_write').properties)).toEqual(['batch', 'basedOn', 'send', 'parent', 'tree'])
+  expect(Object.keys(schema('yard_read').properties)).toEqual(['since', 'reports', 'tree', 'branch'])
+  expect(Object.keys(schema('yard_write').properties)).toEqual(['batch', 'basedOn', 'send', 'parent', 'tree', 'branch'])
   expect(schema('yard_wait').required).toEqual(['submission'])
   expect(schema('yard_withdraw').required).toEqual(['submission'])
-  expect(Object.keys(schema('yard_close').properties)).toEqual(['drop', 'tree'])
+  expect(Object.keys(schema('yard_close').properties)).toEqual(['drop', 'tree', 'branch'])
   expect(schema('yard_close').required).toEqual([])
   expect(Object.keys(schema('yard_published').properties)).toEqual(['branch', 'note', 'tree'])
   expect(Object.keys(schema('yard_assembly').properties)).toEqual([
@@ -246,6 +250,7 @@ test("each of Yard's seven tools has a JSON schema of its input", () => {
     'mergeCommit',
     'mergedAt',
     'tree',
+    'branch',
   ])
   expect(schema('yard_assembly').required).toEqual(['action'])
 })
@@ -391,7 +396,61 @@ test("each tool runs its loft yard command with the caller's session and, for a 
   expect(commandOf('yard_published', { branch: 'feat/x', note: 'n' }, main).args).toEqual(['published', '--branch', 'feat/x', '--note', 'n', '--session', 's1'])
 })
 
-test("yard_write's parent opens a wave's Yard Log with `--parent <branch>:<stage id>`", () => {
+test('each tool but yard_published takes an optional branch, the one its worktree is to be on', () => {
+  for (const name of TOOL_NAMES.filter(each => each !== 'yard_published')) {
+    const { properties, required } = specOf(name).inputSchema as { properties: Record<string, { type: string; description: string }>; required: string[] }
+    expect(properties.branch?.type).toBe('string')
+    expect(properties.branch?.description).toContain('is refused')
+    expect(required).not.toContain('branch')
+  }
+  const published = specOf('yard_published').inputSchema as { properties: Record<string, { description: string }>; required: string[] }
+  expect(published.properties.branch?.description).toBe('The branch whose Yard Log the merge brought into the base branch.')
+  expect(published.required).toContain('branch')
+})
+
+test('before protocol 7 no tool offers the optional branch or parent, and yard_published still requires the branch merged', () => {
+  const offering = (field: string, protocol: number) =>
+    TOOL_NAMES.filter(name => field in (specOf(name, protocol).inputSchema as { properties: object }).properties)
+  for (const protocol of [1, 6]) {
+    expect(offering('branch', protocol)).toEqual(['yard_published'])
+    expect(offering('parent', protocol)).toEqual([])
+    expect(offering('tree', protocol)).toEqual(TOOL_NAMES)
+    expect(specOf('yard_published', protocol)).toEqual(specOf('yard_published', 7))
+  }
+  expect(offering('branch', 7)).toEqual(TOOL_NAMES)
+  expect(offering('parent', 7)).toEqual(['yard_write'])
+})
+
+test('before protocol 7 a call that names the optional branch or parent is refused naming the field, and yard_published takes its branch', () => {
+  const inputs: Partial<Record<ToolName, Record<string, unknown>>> = { yard_write: { batch: [] }, yard_wait: { submission: 's' }, yard_withdraw: { submission: 's' }, yard_assembly: { action: 'pause' } }
+  for (const name of TOOL_NAMES.filter(each => each !== 'yard_published')) {
+    const input = { ...inputs[name], branch: 'feat/press' }
+    expect(argumentsOf(name, input, 6)).toEqual({ fault: `\`${name}\` takes no field \`branch\`.` })
+    expect(argumentsOf(name, input, 7)).toEqual({ args: input })
+  }
+  const write = { batch: [], parent: 'feat/product:w4' }
+  expect(argumentsOf('yard_write', write, 6)).toEqual({ fault: '`yard_write` takes no field `parent`.' })
+  expect(argumentsOf('yard_write', write, 7)).toEqual({ args: write })
+  expect(argumentsOf('yard_published', { branch: 'feat/shelf' }, 6)).toEqual({ args: { branch: 'feat/shelf' } })
+  expect(argumentsOf('yard_published', {}, 6)).toEqual({ fault: '`yard_published`: the field `branch` is required.' })
+})
+
+test('a caller names the branch after the tree, and either alone', () => {
+  const main = { session: 's1' }
+  expect(commandOf('yard_close', {}, { ...main, tree: '/work/press', branch: 'feat/press' }).args).toEqual([
+    'close',
+    '--session',
+    's1',
+    '--tree',
+    '/work/press',
+    '--branch',
+    'feat/press',
+  ])
+  expect(commandOf('yard_close', {}, { ...main, branch: 'feat/press' }).args).toEqual(['close', '--session', 's1', '--branch', 'feat/press'])
+  expect(commandOf('yard_close', {}, main).args).not.toContain('--branch')
+})
+
+test("yard_write's parent names the parent of a wave with `--parent <branch>:<stage id>`", () => {
   const { args } = commandOf('yard_write', { batch: [{ id: 'x' }], parent: 'feat/product:w4' }, { session: 's1' })
   expect(args).toEqual(['write', '--input', '-', '--parent', 'feat/product:w4', '--session', 's1'])
   expect(argumentsOf('yard_write', { batch: [], parent: 4 })).toEqual({ fault: '`yard_write`: the field `parent` must be a string.' })

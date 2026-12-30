@@ -2,26 +2,20 @@
 //! wave's parent: real git in a scratch repository and the simulator scripted alike must list
 //! them alike, byte for byte, and the store must read real git's list.
 
-use std::path::Path;
+use std::path::PathBuf;
 
 use software_plant::GitScenario;
 use software_plant::real_git::{git, git_output, real_git};
-use yardlog_store::git::YardGit;
+use yardlog_store::git::{CURRENT_BRANCH, YardGit};
 use yardlog_store::worktrees::WORKTREE_LIST;
 
 use super::committed;
 use crate::common::{Scratch, answer_alike};
 
-/// The worktrees real git lists from `dir`, as the simulator scripted with `scenario` lists them,
-/// byte for byte.
-fn listed_alike(dir: &Path, scenario: &GitScenario) {
-    answer_alike("the worktrees", dir, scenario, &[WORKTREE_LIST.to_vec()]);
-}
-
-#[test]
-fn the_simulator_lists_the_worktrees_and_their_branches_as_real_git_does() {
-    let repository = Scratch::new();
-    let repo = committed(&repository);
+/// A repository on `main` in `repository`, with a worktree on `other` and one on a detached HEAD
+/// beside it, and the scenario that scripts all three.
+fn linked(repository: &Scratch) -> (PathBuf, GitScenario) {
+    let repo = committed(repository);
     git(
         &repo,
         &["worktree", "add", "--quiet", "-b", "other", "../wt"],
@@ -44,10 +38,27 @@ fn the_simulator_lists_the_worktrees_and_their_branches_as_real_git_does() {
         .with_worktree(&path("repo"), &head, Some("main"))
         .with_worktree(&path("loose"), &head, None)
         .with_worktree(&path("wt"), &head, Some("other"));
-    listed_alike(&repo, &scenario);
+    (repo, scenario)
+}
+
+#[test]
+fn the_simulator_lists_the_worktrees_and_their_branches_as_real_git_does() {
+    let repository = Scratch::new();
+    let (repo, scenario) = linked(&repository);
+    answer_alike("repo", &repo, &scenario, &[WORKTREE_LIST.to_vec()]);
     let listed = YardGit::from_command(real_git).worktrees(&repo).unwrap();
     let branches: Vec<Option<&str>> = listed.iter().map(|w| w.branch.as_deref()).collect();
     assert_eq!(branches, [Some("main"), None, Some("other")]);
+}
+
+#[test]
+fn the_simulator_gives_each_worktree_the_branch_it_is_on_as_real_git_does() {
+    let repository = Scratch::new();
+    let (_, scenario) = linked(&repository);
+    for worktree in ["repo", "loose", "wt"] {
+        let dir = repository.0.join(worktree);
+        answer_alike(worktree, &dir, &scenario, &[CURRENT_BRANCH.to_vec()]);
+    }
 }
 
 #[test]
@@ -56,5 +67,6 @@ fn a_repository_with_no_commit_yet_lists_its_one_worktree() {
     let repo = repository.0.join("unborn");
     std::fs::create_dir_all(&repo).unwrap();
     git(&repo, &["init", "--quiet", "-b", "main"]);
-    listed_alike(&repo, &GitScenario::clean_on("main"));
+    let scenario = GitScenario::clean_on("main");
+    answer_alike("unborn", &repo, &scenario, &[WORKTREE_LIST.to_vec()]);
 }

@@ -43,7 +43,7 @@ pub type Entry = (&'static str, &'static [&'static str], Fixture, &'static str);
 
 /// Each command by the slug of its Feature, with the arguments that run it, its fixture and its
 /// schema. `import v1` keeps the schema `import`, released before a second import source existed.
-pub const COMMANDS: [Entry; 54] = [
+pub const COMMANDS: [Entry; 55] = [
     (
         "the-yard-provider-hook",
         &["yard", "hook", "--provider", "grok-build"],
@@ -365,6 +365,13 @@ pub const COMMANDS: [Entry; 54] = [
         &["yard", "flush"],
         Fixture::Empty,
         "yard-flush",
+    ),
+    // Over the clean fixture connected mode is off, so the backfill puts nothing and says why.
+    (
+        "loft-yard-backfill",
+        &["yard", "backfill"],
+        Fixture::Clean,
+        "yard-backfill",
     ),
     // A status reads the outbox alone: it needs no repository.
     (

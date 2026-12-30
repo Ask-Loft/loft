@@ -381,7 +381,7 @@ impl GitScenario {
         };
         match call {
             Call::ShowPrefix => Reply::ok(format!("{}\n", repository.prefix)),
-            Call::CurrentBranch => match &repository.branch {
+            Call::CurrentBranch => match yard::branch(repository, &place::directory(args)) {
                 Some(branch) => Reply::ok(format!("{branch}\n")),
                 None => Reply::fail(1, ""),
             },

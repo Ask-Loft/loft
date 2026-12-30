@@ -1,15 +1,16 @@
 //! Which of the Yard Logs the page server lists have a running session, by when the sessions that
 //! wrote each were last heard, and when the others last had one.
 
+use std::time::Duration;
+
 use software_plant::Clock;
 
-use super::open_page;
 use crate::common::EPOCH;
 use crate::common::served::{Served, listed};
+use crate::common::yard::stream::{expect_change, followed_stream};
 use crate::common::yard::{ASK, EPOCH_TEXT, Yard, document};
 use crate::yard::assembly::endings::{approved_to_ship, merged_by, read_at};
 use crate::yard::assembly::{ASK_AT_ORDER, started};
-use crate::yard::serve::logs::stream_until;
 
 /// A Yard Log that sessions `s1` and `s2` wrote at [`EPOCH`], the second last heard 30 seconds
 /// later, with the clock `seconds` past it.
@@ -127,11 +128,9 @@ fn a_session_that_starts_reaches_open_pages_within_six_seconds_with_no_change_to
         served.get("/api/trees").json()["repositories"][0]["trees"][0]["logs"][0]["running"].clone()
     };
     assert_eq!(running(), false);
-    let mut reader = open_page(&served);
+    let mut reader = followed_stream(&yard, &served);
     yard.heard(&[("s1", "2026-01-01T00:01:20Z")]);
-    assert!(
-        stream_until(&mut reader, "change"),
-        "no change within 6 seconds"
-    );
+    let limit = Duration::from_secs(6);
+    expect_change(&mut reader, limit, |change| change["trees"] == true);
     assert_eq!(running(), true);
 }

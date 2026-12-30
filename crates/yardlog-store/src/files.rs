@@ -2,6 +2,7 @@
 //! changes that turn them into the files of Yard Log as it is to be written.
 
 use std::collections::BTreeMap;
+use std::fs;
 use std::path::{Path, PathBuf};
 
 use loft_ports::journal::Changes;
@@ -67,6 +68,13 @@ impl Folder {
         self.read(ROOT)
     }
 
+    /// A symbolic link that the folder holds at any depth, by its path from there: none where it
+    /// holds none. A folder below it that holds a root is another branch's, and a folder that
+    /// cannot be listed is for the reading of its files to name.
+    pub(crate) fn link(&self) -> Option<String> {
+        link_in(&self.path(), "")
+    }
+
     /// The files of `log` whose bytes differ from those `read` met in the folder under the same
     /// lock, by their paths from the top of the worktree; a file the read did not meet is written.
     pub(crate) fn changes(&self, read: &Read, log: &YardLog) -> Changes {
@@ -80,6 +88,22 @@ impl Folder {
         }
         changes
     }
+}
+
+fn link_in(dir: &Path, rel: &str) -> Option<String> {
+    let mut entries: Vec<_> = fs::read_dir(dir).ok()?.filter_map(Result::ok).collect();
+    entries.sort_by_key(fs::DirEntry::file_name);
+    entries.into_iter().find_map(|entry| {
+        // The entry's own kind, and not that of what a link leads to.
+        let kind = entry.file_type().ok()?;
+        let of = format!("{rel}{}", entry.file_name().to_string_lossy());
+        if kind.is_symlink() {
+            return Some(of);
+        }
+        let path = entry.path();
+        let own = kind.is_dir() && !path.join(ROOT).is_file();
+        own.then(|| link_in(&path, &format!("{of}/")))?
+    })
 }
 
 /// `branch`'s name as a single file name: `%` and `/` escaped, so that no two branches, nor a

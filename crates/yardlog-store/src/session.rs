@@ -30,11 +30,13 @@ pub enum SessionFile {
     Consultation,
 }
 
-/// A session file a write saves into Yard Log's folder: its kind, its session and its bytes.
+/// A session file a write saves into Yard Log's folder: its kind, its session, its bytes and those
+/// of the folder's copy it replaces, where the folder held one.
 pub(crate) struct SavedFile {
     pub(crate) kind: SessionFile,
     pub(crate) session: String,
     pub(crate) bytes: Vec<u8>,
+    pub(crate) replaced: Option<Vec<u8>>,
 }
 
 impl SessionFile {
@@ -110,35 +112,103 @@ pub(crate) fn listed(dir: &Path) -> BTreeMap<String, Vec<u8>> {
         .collect()
 }
 
+/// What [`found`] finds in a worktree's `.yard/`, each by its path below `.yard/`, in order.
+#[derive(Debug, Default)]
+pub struct Found {
+    /// The branches whose Yard Log it holds: each folder that holds a root.
+    pub branches: Vec<String>,
+    /// The symbolic links that stand for a folder of a branch, which are not followed. One
+    /// that lies in a Yard Log's folder is that Yard Log's.
+    pub links: Vec<String>,
+}
+
 /// The branches whose Yard Log the worktree whose top is `tree` holds under `.yard/`: each folder
-/// that holds a root, by its path below `.yard/`, in order, and none within such a folder.
+/// that holds a root, by its path below `.yard/`, in order. One may lie below another: git allows
+/// no branch `fix/login` beside a branch `fix`, but once `fix` is removed its Yard Log stays. A
+/// symbolic link that stands for a folder of a branch is followed, and what lies behind it is
+/// listed by its path through the link. No further link behind it is followed, so that the search
+/// ends where one leads back to a folder above it.
 ///
 /// # Errors
 ///
 /// A directory under `.yard/` cannot be read.
 pub fn branches(tree: &Path) -> Result<Vec<String>, YardStoreError> {
-    let mut found = Vec::new();
-    walk(&tree.join(YARD), "", &mut found)?;
-    found.sort();
+    Ok(search(tree, true, true)?.branches)
+}
+
+/// [`branches`], but following no symbolic link below `.yard/`: each that stands for a folder of a
+/// branch is given beside them.
+///
+/// # Errors
+///
+/// As [`branches`].
+pub fn found(tree: &Path) -> Result<Found, YardStoreError> {
+    search(tree, true, false)
+}
+
+/// [`branches`], but for each whose folder lies below another's, as the page server lists them: it
+/// searches every few seconds, and goes no deeper into a folder that holds a root.
+///
+/// # Errors
+///
+/// As [`branches`].
+pub fn outermost(tree: &Path) -> Result<Vec<String>, YardStoreError> {
+    Ok(search(tree, false, true)?.branches)
+}
+
+fn search(tree: &Path, below: bool, follow: bool) -> Result<Found, YardStoreError> {
+    let mut found = Found::default();
+    let within = Within {
+        log: false,
+        below,
+        follow,
+    };
+    walk(&tree.join(YARD), "", within, &mut found)?;
+    found.branches.sort();
+    found.links.sort();
     Ok(found)
 }
 
-fn walk(dir: &Path, rel: &str, found: &mut Vec<String>) -> Result<(), YardStoreError> {
+/// Where the search stands.
+#[derive(Clone, Copy)]
+struct Within {
+    /// In the folder of a Yard Log.
+    log: bool,
+    /// Whether the search goes on below a folder that holds a root.
+    below: bool,
+    /// Whether a symbolic link that stands for a folder of a branch is followed: never behind
+    /// another.
+    follow: bool,
+}
+
+fn walk(
+    dir: &Path,
+    rel: &str,
+    mut within: Within,
+    found: &mut Found,
+) -> Result<(), YardStoreError> {
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+        // A folder of a Yard Log's own that cannot be read is for the reading of that one to name.
+        Err(_) if within.log => return Ok(()),
         Err(error) => return Err(io_error(dir)(error).into()),
     };
-    // A folder that holds a root is a branch's Yard Log, and nothing below it is another: git
-    // allows no branch `a/b/c` beside a branch `a/b`.
     if !rel.is_empty() && dir.join(ROOT).is_file() {
-        found.push(rel.to_owned());
-        return Ok(());
+        found.branches.push(rel.to_owned());
+        if !within.below {
+            return Ok(());
+        }
+        within.log = true;
     }
     for entry in entries {
         let entry = entry.map_err(io_error(dir))?;
-        let path = entry.path();
-        if !path.is_dir() {
+        // The entry's own kind: that of a symbolic link, and not of what it leads to.
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        let link = kind.is_symlink() && !within.log && entry.path().is_dir();
+        if !kind.is_dir() && !link {
             continue;
         }
         let name = entry.file_name().to_string_lossy().into_owned();
@@ -152,7 +222,12 @@ fn walk(dir: &Path, rel: &str, found: &mut Vec<String>) -> Result<(), YardStoreE
         } else {
             format!("{rel}/{name}")
         };
-        walk(&path, &rel, found)?;
+        if link && !within.follow {
+            found.links.push(rel);
+        } else {
+            let follow = within.follow && !link;
+            walk(&entry.path(), &rel, Within { follow, ..within }, found)?;
+        }
     }
     Ok(())
 }

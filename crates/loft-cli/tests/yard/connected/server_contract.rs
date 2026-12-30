@@ -30,6 +30,14 @@ impl Target {
         }
     }
 
+    /// The Yard Server at `address`, asked with `token`.
+    pub(crate) fn at(address: &str, token: &str) -> Self {
+        Self {
+            address: address.to_owned(),
+            token: token.to_owned(),
+        }
+    }
+
     fn real() -> Self {
         let variable = |name: &str| {
             std::env::var(name)
@@ -63,10 +71,10 @@ fn too_large() -> Value {
 }
 
 /// The status of a refusal and the code of its problem document, where it is one.
-type Refusal = (u16, Option<String>);
+pub(crate) type Refusal = (u16, Option<String>);
 
 /// The status of an answer and the code of its problem document, where it is one.
-fn refusal(answer: &Answer) -> Refusal {
+pub(crate) fn refusal(answer: &Answer) -> Refusal {
     let code = answer.body["code"].as_str().map(str::to_owned);
     (answer.status, code)
 }
@@ -82,7 +90,7 @@ fn send(request: ureq::http::request::Builder, body: &str) -> Answer {
 
 /// The answers each scenario gets from `target`, in a shape the simulator and a real Yard
 /// Server must agree on.
-fn scenarios(target: &Target) -> Vec<(&'static str, Value)> {
+pub(crate) fn scenarios(target: &Target) -> Vec<(&'static str, Value)> {
     vec![
         ("takes a batch", json!(takes_a_batch(target))),
         ("holds a version once", json!(holds_a_version_once(target))),
@@ -276,7 +284,7 @@ fn refusals(target: &Target) -> Vec<(&'static str, Refusal)> {
 }
 
 /// The answers the contract requires of every scenario.
-fn required() -> Vec<(&'static str, Value)> {
+pub(crate) fn required() -> Vec<(&'static str, Value)> {
     let code = |status: u16, code: &str| json!([status, code]);
     vec![
         ("takes a batch", json!([200, ["stored", "stored"], true])),

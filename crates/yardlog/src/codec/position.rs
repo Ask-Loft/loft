@@ -14,6 +14,8 @@ use crate::actor::act::Time;
 pub const FILE: &str = "git.yaml";
 /// The format the file names.
 pub const FORMAT: &str = "yardgit/1";
+/// The number [`FORMAT`] ends with, which the key of the state of a `git.yaml` holds.
+pub(super) const NUMBER: u64 = 1;
 
 /// The branch's position in git.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -68,11 +70,15 @@ pub fn read(bytes: &[u8]) -> Result<Kept, FileError> {
 ///
 /// The file does not read, names another format, or a field is missing or not of its kind.
 pub fn saved_at(bytes: &[u8]) -> Result<Time, FileError> {
-    let node = parse(FILE, bytes)?;
-    match fields(&node).map_err(in_file)? {
+    saved_in(&parse(FILE, bytes)?)
+}
+
+/// [`saved_at`] of a file that reads as `node`.
+pub(super) fn saved_in(node: &Node) -> Result<Time, FileError> {
+    match fields(node).map_err(in_file)? {
         Kept::Position(_, saved) => Ok(saved),
         Kept::Other(format) => {
-            let found = Fields::of(&node).and_then(|mut fields| fields.required("format"));
+            let found = Fields::of(node).and_then(|mut fields| fields.required("format"));
             let position = found.map_or(node.position, |found| found.position);
             Err(in_file(at(
                 position,
