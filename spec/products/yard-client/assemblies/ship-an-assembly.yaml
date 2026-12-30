@@ -95,13 +95,13 @@ requirements:
       - key: 01a2c546-167b-7497-9b17-441c2c7ed81a
         name: "The commits of the Assembly's own branch are those of its first-parent chain and each that its tip once was as its reflog tells, as before an amend or before the branch was moved onto the base branch."
       - key: 01a2c6f9-c319-708f-a787-1485295b6c85
-        name: "A commit counts as the own branch's only where Yard Log was written on the line of first parents that leads to it, by a commit with one parent that the base branch lacked before Yard Log came: a commit the branch only stands on, as one of the base branch's after a rebase onto it, does not count."
+        name: "A commit counts as the own branch's only where Yard Log was written on the line of first parents that leads to it, by a commit with one parent that the base branch lacked before Yard Log came, or where a merge commit of that line merged another commit of the own branch that counts: a commit the branch only stands on, as one of the base branch's after a rebase onto it, does not count."
       - key: 01a2c6f9-c319-708f-a787-148627209563
-        name: "A local branch of the own branch's name is a later one, and counts as no local branch, where its tip does not hold Yard Log, or where its reflog tells that it was cut from a commit of the base branch that already held the merge."
+        name: "A local branch of the own branch's name is a later one, and counts as no local branch, where its tip does not hold Yard Log, or where its reflog tells that it was cut from a commit that the base branch holds and to which a merge, a squash or a branch taken over unchanged had already brought Yard Log."
       - key: 01a2c6fa-1908-74d0-ace6-85bf7173655c
-        name: "A local branch made again from the remote's copy of the own branch is no later one."
+        name: "A local branch is no later one where its reflog names the remote's copy of the own branch as what it was made from, reset to, merged, pulled or fetched, where its tip no longer holds the commit it was cut from, or where a change of Yard Log came to it since, other than with a merge of the base branch."
       - key: 01a2c333-7e0a-7495-b52a-3639c3c80982
-        name: "Where no commit of that chain shows the merge of the Assembly's own branch, though the base branch holds all the work of that branch or it is no local branch, the merge commit is the one of that chain that has the branch's tip as a parent after its first, or, where there is none, the last of that chain that changed Yard Log."
+        name: "Where no commit of that chain shows the merge of the Assembly's own branch, though the base branch holds all the work of that branch or it is no local branch, the merge commit is the last of that chain that has a commit of that branch, one it only stands on included, as a parent after its first, or, where there is none, the last of that chain that changed Yard Log."
       - key: 01a2c546-167b-7497-9b17-441d794ded18
         name: "The base branch, or a commit of it, holds all the work of a branch where it holds every commit of it, or where it holds none of them since the merge but the same change as each that is no merge commit, as after the forge rebased the branch before it merged it."
       - key: 01a2c049-eab2-7572-a70c-a226a7bd6e24
