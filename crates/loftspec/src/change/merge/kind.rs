@@ -8,9 +8,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::flat::{Flat, Parent, holds_list};
-use super::record::merge_own;
+use super::record::{keep_ours, merge_own};
+use crate::codec::Rec;
 use crate::codec::schema::{Kind, side_shape};
-use crate::codec::{Rec, variant_holds};
 use crate::identity::Key;
 
 /// The own fields of each version of the record keyed `key`: base's where it holds the record,
@@ -30,37 +30,21 @@ pub(super) fn merge_kinds(key: Key, sides: &[Flat; 3], sure: &BTreeSet<Key>) -> 
     let (base, ours, theirs) = versions(key, sides);
     if ours.kind == theirs.kind && base.is_none_or(|base| base.kind == ours.kind) {
         // Every version is of the merged kind, and reads as that kind as it is.
-        return formed(merge_own(base, ours, theirs), ours, theirs, base);
+        return merge_own(base, ours, theirs);
     }
     let kind = merged_kind(key, sides, sure);
     let base = base.map(|base| as_kind(base, kind, None));
     let read = |version: &Rec| as_kind(version, kind, base.as_ref());
-    let (ours, theirs) = (read(ours), read(theirs));
-    formed(
-        merge_own(base.as_ref(), &ours, &theirs),
-        &ours,
-        &theirs,
-        base.as_ref(),
-    )
+    merge_own(base.as_ref(), &read(ours), &read(theirs))
 }
 
-/// `merged` where it forms one of its kind's variants. Read as the merged kind, a version of
-/// another kind may form none. Take the fields of the first valid version, in order from
-/// ours through theirs to base, without discarding the merged conflicts.
-fn formed(merged: Rec, ours: &Rec, theirs: &Rec, base: Option<&Rec>) -> Rec {
-    if variant_holds(&merged) {
-        return merged;
-    }
-    let fallback = [ours, theirs]
-        .into_iter()
-        .chain(base)
-        .find(|version| variant_holds(version))
-        .unwrap_or(ours);
-    Rec {
-        fields: fallback.fields.clone(),
-        position: fallback.position,
-        ..merged
-    }
+/// The record keyed `key` as ours holds it, of ours' kind, for a record that cannot stand as
+/// its merged kind, which neither side holds it as. It conflicts over each field to which
+/// theirs, read as ours' kind without base's values, does not give the same value.
+pub(super) fn in_ours_kind(key: Key, sides: &[Flat; 3]) -> Rec {
+    let (base, ours, theirs) = versions(key, sides);
+    let read = |version: &Rec| as_kind(version, ours.kind, None);
+    keep_ours(base.map(read).as_ref(), ours, &read(theirs))
 }
 
 /// The record's kind in the result. A kind that lacks a list in which a side holds a record

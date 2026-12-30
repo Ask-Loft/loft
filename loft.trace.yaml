@@ -9850,13 +9850,25 @@ links:
         name: "both_sides_changing_one_field_apart_conflict_on_its_record"
         body: ac2482da7546d190d6df8e3d924b484704b2941c7708efa33b1f5b99030199c5
   - node: 01a13070-322f-7493-9495-406d686c6821
-    reviewed: c486984a18b78f4c7da0dc8e01ec2bf8d94a7f96e89467d41301f18bfd6ab138
+    reviewed: 4d678e724933ba153a955665531e802a82d2c1f54d8f6dfcbf77fd2141280cdc
     tests:
       - file: "crates/loftspec/tests/change/merge/file.rs"
         name: "a_statement_the_merge_would_leave_in_no_form_keeps_its_base_and_conflicts_on_each_change"
         body: 78e076651417114112588ec545791ef02d7367c93cc471f0809047df3542dde8
+  - node: 01a2c579-93dd-715e-aaa3-898202e439b0
+    reviewed: 72772067b7b53976e5ffec616f08da71a9747d53b6081d3070814284031d0a82
+    tests:
+      - file: "crates/loftspec/tests/change/merge/decisions.rs"
+        name: "changing_an_option_to_different_driver_variants_keeps_the_merged_conflicts"
+        body: f78179c0d5b8925c8ac7e5b2d00e3615b107eda076099faad76512fde5e16974
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "a_record_the_sides_turn_into_two_variants_holds_one_whole_and_conflicts_over_each_field"
+        body: bba3196b9702f98cf5d1ca27da79ce350c42a5ca3ba0f5b682bdc38c8754a328
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "a_driver_both_sides_add_in_two_variants_conflicts_only_over_the_fields_that_differ"
+        body: f15b09e08b75dceefa6edad8f8e1b71a6601609ac164f35dd44d6f4c248df739
   - node: 01a13070-322f-7493-9495-406eeb869dce
-    reviewed: 23e6e48ca54c45962b9de8dc696b8ef2be27ae13777b3ec31551e857648bdf43
+    reviewed: 9c9b2ced6333bf7e896789e62b4bb27af0f4172fb297b3e53c28f51c08bcd1fe
     tests:
       - file: "crates/loftspec/tests/change/merge/file.rs"
         name: "a_statement_the_merge_would_leave_in_no_form_keeps_its_base_and_conflicts_on_each_change"
@@ -9864,12 +9876,66 @@ links:
       - file: "crates/loftspec/tests/change/merge/decisions.rs"
         name: "changing_an_option_to_different_driver_variants_keeps_the_merged_conflicts"
         body: f78179c0d5b8925c8ac7e5b2d00e3615b107eda076099faad76512fde5e16974
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "a_record_both_sides_turn_into_one_variant_conflicts_only_over_the_field_they_give_apart"
+        body: 293f44515d9046491ab2c63826106ca7edc7b3a8bf4d9a4fd50efe489e046988
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "a_driver_both_sides_add_in_two_variants_conflicts_only_over_the_fields_that_differ"
+        body: f15b09e08b75dceefa6edad8f8e1b71a6601609ac164f35dd44d6f4c248df739
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "a_requirement_both_sides_add_in_two_forms_conflicts_only_over_the_slots_that_differ"
+        body: a8e022154c87c7a500a732f750c5c236f8793f22939f9bfcfa5b55fdcf0c177f
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "every_change_of_kind_or_variant_merges_with_the_same_conflicts_in_either_direction"
+        body: afae4680dd58737b0b2f56eedcc694507bddfd93ad7cb09450443fb5c6ea19c0
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "every_change_of_kind_or_variant_merges_where_both_sides_deleted_the_subject"
+        body: c75cfa219a53d65fb8d1e4d56f9c281ecbe6519dfcb603205b9a77f00cfe8364
   - node: 01a13070-322f-7493-9495-406f4193a245
     reviewed: 2c0a8883517596e101fdb513619b66e4393b6624eab5940f98fdec8601a6ce05
     tests:
       - file: "crates/loftspec/tests/change/merge/lists.rs"
         name: "a_merged_record_that_keeps_its_base_variant_is_read_back_without_a_read_error"
         body: fc38a050d0669eefaa67aff9e016984378152928cf1da267232b2c7014a6e262
+  - node: 01a2c579-93dd-715e-aaa3-898473040932
+    reviewed: c456252814526f73af55a2829bdc624bda9dd9006854429917ab05a83a50cf5a
+    tests:
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "a_required_field_that_a_change_of_kind_leaves_out_keeps_its_base_value_with_a_conflict"
+        body: e53b62a168f7dca6702747f6a64456f5854e9c7350ca091492e440af0921e090
+  - node: 01a2c579-93dd-715e-aaa3-8985410e17b5
+    reviewed: 97ed87c27ea3ef79a80a9bf01eeb3d49cad60eaee4ff89c0787fbda210b3f139
+    tests:
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "a_required_field_the_sides_give_apart_and_base_lacks_holds_ours_with_a_conflict"
+        body: 9907e85027bf77fbc8fdf214d4d3dd833e190b86574c86a448f8688b3c88989c
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "a_required_field_that_both_sides_give_a_record_they_turn_into_one_kind_holds_ours"
+        body: bb318175ef30e8eb98bbd10506d585ab55e99d02888262f7cd03f3bdfa98bd49
+  - node: 01a2c579-93dd-715e-aaa3-8986df929fcb
+    reviewed: cadd03caf203af136c309377d7918684ecd0988dd2b4ef44d2db3b093955d6f1
+    tests:
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "a_required_field_that_a_change_of_kind_leaves_out_keeps_its_base_value_with_a_conflict"
+        body: e53b62a168f7dca6702747f6a64456f5854e9c7350ca091492e440af0921e090
+  - node: 01a2c579-93dd-715e-aaa3-89870c3eb19d
+    reviewed: ab18b9c4f9b73a28161edae73dea06960858200a40cf1acffd63af06de0bbf83
+    tests:
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "a_required_field_that_a_change_of_kind_leaves_out_keeps_its_base_value_with_a_conflict"
+        body: e53b62a168f7dca6702747f6a64456f5854e9c7350ca091492e440af0921e090
+  - node: 01a2c579-93dd-715e-aaa3-8988bf570707
+    reviewed: 2c0a8883517596e101fdb513619b66e4393b6624eab5940f98fdec8601a6ce05
+    tests:
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "a_required_field_the_sides_give_apart_and_base_lacks_holds_ours_with_a_conflict"
+        body: 9907e85027bf77fbc8fdf214d4d3dd833e190b86574c86a448f8688b3c88989c
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "a_required_field_that_a_change_of_kind_leaves_out_keeps_its_base_value_with_a_conflict"
+        body: e53b62a168f7dca6702747f6a64456f5854e9c7350ca091492e440af0921e090
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "every_change_of_kind_or_variant_merges_with_the_same_conflicts_in_either_direction"
+        body: afae4680dd58737b0b2f56eedcc694507bddfd93ad7cb09450443fb5c6ea19c0
   - node: 01a13070-322f-7493-9495-4071687baaed
     reviewed: 79e50321e9040d6252e03454cb1e6f270517fc2ba7332958aac00e8086844d2e
     tests:
@@ -10977,6 +11043,24 @@ links:
       - file: "crates/loftspec/tests/change/merge/references.rs"
         name: "repairing_a_subject_after_a_kind_change_never_gives_a_driver_a_consequence_kind"
         body: ba8d815e95e2c6be358607350afd63cc32835a9fcb6fabbebdaf958d1906b5bc
+  - node: 01a2c579-93dd-715e-aaa3-898001c47ba4
+    reviewed: 40b632724a818879f3019a27c3d2e5d30db1747da1c5afb61660118f29a9b5e6
+    tests:
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "a_driver_turned_into_two_other_kinds_whose_subject_both_sides_deleted_is_ours_with_conflicts"
+        body: b44deea78b945515d04061da484143dab41663b8cbc8025cc0ab7975018a33e0
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "a_driver_turned_into_two_other_kinds_takes_the_subject_a_side_gives_for_one_both_deleted"
+        body: 8a9de8c8fa8a63abbe814db11b8562989cc83fd4a706b846dab7c9c6f8b7e014
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "a_driver_that_a_side_turns_into_a_node_elsewhere_is_ours_where_both_deleted_its_subject"
+        body: aa819ecc900f476dc501599703959a5238b9bf966feea91c889f280fb9857c3b
+  - node: 01a2c579-93dd-715e-aaa3-8981343bf11d
+    reviewed: b92645631778dd507d951c34b51911e0616ba06cec7d715688953cc5f33759ec
+    tests:
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "a_driver_turned_into_two_other_kinds_whose_subject_both_sides_deleted_is_ours_with_conflicts"
+        body: b44deea78b945515d04061da484143dab41663b8cbc8025cc0ab7975018a33e0
   - node: 01a15fb5-ece7-757a-9d44-fd10c97c68aa
     reviewed: b55e9ef2582d8b08811504ea8c569b3aefa45b147e8f0d41b24c4f1b58a4efec
     tests:

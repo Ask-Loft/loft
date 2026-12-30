@@ -12,7 +12,7 @@ use super::kind::{merge_kinds, surely_kept};
 use super::place::{Placed, merge_places};
 use super::record::{from_one, merge_own};
 use super::record_lists::Lists;
-use super::references::keep_referenced;
+use super::references::{keep_referenced, repair_references};
 use crate::codec::{Content, Rec};
 use crate::identity::Key;
 
@@ -62,11 +62,14 @@ pub(super) enum Referenced {
 /// As [`merge`].
 pub(super) fn merge_flat(sides: &[Flat; 3], referenced: Referenced) -> Result<ByKey, Key> {
     let [base_top, ours_top, theirs_top] = sides.each_ref().map(|side| side.top.as_ref());
-    let top = ours_top
+    let mut top = ours_top
         .zip(theirs_top)
         .map(|(ours, theirs)| merge_own(base_top, ours, theirs));
     let sure = surely_kept(sides);
     let mut records = merge_records(sides, &sure);
+    if referenced == Referenced::Kept {
+        repair_references(top.as_mut(), &mut records, sides);
+    }
     let kinds = records
         .iter()
         .map(|(key, record)| (*key, record.kind))
@@ -75,9 +78,8 @@ pub(super) fn merge_flat(sides: &[Flat; 3], referenced: Referenced) -> Result<By
     let places = merge_places(sides, &kinds, top_kind, &sure)?;
     let lists = Lists::filtered(sides, &places, top_kind);
     let mut fates = decide(sides, &places, &lists);
-    let mut top = top;
     if referenced == Referenced::Kept {
-        keep_referenced(top.as_mut(), &mut records, &mut fates, &places, sides);
+        keep_referenced(top.as_ref(), &records, &mut fates, &places);
     }
     records.retain(|key, _| fates[key].kept());
     if let Some(key) = unplaced(&records, &places) {

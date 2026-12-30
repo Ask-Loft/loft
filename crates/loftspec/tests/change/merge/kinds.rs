@@ -1,0 +1,422 @@
+//! The merge of a record whose kind or variant differs between the sides (F-32): what the result
+//! holds always reads, whatever each side made of the record, and a conflict names a difference.
+//! The record is one of a decision's, an Option, a Driver or a Consequence, all under one key.
+
+use std::fmt::Write as _;
+
+use loftspec::change::merge::MergedTree;
+use loftspec::codec::Files;
+use loftspec::paths::SpecPath;
+
+use crate::common::merge::tree::{file, merged_files, read};
+use crate::common::merge::{
+    CRITERIA, feature, merged, merged_at, read_back, requirement, shall, three_requirements, with,
+};
+use crate::common::text::{FEATURE, files};
+
+const CHOICE: &str = "decisions/choice.yaml";
+
+/// The key of the one record each version of the decision holds.
+const KEY: &str = "00000000-0000-7000-8000-000000000071";
+
+/// Nodes of the small document that a record names as its subject.
+const REQUIREMENT: &str = "00000000-0000-7000-8000-000000000004";
+const FEATURE_KEY: &str = "00000000-0000-7000-8000-000000000003";
+
+/// The Requirement that the base of a tree holds and both sides delete.
+const DELETED: &str = "00000000-0000-7000-8000-0000000000c2";
+
+/// The decision holding `record`, a list of one record.
+fn choice(record: &str) -> String {
+    format!(
+        "key: 00000000-0000-7000-8000-000000000070
+slug: choice
+title: \"Choice\"
+context: \"Context.\"
+state:
+  kind: proposed
+{record}"
+    )
+}
+
+fn option(title: &str) -> String {
+    choice(&format!(
+        "options:\n  - key: {KEY}\n    title: \"{title}\"\n    description: \"D.\"\n"
+    ))
+}
+
+fn local(label: &str, statement: &str) -> String {
+    choice(&format!(
+        "drivers:\n  - key: {KEY}\n    kind: local\n    label: \"{label}\"\n    statement: \"{statement}\"\n"
+    ))
+}
+
+fn about(subject: &str) -> String {
+    choice(&format!(
+        "drivers:\n  - key: {KEY}\n    kind: subject\n    subject: {subject}\n"
+    ))
+}
+
+fn consequence(kind: &str, statement: &str, subject: Option<&str>) -> String {
+    let subject = subject.map_or_else(String::new, |key| format!("    subject: {key}\n"));
+    choice(&format!(
+        "consequences:\n  - key: {KEY}\n    kind: {kind}\n    statement: \"{statement}\"\n{subject}"
+    ))
+}
+
+/// A field in conflict, and the value of each side that gives it one, by the side's name.
+type Conflict<'a> = (&'a str, &'a [(&'a str, &'a str)]);
+
+/// `version` with `conflicts` on its record.
+fn conflicted(version: &str, conflicts: &[Conflict<'_>]) -> String {
+    let mut text = format!("{version}    conflicts:\n");
+    for (field, sides) in conflicts {
+        writeln!(text, "      - field: {field}").unwrap();
+        for (side, value) in *sides {
+            writeln!(text, "        {side}: {value}").unwrap();
+        }
+    }
+    text
+}
+
+/// Merges the decision's three versions, which must give `expected` and read in a tree.
+#[track_caller]
+fn gives(base: &str, ours: &str, theirs: &str, expected: &str) {
+    let (text, count) = merged_at(CHOICE, base, ours, theirs);
+    assert_eq!(text, expected);
+    assert_eq!(count, expected.matches("- field: ").count());
+    read_back(CHOICE, &text);
+}
+
+#[test]
+fn a_required_field_the_sides_give_apart_and_base_lacks_holds_ours_with_a_conflict() {
+    let base = about(REQUIREMENT);
+    let turned = consequence("risk", "S.", None);
+    let kept = local("L", "T.");
+    let conflict = |ours, theirs| {
+        let sides: &[(&str, &str)] = &[("ours", ours), ("theirs", theirs)];
+        conflicted(
+            &consequence("risk", &ours[1..ours.len() - 1], None),
+            &[("statement", sides)],
+        )
+    };
+    gives(&base, &turned, &kept, &conflict("\"S.\"", "\"T.\""));
+    gives(&base, &kept, &turned, &conflict("\"T.\"", "\"S.\""));
+}
+
+#[test]
+fn a_required_field_that_both_sides_give_a_record_they_turn_into_one_kind_holds_ours() {
+    let [benefit, risk] = ["benefit", "risk"].map(|kind| consequence(kind, "S.", None));
+    let [one, two] = ["One", "Two"].map(option);
+    for (base, first, second, field, values) in [
+        (&one, &benefit, &risk, "kind", ["benefit", "risk"]),
+        (&risk, &one, &two, "title", ["\"One\"", "\"Two\""]),
+    ] {
+        let expected = |held: &str, [ours, theirs]: [&str; 2]| {
+            conflicted(held, &[(field, &[("ours", ours), ("theirs", theirs)])])
+        };
+        let [left, right] = values;
+        gives(base, first, second, &expected(first, [left, right]));
+        gives(base, second, first, &expected(second, [right, left]));
+    }
+}
+
+#[test]
+fn a_required_field_that_a_change_of_kind_leaves_out_keeps_its_base_value_with_a_conflict() {
+    let base = consequence("cost", "S.", None);
+    let option = option("O");
+    let driver = about(FEATURE_KEY);
+    // The Consequence takes the subject that the Driver gives it, as one side's change.
+    let kept = consequence("cost", "S.", Some(FEATURE_KEY));
+    let conflict = |side| {
+        conflicted(
+            &kept,
+            &[("statement", &[("base", "\"S.\""), (side, "\"S.\"")])],
+        )
+    };
+    gives(&base, &option, &driver, &conflict("ours"));
+    gives(&base, &driver, &option, &conflict("theirs"));
+}
+
+#[test]
+fn a_record_both_sides_turn_into_one_variant_conflicts_only_over_the_field_they_give_apart() {
+    let time = local("Time", "S.");
+    let cost = local("Cost", "S.");
+    let carried: Conflict<'_> = ("statement", &[("ours", "\"Prior.\"")]);
+    for (ours, theirs, sides) in [
+        (&time, &cost, [("ours", "\"Time\""), ("theirs", "\"Cost\"")]),
+        (&cost, &time, [("ours", "\"Cost\""), ("theirs", "\"Time\"")]),
+    ] {
+        let label: Conflict<'_> = ("label", &sides);
+        gives(&option("O"), ours, theirs, &conflicted(ours, &[label]));
+        // A conflict an input already holds stays, before the one the merge finds.
+        let holding = conflicted(ours, &[carried]);
+        let expected = conflicted(ours, &[carried, label]);
+        gives(&option("O"), &holding, theirs, &expected);
+    }
+}
+
+#[test]
+fn a_record_the_sides_turn_into_two_variants_holds_one_whole_and_conflicts_over_each_field() {
+    let base = consequence("cost", "S.", Some(REQUIREMENT));
+    let local = local("Cost", "T.");
+    let about = about(REQUIREMENT);
+    let subject = [("base", REQUIREMENT), ("theirs", REQUIREMENT)];
+    let as_local: [Conflict<'_>; 4] = [
+        ("kind", &[("ours", "local"), ("theirs", "subject")]),
+        ("label", &[("ours", "\"Cost\"")]),
+        ("statement", &[("base", "\"S.\""), ("ours", "\"T.\"")]),
+        ("subject", &subject),
+    ];
+    gives(&base, &local, &about, &conflicted(&local, &as_local));
+    let as_about: [Conflict<'_>; 4] = [
+        ("kind", &[("ours", "subject"), ("theirs", "local")]),
+        ("label", &[("theirs", "\"Cost\"")]),
+        ("statement", &[("base", "\"S.\""), ("theirs", "\"T.\"")]),
+        ("subject", &[("base", REQUIREMENT), ("ours", REQUIREMENT)]),
+    ];
+    gives(&base, &about, &local, &conflicted(&about, &as_about));
+}
+
+#[test]
+fn a_driver_both_sides_add_in_two_variants_conflicts_only_over_the_fields_that_differ() {
+    let local = local("Time", "S.");
+    let about = about(FEATURE_KEY);
+    for (ours, theirs, [local_side, about_side]) in [
+        (&local, &about, ["ours", "theirs"]),
+        (&about, &local, ["theirs", "ours"]),
+    ] {
+        let kinds = if local_side == "ours" {
+            [("ours", "local"), ("theirs", "subject")]
+        } else {
+            [("ours", "subject"), ("theirs", "local")]
+        };
+        let conflicts: [Conflict<'_>; 4] = [
+            ("kind", &kinds),
+            ("label", &[(local_side, "\"Time\"")]),
+            ("statement", &[(local_side, "\"S.\"")]),
+            ("subject", &[(about_side, FEATURE_KEY)]),
+        ];
+        gives("", ours, theirs, &conflicted(ours, &conflicts));
+    }
+}
+
+#[test]
+fn a_requirement_both_sides_add_in_two_forms_conflicts_only_over_the_slots_that_differ() {
+    let base = feature();
+    let add = |form: &str, slot: &str| {
+        let added = with(
+            &requirement("d1"),
+            &[(
+                "form: ubiquitous\n",
+                &format!("form: {form}\n      {slot}: \"a key exists\"\n"),
+            )],
+        );
+        with(
+            &base,
+            &[(
+                "qualityAttributes:\n",
+                &format!("{added}qualityAttributes:\n"),
+            )],
+        )
+    };
+    let state = add("state_driven", "while");
+    let event = add("event_driven", "when");
+    for (ours, theirs, forms, [state_side, event_side]) in [
+        (
+            &state,
+            &event,
+            ["state_driven", "event_driven"],
+            ["ours", "theirs"],
+        ),
+        (
+            &event,
+            &state,
+            ["event_driven", "state_driven"],
+            ["theirs", "ours"],
+        ),
+    ] {
+        let (text, count) = merged(&base, ours, theirs);
+        let conflicts = format!(
+            "    conflicts:
+      - field: statement.form
+        ours: {}
+        theirs: {}
+      - field: statement.when
+        {event_side}: \"a key exists\"
+      - field: statement.while
+        {state_side}: \"a key exists\"
+",
+            forms[0], forms[1]
+        );
+        let after = shall("d1");
+        let expected = with(ours, &[(&after, &format!("{after}{conflicts}"))]);
+        assert_eq!(text, expected);
+        assert_eq!(count, 3);
+        read_back(FEATURE, &text);
+    }
+}
+
+/// The small document's tree with the decision `choice`, and with the Requirement that both
+/// sides delete where `choice` is base's.
+fn tree(choice: &str, base: bool) -> Files {
+    let mut files = files();
+    let all = three_requirements();
+    let feature = if base {
+        all
+    } else {
+        with(&all, &[(&requirement("c2"), "")])
+    };
+    files.insert(SpecPath::new(FEATURE), feature.into_bytes());
+    files.insert(SpecPath::new(CHOICE), choice.as_bytes().to_vec());
+    files
+}
+
+/// Merges the trees of the three versions, both sides of which lack the Requirement keyed c2.
+fn trees_merged(base: &str, ours: &str, theirs: &str) -> MergedTree {
+    merged_files(&tree(base, true), &tree(ours, false), &tree(theirs, false))
+}
+
+#[test]
+fn a_driver_turned_into_two_other_kinds_whose_subject_both_sides_deleted_is_ours_with_conflicts() {
+    let base = about(DELETED);
+    let option = option("O");
+    let consequence = consequence("risk", "R.", None);
+    let as_option = conflicted(
+        &option,
+        &[
+            ("title", &[("ours", "\"O\"")]),
+            ("description", &[("ours", "\"D.\"")]),
+        ],
+    );
+    let as_consequence = conflicted(
+        &consequence,
+        &[
+            ("kind", &[("ours", "risk")]),
+            ("statement", &[("ours", "\"R.\"")]),
+        ],
+    );
+    for (ours, theirs, expected) in [
+        (&option, &consequence, as_option),
+        (&consequence, &option, as_consequence),
+    ] {
+        let merged = trees_merged(&base, ours, theirs);
+        assert_eq!(file(&merged, CHOICE), expected);
+        assert_eq!(read(&merged), merged.document);
+        assert_eq!(merged.conflicts, 2);
+    }
+}
+
+#[test]
+fn a_driver_turned_into_two_other_kinds_takes_the_subject_a_side_gives_for_one_both_deleted() {
+    let base = about(DELETED);
+    let option = option("O");
+    let consequence = consequence("risk", "R.", Some(FEATURE_KEY));
+    for (ours, theirs) in [(&option, &consequence), (&consequence, &option)] {
+        let merged = trees_merged(&base, ours, theirs);
+        let text = file(&merged, CHOICE);
+        assert!(text.starts_with(&about(FEATURE_KEY)), "{text}");
+        read(&merged);
+    }
+}
+
+#[test]
+fn a_driver_that_a_side_turns_into_a_node_elsewhere_is_ours_where_both_deleted_its_subject() {
+    let base = tree(&about(DELETED), true);
+    let option = tree(&option("O"), false);
+    // No side's kind defines a subject, so none conflicts, and base's still names the deleted node.
+    let mut criterion = tree(&choice(""), false);
+    let at = SpecPath::new(FEATURE);
+    let text = String::from_utf8(criterion[&at].clone()).unwrap();
+    let added = format!("{CRITERIA}      - key: {KEY}\n        name: \"C.\"\n");
+    criterion.insert(at, with(&text, &[(CRITERIA, &added)]).into_bytes());
+    for (ours, theirs, at) in [
+        (&option, &criterion, CHOICE),
+        (&criterion, &option, FEATURE),
+    ] {
+        let merged = merged_files(&base, ours, theirs);
+        read(&merged);
+        let text = file(&merged, at);
+        assert!(text.contains(&format!("- key: {KEY}\n")), "{text}");
+        assert!(merged.conflicts > 0, "{text}");
+    }
+}
+
+/// Every version of the record that [`sweep`] merges: each kind and variant, with values
+/// that two versions share and values they do not.
+fn versions() -> Vec<String> {
+    vec![
+        option("O"),
+        option("P"),
+        consequence("cost", "S.", None),
+        consequence("risk", "T.", None),
+        consequence("cost", "S.", Some(REQUIREMENT)),
+        local("Time", "S."),
+        local("Cost", "S."),
+        local("Cost", "T."),
+        about(REQUIREMENT),
+        about(FEATURE_KEY),
+    ]
+}
+
+/// The fields of the merged record that conflict although both sides agree on the value it holds,
+/// so that the person has nothing to choose.
+fn idle(text: &str) -> Vec<&str> {
+    let (_, record) = text.split_once("  - key: ").expect("the record");
+    let Some((held, conflicts)) = record.split_once("    conflicts:\n") else {
+        return Vec::new();
+    };
+    let line = |lines: &'_ str, name: &str| {
+        let name = format!("{name}: ");
+        let mut values = lines
+            .lines()
+            .filter_map(|line| line.trim_start().strip_prefix(&name));
+        values.next().map(str::to_owned)
+    };
+    conflicts
+        .split("      - field: ")
+        .skip(1)
+        .filter_map(|conflict| {
+            let (field, sides) = conflict.split_once('\n')?;
+            let [ours, theirs] = ["ours", "theirs"].map(|side| line(sides, side));
+            (ours == theirs && ours == line(held, field)).then_some(field)
+        })
+        .collect()
+}
+
+/// Asserts that every pair of versions merges over each of `bases`, with as many conflicts in
+/// either direction and none that is idle. `merge` refuses a result that does not read.
+fn sweep(bases: &[String], merge: impl Fn(&str, &str, &str) -> (String, usize)) {
+    let versions = versions();
+    let empty = choice("");
+    for base in bases {
+        for (at, ours) in versions.iter().enumerate() {
+            for theirs in &versions[at..] {
+                let (one, count) = merge(base, ours, theirs);
+                let (other, swapped) = merge(base, theirs, ours);
+                let shown = || format!("{base}\n{ours}\n{theirs}\n{one}\n{other}");
+                // A record that base lacks is of ours' kind, so its conflicts follow the direction.
+                assert!(count == swapped || *base == empty, "{}", shown());
+                assert_eq!([idle(&one), idle(&other)], [[""; 0]; 2], "{}", shown());
+            }
+        }
+    }
+}
+
+#[test]
+fn every_change_of_kind_or_variant_merges_with_the_same_conflicts_in_either_direction() {
+    let mut bases = versions();
+    bases.push(choice(""));
+    sweep(&bases, |base, ours, theirs| {
+        merged_at(CHOICE, base, ours, theirs)
+    });
+}
+
+#[test]
+fn every_change_of_kind_or_variant_merges_where_both_sides_deleted_the_subject() {
+    let bases = [about(DELETED), consequence("cost", "S.", Some(DELETED))];
+    sweep(&bases, |base, ours, theirs| {
+        let merged = trees_merged(base, ours, theirs);
+        (file(&merged, CHOICE), merged.conflicts)
+    });
+}
