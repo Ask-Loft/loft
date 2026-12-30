@@ -114,6 +114,33 @@ fn the_assembly_skill_tells_the_agent_to_start_what_reads_as_ready_at_once_and_t
 }
 
 #[test]
+fn the_assembly_skill_tells_the_main_to_ask_the_person_to_start_a_sub_assembly_that_waits_on_a_merge()
+ {
+    teaches(&[
+        "A sub-assembly's merge starts no turn of yours, and its notice reaches your session only at \
+         its next prompt.",
+        "while a sub-assembly waits on another's merge and none is left that you can start, ask the \
+         person to start it: send a `question` of the main's `build` stage",
+        "with the options `Start <name>`, by its name in the split, and `Hold`, and wait on it.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_main_to_start_what_reads_as_ready_once_the_person_answers_start() {
+    teaches(&[
+        "Once the person answers `Start <name>`, fetch the base and start each sub-assembly a read \
+         of the main gives as ready",
+        "Where none is, tell the person which merge the base lacks, and ask again.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_main_to_start_nothing_and_end_the_turn_once_the_person_answers_hold()
+ {
+    teaches(&["Once the person answers `Hold`, start no sub-assembly and end the turn"]);
+}
+
+#[test]
 fn the_assembly_skill_tells_the_agent_to_leave_a_sub_assembly_that_reads_as_blocked_to_the_person()
 {
     teaches(&[

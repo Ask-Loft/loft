@@ -39147,6 +39147,21 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/brief.rs"
         name: "at_qa_the_brief_says_what_the_ship_request_waits_for"
         body: acd9c562d442eeefbd589b914b3ec7dd699e7918fcd7600e53a1c75cc95a189a
+  - node: 01a2c713-3328-71b4-8ec8-0211e8c16ffa
+    reviewed: 0aa97dc55a3d8ae95b040c16dc8d87e6970c96201c254c76df195b237ed0acd0
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/brief.rs"
+        name: "at_ship_the_brief_says_to_ask_the_person_to_merge_the_pull_request_and_wait_on_it"
+        body: 68253dee52b63fe70f72d939c7a9ff2fe88f881c63ab353b95b64b35361d0ec3
+  - node: 01a2c713-3328-71b4-8ec8-02121707631b
+    reviewed: 5009ddd906a35e5c4f0894b4ff82d150c90d5d4a91206c7b25ef3426154fc526
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/parts.rs"
+        name: "a_main_s_build_brief_says_to_ask_the_person_to_start_a_sub_assembly_that_waits_on_a_merge"
+        body: a3a68ed27d0f717fe341bc4ce35c05431b4af83c9c304c8fce5cb1034e1d92ed
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/brief.rs"
+        name: "the_build_brief_of_an_assembly_with_no_split_says_nothing_of_starting_a_sub_assembly"
+        body: 61d550bba3b544dd9aac829b4108199e4587e70fea3d4a08a73a24965ff8cbd5
   - node: 01a24043-6b89-71c6-bc34-9e4f9d2825a9
     reviewed: cab1c4bfc06c350f0d8032179a4637547b53c930c8b7a7d18dc62fd4d90fc737
     tests:
@@ -62799,6 +62814,18 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_record_a_merge_at_whichever_station_the_assembly_stands"
         body: e383c3a2a08ab7e08e07d7efff4df11904e228efe4931705043f06c0af59b492
+  - node: 01a2c713-3328-71b4-8ec8-021347afcea0
+    reviewed: e91ddec27933bf411d8777072b7ae6bfd6cb545238fa7380cbe07c59f97c1989
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_ask_the_person_to_merge_the_open_pull_request_and_wait"
+        body: 51bc1a1206fa15e20e6223309a0d6eb29af56dd8a914ef6c4220e77b0c3822de
+  - node: 01a2c713-3328-71b4-8ec8-02140a9c9fe8
+    reviewed: 6ad5a8ae27b6ca9dc908199a2a6a030df50acf946539c57de3f204d987481e47
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_read_the_merge_from_the_forge_once_the_person_answers_merged"
+        body: 5323525a54627621949ad4588157336ef76cc260790edb6983977d8ea7148590
   - node: 01a27844-0bbc-74b9-a480-18c17b50351c
     reviewed: fce92d91e398b5147fda5feea095243e60e0a045410425e03ddc758439f255c4
     tests:
@@ -62961,6 +62988,24 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
         name: "the_assembly_skill_tells_the_agent_to_start_what_reads_as_ready_at_once_and_the_rest_when_ready"
         body: 6c702f96f3756944a3d3070ed47f97cf6fc1a5b48c52caa023916cb0d6bd882d
+  - node: 01a2c713-3328-71b4-8ec8-0215441983d0
+    reviewed: 0f9096befea9aa6e9d6c4f346a9fc58eb26c3de6e35bf02cc025b7f924a2c7a6
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_tells_the_main_to_ask_the_person_to_start_a_sub_assembly_that_waits_on_a_merge"
+        body: 2e0c1036c14d0a2bed858fda6b330ee521ff8842c31f8c795ae8345ddbe95eb5
+  - node: 01a2c713-3328-71b4-8ec8-02166fde7b89
+    reviewed: a1d2f60d490319336c23d4bd66b8ad5040240456fef550499ca94e849baa3a23
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_tells_the_main_to_start_what_reads_as_ready_once_the_person_answers_start"
+        body: c5f71c1c6dc70fa038c1c9a3ff2020926c31e7cfb741b1a03e8831ba2b0cd414
+  - node: 01a2c713-95bb-7143-aedf-4b92c8a6170b
+    reviewed: 535e8cb6b267bb2a5f37cc9f4a576167c2cfaab56026d960429d45be791ac0af
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_tells_the_main_to_start_nothing_and_end_the_turn_once_the_person_answers_hold"
+        body: d0ca19136046c796db3f6c354f2df188a5029d2296506bfff6095890c56b594c
   - node: 01a2bc0a-10bc-7633-9fb1-b7c2a2f5e91e
     reviewed: 442002665e767cbfd0e0e77592f86eed80366231f8610315728cede127ee7305
     tests:

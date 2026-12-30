@@ -12,8 +12,7 @@ names the operation that starts an Assembly.
 
 ## Start it at once
 
-When the person asks for an Assembly, start it at once, before you study the work or ask about
-it:
+When the person asks for an Assembly, start it at once, before you study the work or ask about it:
 
 1. Cut the Assembly's branch from the branch you are on with `git switch -c <branch>`, which
    keeps any uncommitted work in the working tree. Name the branch as the repository names its
@@ -345,8 +344,7 @@ stage, in its `checks`, before running it.
   Name each criterion that does not pass and why in `review`. Send the issue and wait as above.
 - When the only reason is that all linked tests are marked on demand, follow the person's choice.
   Back at Build, add a test that runs by default and close the issue with the fix as above.
-  At QA, run each marked test separately in a task of QA.
-  Record each result in the task's `detail`.
+  At QA, run each marked test separately in a task of QA. Record each result in the task's `detail`.
   Only if they all ran and passed, name the issue in `closes` and mark the task done.
   No new commit is needed. If a test cannot run or fails, keep the issue open.
   In the ship request, name the criteria that still read as unproven and give the results.
@@ -386,7 +384,10 @@ command line, such as `gh`.
 - Record it again each time its state changes. A ship request sent again after the Assembly was
   sent back updates the same pull request: push to it, and record it with the new ship request.
 - Finish each task of the `ship` stage, or drop it with its `reason`, before you record
-  the merge: a shipped Assembly takes no more records.
+  the merge: a shipped Assembly takes no more records. Once the pull request is open and every
+  task of Ship is done or dropped, ask the person to merge it, in a `question` of the `ship` stage
+  with the options `Merged` and `Not merged`, and wait on it: nothing else tells you of the merge.
+  On `Merged`, read it from the forge; where it reports no merge, say what it reports and ask again.
 - Merge nothing yourself: the merge happens wherever the repository merges, through its own
   review. Once the forge's command line reports the pull request merged, record the merge with its
   merge commit and when it was merged, at whichever station the Assembly stands, as where the
@@ -408,10 +409,9 @@ block you sent waits on the person: ask them to answer or decide it first.
 
 ## Pause and resume
 
-Only the person pauses an Assembly, on the page or in the chat, and only they resume a pause
-they made. Where they ask for either in the chat, record it for them: a pause with their reason
-where they give one, a resume with none. A pause keeps the Assembly at its station and cycle and
-undoes nothing.
+Only the person pauses an Assembly, on the page or in the chat, and only they resume a pause they
+made. Where they ask for either in the chat, record it for them: a pause with their reason where
+they give one, a resume with none. A pause undoes nothing: the Assembly keeps its station and cycle.
 
 - While it is paused, a tool call on it that does more than read is refused, saying why and how it
   resumes. The resume goes through, and so does a call acting only in another Assembly's worktree.

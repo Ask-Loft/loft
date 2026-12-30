@@ -64,6 +64,16 @@ named under the aims it meets. A node of the spec diff in no sub-assembly's part
 - Start at once each sub-assembly whose part builds on no other's. One whose part builds on
   another's waits on that one's merge: fetch the base, and cut its branch from the base only once
   the base, as fetched, holds the merge of each one it waited on.
+- A sub-assembly's merge starts no turn of yours, and its notice reaches your session only at its
+  next prompt. So while a sub-assembly waits on another's merge and none is left that you can
+  start, ask the person to start it: send a `question` of the main's `build` stage that names it
+  and each sub-assembly it waits on, with the options `Start <name>`, by its name in the split, and
+  `Hold`, and wait on it. The person answers once the merge is in.
+  - Once the person answers `Start <name>`, fetch the base and start each sub-assembly a read of
+    the main gives as ready, as above. Where none is, tell the person which merge the base lacks,
+    and ask again.
+  - Once the person answers `Hold`, start no sub-assembly and end the turn: the person asks for the
+    next start in the chat.
 - Start each sub-assembly's session with this prompt, filled in for it:
 
   ```text

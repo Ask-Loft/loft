@@ -20,7 +20,7 @@ use std::path::Path;
 use clap::Args;
 use serde_json::{Value, json};
 use yardlog::assembly::standing::{State, standing};
-use yardlog::assembly::titles;
+use yardlog::assembly::{answered, titles};
 use yardlog::record::assembly::{Assembly, Cycle};
 use yardlog::record::line::Station;
 use yardlog::{Actor, Agent, YardLog};
@@ -164,7 +164,8 @@ fn briefed(
     ];
     text.extend(returned::sections(log, assembly, (cycle, station), fields));
     text.extend(inputs::of(log, assembly, station, (tree, branch)));
-    text.push(reminders::of(station));
+    let main = answered::asked(log).is_some_and(|intent| !intent.split.is_empty());
+    text.push(reminders::of(station, main));
     fields["text"] = json!(text.join("\n\n"));
 }
 

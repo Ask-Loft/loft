@@ -336,6 +336,19 @@ fn main_owning() -> Yard {
 }
 
 #[test]
+fn a_main_s_build_brief_says_to_ask_the_person_to_start_a_sub_assembly_that_waits_on_a_merge() {
+    let text = text_at(&main_building(), "build");
+    for said in [
+        "A sub-assembly's merge starts no turn of yours.",
+        "While a sub-assembly waits on another's merge and none is left that you can start, ask \
+         the person to start it, in a `question` of the `build` stage with the options \
+         `Start <name>` and `Hold`, and wait on it.",
+    ] {
+        assert!(text.contains(said), "{said}: {text}");
+    }
+}
+
+#[test]
 fn a_main_s_build_brief_counts_each_sub_assembly_s_part_and_lists_the_main_s_own_nodes_alone() {
     let yard = main_owning();
     let text = text_at(&yard, "build");

@@ -174,6 +174,25 @@ fn the_assembly_skill_tells_the_agent_to_plan_no_ship_task_after_the_merge_which
 }
 
 #[test]
+fn the_assembly_skill_tells_the_agent_to_ask_the_person_to_merge_the_open_pull_request_and_wait() {
+    teaches(&[
+        "Once the pull request is open and every task of Ship is done or dropped, ask the person to \
+         merge it, in a `question` of the `ship` stage with the options `Merged` and `Not merged`, \
+         and wait on it: nothing else tells you of the merge.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_read_the_merge_from_the_forge_once_the_person_answers_merged()
+ {
+    teaches(&[
+        "On `Merged`, read it from the forge; where it reports no merge, say what it reports and ask \
+         again.",
+        "Once the forge's command line reports the pull request merged, record the merge",
+    ]);
+}
+
+#[test]
 fn the_assembly_skill_tells_the_agent_to_have_the_person_send_back_a_change_the_pull_request_asks_for()
  {
     says(&[
