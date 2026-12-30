@@ -50,6 +50,10 @@ requirements:
         name: "At Build, the brief says to make every task of the plan done, or to drop it with its reason, before QA starts."
       - key: 01a278ff-ba94-76a8-85c6-e920dd5abab4
         name: "At QA, the brief says that the ship request waits for each check that QA declares to pass in this cycle, for a `trace` view in this cycle and for every open issue."
+      - key: 01a2c713-3328-71b4-8ec8-0211e8c16ffa
+        name: "At Ship, the brief says to ask the person to merge the pull request once it is open and every task of Ship is done or dropped, in a question of the Ship stage, and to wait on it, since nothing else tells the agent of the merge."
+      - key: 01a2c713-3328-71b4-8ec8-02121707631b
+        name: "At Build of a main Assembly, the brief says to ask the person to start each sub-assembly that waits on another's merge, in a question of the main's Build stage, and to wait on it, since a sub-assembly's merge starts no turn of the main's agent."
       - key: 01a24043-6b89-71c6-bc34-9e4f9d2825a9
         name: "In a cycle that a return started, the brief names the station the Assembly was sent back from and gives the return's reason as the person's prompt for the stage."
       - key: 01a2557d-8669-729e-8a32-a984527cfa30

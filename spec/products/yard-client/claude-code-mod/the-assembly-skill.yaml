@@ -269,6 +269,10 @@ requirements:
         name: "The skill says to merge nothing itself, and to record the merge once the forge's command line reports the pull request merged."
       - key: 01a2bc0a-10bc-7633-9fb1-b7be934fa5b4
         name: "The skill says to record a merge the forge reports at whichever station the Assembly stands, as where the person sent it back from Ship and then merged its pull request."
+      - key: 01a2c713-3328-71b4-8ec8-021347afcea0
+        name: "The skill says to ask the person to merge the pull request once it is open and every task of Ship is done or dropped, in a question of the Ship stage with the options `Merged` and `Not merged`, and to wait on it, since nothing else tells the agent of the merge."
+      - key: 01a2c713-3328-71b4-8ec8-02140a9c9fe8
+        name: "The skill says, once the person answers `Merged`, to read the pull request with the forge's command line and record the merge it reports, and where it reports none, to tell the person what it reports and ask again."
   - key: 01a27844-0bbc-74b9-a480-18c0f9f503dc
     statement:
       form: ubiquitous
@@ -371,6 +375,12 @@ requirements:
     criteria:
       - key: 01a2bc0a-10bc-7633-9fb1-b7c19181391a
         name: "The skill says to start at once every sub-assembly that a read of the main gives as ready, and each other one when a notice or a read gives it as ready."
+      - key: 01a2c713-3328-71b4-8ec8-0215441983d0
+        name: "The skill says that while a sub-assembly waits on another's merge and none is left that the main's agent can start, the agent asks the person to start it, in a question of the main's Build stage with the options `Start <name>` and `Hold`, and waits on it, since a sub-assembly's merge starts no turn of the main's agent."
+      - key: 01a2c713-3328-71b4-8ec8-02166fde7b89
+        name: "The skill says, once the person answers `Start <name>`, to fetch the base and start each sub-assembly a read of the main gives as ready, and where none is, to tell the person which merge the base lacks and ask again."
+      - key: 01a2c713-95bb-7143-aedf-4b92c8a6170b
+        name: "The skill says, once the person answers `Hold`, to start no sub-assembly and end the turn."
       - key: 01a2bc0a-10bc-7633-9fb1-b7c2a2f5e91e
         name: "The skill says to leave a sub-assembly that reads as blocked to the person, who drops it or has it started."
       - key: 01a298c6-b80d-72be-b5a4-7a206909dd25
