@@ -39,6 +39,23 @@ fn a_write_that_meets_the_merge_first_records_the_merge_and_nothing_of_its_batch
 }
 
 #[test]
+fn an_answer_to_a_question_the_merge_withdrew_says_that_the_assembly_is_shipped() {
+    let mut yard = approved_to_ship();
+    let ask = ASK_AT_ORDER.replace("order", "ship");
+    let sent = yard.write("s1", &ask, &["--send"]);
+    assert_eq!(sent["outcome"], "written", "{sent}");
+    merged_by(&mut yard, "5e5e5e5", EPOCH + 900);
+    yard.clock = Clock::fixed(EPOCH + 1_000);
+    let answers = r#"[{"block": "q1", "labels": ["Top"]}]"#;
+    // The first records the merge, which withdraws the question, and both are refused alike.
+    for _ in 0..2 {
+        let output = yard.run_with(&["answer", "--session", "s1"], answers);
+        assert_eq!(output.status.code(), Some(1));
+        says_shipped(&document("answer", &output));
+    }
+}
+
+#[test]
 fn every_change_refused_once_the_merge_is_recorded_says_that_the_assembly_is_shipped() {
     let yard = merged_unseen();
     for (command, args) in [

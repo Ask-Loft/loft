@@ -37719,6 +37719,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/endings/refused.rs"
         name: "a_write_that_meets_the_merge_first_records_the_merge_and_nothing_of_its_batch"
         body: f859cd3fa728995412b88651681a8f7484942e70400bdeba7c7820a2eba2bab4
+      - file: "crates/loft-cli/tests/yard/assembly/endings/refused.rs"
+        name: "an_answer_to_a_question_the_merge_withdrew_says_that_the_assembly_is_shipped"
+        body: 030f24ead93c306d4735023bb438a3635d7a214ca308425a40ce58334054f59a
   - node: 01a2c29b-532b-75c3-a0c0-7a71056761f8
     reviewed: 4accb4e8df47df676611571ea6f72fec2e72948f82420f4659d49eef4d3d4bf0
     tests:

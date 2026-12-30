@@ -118,7 +118,9 @@ pub fn record(branch: &Branch, named: &[Named], channel: Channel) -> Result<Reco
             email,
             channel,
         };
-        let replies = replies(&log, named).map_err(Unapplied::Refused)?;
+        // The merge that shipped an Assembly withdrew what it still asked.
+        let refused = |error| branch::shipped_by_record(&log).unwrap_or(error);
+        let replies = replies(&log, named).map_err(|e| Unapplied::Refused(refused(e)))?;
         // An approval that passes a gate ends the cycle with the commits made in it.
         let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
         let answered = yardlog::write::respond::answer_with(&mut log, &replies, &who, &facts)
