@@ -21,6 +21,7 @@ pub mod consulted;
 mod kept;
 mod launched;
 pub mod newest;
+mod shells;
 mod steps;
 
 use std::collections::{BTreeMap, HashMap};
@@ -103,12 +104,25 @@ impl SessionKept {
 pub struct Sessions {
     kept: Mutex<HashMap<String, SessionKept>>,
     written: Newest,
+    shells: Mutex<shells::Shells>,
+}
+
+/// A posted event cannot supply the page server's own judgment.
+fn advertised(posted: &Value) -> Result<Event, String> {
+    if posted["kind"] == "shell.edit" {
+        return Err("only the page server records shell edits".to_owned());
+    }
+    Event::read(posted)
 }
 
 /// What a session kept before the page server heard of it, rebuilt from its event log.
 fn replay(home: &Home, session: &str) -> SessionKept {
     let mut kept = SessionKept::default();
     kept.receipts = totals::replay(home, session, |logged| {
+        if logged.event.kind == "shell.edit" {
+            kept.steps.take(&logged.event, None);
+            return;
+        }
         kept.describe(&logged.event);
         if logged.delegate.is_some() {
             kept.delegate.clone_from(&logged.delegate);
@@ -159,7 +173,7 @@ impl Sessions {
         let mut stages = Vec::new();
         let mut read = Vec::new();
         for (index, posted) in posted.iter().enumerate() {
-            match Event::read(posted) {
+            match advertised(posted) {
                 Ok(event) => read.push((index, event)),
                 Err(message) => rejected.push(json!({ "index": index, "message": message })),
             }
@@ -179,13 +193,14 @@ impl Sessions {
             launchers,
         };
         let arrived = arrivals(&events, finding);
+        let locations = shells::locations(&events, &arrived);
         // Each session's file a batch changes is written once, as the batch leaves it.
         let mut changed: BTreeMap<PathBuf, Changed> = BTreeMap::new();
         let mut kept = self.lock();
         for ((index, event), arrival) in indices.into_iter().zip(&events).zip(arrived) {
             let Some(arrival) = arrival else {
                 skipped += 1;
-                hold(home, &mut kept, event);
+                self.unkept(event, hold(home, &mut kept, event));
                 continue;
             };
             match keep(
@@ -199,6 +214,7 @@ impl Sessions {
                     stage,
                     files,
                 }) => {
+                    self.observe(event, &arrival, before, &locations);
                     recorded += 1;
                     repeated.extend(before.then_some(index));
                     stages.push(json!({ "index": index, "stage": stage }));
@@ -300,16 +316,20 @@ fn note(
 /// Notes `event`, which no Yard Log keeps. Where it is a request, its agent's next request has no
 /// earlier one to be measured against; and where no Yard Log has kept an event of its session yet,
 /// what it spent is held, once for its event id, for the first Yard Log that keeps one.
-fn hold(home: &Home, kept: &mut HashMap<String, SessionKept>, event: &Event) {
+/// Returns whether this event is new to the session.
+fn hold(home: &Home, kept: &mut HashMap<String, SessionKept>, event: &Event) -> bool {
     let session = loaded(kept, home, &event.session_key());
     if event.kind == "request" {
         session.live.skipped(&event.who);
     }
-    if !session.logs.is_empty() || session.receipts.contains(event.receipt.as_ref()) != Ok(false) {
-        return;
+    if session.receipts.contains(event.receipt.as_ref()) != Ok(false) {
+        return false;
     }
-    session.receipts.keep(event.receipt.as_ref(), None);
-    session.held.hold(event);
+    if session.logs.is_empty() {
+        session.receipts.keep(event.receipt.as_ref(), None);
+        session.held.hold(event);
+    }
+    true
 }
 
 /// How many sessions the page server keeps in memory; a session it lets go is rebuilt from its
