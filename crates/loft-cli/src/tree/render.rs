@@ -88,8 +88,9 @@ fn write(root: &Path, targets: Targets) -> Result<Rendered, Stop> {
     let document = codec::read(&files)?;
     let mut outputs: Vec<(PathBuf, Vec<u8>)> = Vec::new();
     if markdown.is_some() || json_path.is_some() {
-        let lint = codec::lint_configuration(&files).map_err(|error| vec![error])?;
-        let projections = render_tree(&document, lint).map_err(|errors| integrity(&errors))?;
+        let companions = codec::companions(&files).map_err(|error| vec![error])?;
+        let projections =
+            render_tree(&document, companions).map_err(|errors| integrity(&errors))?;
         outputs.extend(markdown.map(|path| (path, projections.markdown.into_bytes())));
         outputs.extend(json_path.map(|path| (path, projections.json)));
     }

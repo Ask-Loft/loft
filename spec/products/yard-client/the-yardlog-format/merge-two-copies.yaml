@@ -111,7 +111,7 @@ requirements:
       form: event_driven
       when: "either copy of a root holds an `assembly` section"
       system: "`loft merge-driver`"
-      shall: "keep one `assembly` section, with the cycles, pauses and returns that either copy holds and a drop that either copy holds."
+      shall: "keep one `assembly` section, with the cycles, pauses and returns that either copy holds and a drop or a merge that either copy holds."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85ebe450c54c
         name: "Two copies of one Assembly's root merge to one `assembly` section with that Assembly's key, name and line."
@@ -121,6 +121,10 @@ requirements:
         name: "Where the two copies each started a cycle after the last cycle they share, the cycle whose Act is later is the Assembly's current one, and the other reads as ended when the later one started."
       - key: 01a2377e-15f0-72f6-894d-85ec8dc1e9b9
         name: "A drop that either copy holds is kept, the earlier by its Act where both hold one."
+      - key: 01a2c546-167d-7628-a12d-bd6b3e4c085f
+        name: "A merge that either copy holds is kept, the earlier by its Act where both hold one."
+      - key: 01a2c546-167d-7628-a12d-bd6c0473338e
+        name: "Where either copy records a pull request as merged, the merge kept gives the commit of that copy's merge and the earlier of the times the two copies give."
       - key: 01a2377e-15f0-72f6-894d-85edfe8ef794
         name: "A plain Yard Log and an Assembly's Yard Log of one branch, opened apart, merge to the one opened earlier, an Assembly's only where that one was."
   - key: 01a23ec9-357f-70c3-b85a-e7ed251dd97f

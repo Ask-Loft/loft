@@ -166,12 +166,12 @@ fn running(home: &Home) -> Vec<String> {
 }
 
 /// The size and modification time of the file at `path`, where there is one.
-fn stamp_at(path: &Path) -> Stamp {
+pub(super) fn stamp_at(path: &Path) -> Stamp {
     fs::metadata(path).ok().map(|meta| stamp_of(&meta))
 }
 
 /// The file's own stamp, as the file system keeps it: not a reading of the clock.
-pub(super) fn stamp_of(meta: &fs::Metadata) -> FileStamp {
+fn stamp_of(meta: &fs::Metadata) -> FileStamp {
     let modified = meta
         .modified()
         .ok()

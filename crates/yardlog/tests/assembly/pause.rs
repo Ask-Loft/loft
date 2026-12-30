@@ -12,6 +12,7 @@ use yardlog::modes::Mode;
 use yardlog::record::assembly::{Cause, Deed, Dropped};
 use yardlog::strictness::{Level, Response};
 use yardlog::write::pause::{Gap, Hold, Unheld, carried_on, pause, resume};
+use yardlog::write::respond::close;
 
 use super::{facts, send, started};
 use crate::common::{
@@ -181,6 +182,22 @@ fn an_assembly_at_work_whose_agents_all_went_unheard_reads_as_paused_by_an_inter
 }
 
 #[test]
+fn an_interruption_starts_at_the_person_s_last_answer_where_that_came_after_the_agents_were_heard()
+{
+    let mut log = started();
+    send(&mut log, &which(), 5);
+    answer(&mut log, "which", "A", &person(Channel::Page, 300));
+    let by = |heard: u64, now: u64| {
+        let read = standing(&log, false).unwrap();
+        read.heard(&[Some(at(heard))], at(now)).interrupted
+    };
+    assert_eq!(by(10, 1_000), Some(at(300)));
+    assert_eq!(by(400, 1_000), Some(at(400)));
+    // The agents had gone unheard before the answer, and it does not make them heard.
+    assert_eq!(by(10, 310), Some(at(300)));
+}
+
+#[test]
 fn an_assembly_that_waits_on_the_person_or_that_the_person_paused_is_not_read_as_interrupted() {
     let mut log = started();
     send(&mut log, &which(), 5);
@@ -204,7 +221,7 @@ fn an_agent_heard_again_records_the_pause_by_an_interruption_with_its_start_its_
         at: at(500),
         agent: other_session(),
     };
-    let key = carried_on(&mut log, &gap, &facts());
+    let key = carried_on(&mut log, &gap, &facts()).unwrap();
     let assembly = log.assembly().unwrap();
     let recorded = assembly.pauses.iter().find(|each| each.key == key).unwrap();
     assert_eq!(recorded.cause, Cause::Interruption);
@@ -218,6 +235,20 @@ fn an_agent_heard_again_records_the_pause_by_an_interruption_with_its_start_its_
 }
 
 #[test]
+fn an_agent_heard_again_once_yard_log_is_closed_records_nothing() {
+    let mut log = started();
+    close(&mut log, main_agent(), at(200)).unwrap();
+    let before = log.clone();
+    let gap = Gap {
+        since: at(200),
+        at: at(500),
+        agent: main_agent(),
+    };
+    assert_eq!(carried_on(&mut log, &gap, &facts()), None);
+    assert_eq!(log, before);
+}
+
+#[test]
 fn an_interruption_recorded_or_a_change_an_agent_made_since_the_last_beat_starts_the_next_one_later()
  {
     let mut log = started();
@@ -226,7 +257,7 @@ fn an_interruption_recorded_or_a_change_an_agent_made_since_the_last_beat_starts
         at: at(500),
         agent: main_agent(),
     };
-    carried_on(&mut log, &gap, &facts());
+    carried_on(&mut log, &gap, &facts()).unwrap();
     let beat = [Some(at(100))];
     let soon = standing(&log, false)
         .unwrap()

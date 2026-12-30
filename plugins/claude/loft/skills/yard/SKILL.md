@@ -68,7 +68,9 @@ Only the person answers and decides: never write an answer or an outcome. Only `
 Your first write on a branch opens the branch's Yard Log, titled with the branch's name. Open it
 when work on the branch begins, before the work's first step: write the stages you foresee, with
 the first one `active`. Each branch has its own Yard Log, so cut the branch before you write.
-Yard Log, once closed, takes no more writes: more work goes on a branch of its own.
+Yard Log, once closed, takes no more writes: more work goes on a branch of its own. An
+Assembly's closed Yard Log still takes the record of its merge, once the person approved its ship
+request or while one of its pull requests is recorded as open.
 
 ## Read before you write
 
@@ -233,6 +235,9 @@ When the branch's work is finished, close Yard Log with the close operation, com
 Yard Log unless git ignores `.yard/`, and only then merge. Closing withdraws any submission still
 open.
 
+An Assembly's Yard Log is the exception: leave it open until its merge is recorded or the person
+drops the Assembly, since either closes it in place of your close.
+
 ## Claude Code adaptation
 
 The Loft plugin records the questions you ask with `AskUserQuestion`, the plans you present
@@ -312,4 +317,5 @@ open submissions, and starts from the revision it last read.
 Record the publish with `yard_published` on the base branch once `loft publish` is committed.
 Where `yard_read` reports that git ignores `.yard/`, commit nothing of `.yard/`.
 When the branch's work is finished, close Yard Log with `yard_close`, commit the closed Yard Log
-unless git ignores `.yard/`, and only then merge.
+unless git ignores `.yard/`, and only then merge, but for an Assembly's Yard Log, which its record
+of the merge or its drop closes, as the `assembly` skill describes.

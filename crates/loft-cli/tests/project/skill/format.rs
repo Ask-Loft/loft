@@ -2,7 +2,7 @@
 //! record kind's fields in the schema's order with whether each is required and the values of
 //! each closed set, shows each statement form as `loft` renders it, the edges and the references
 //! by name as `loft fmt` resolves them, a lint configuration the reader accepts, and the trace
-//! file's fields as its reader takes them.
+//! file's fields as its reader takes them. The monitoring declaration has a module of its own.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -14,6 +14,7 @@ use loftspec::identity::Key;
 use loftspec::inspect::lint::{LintConfig, RuleId, Severity};
 use loftspec::inspect::trace::{FILE_FIELDS, FORMAT, LINK_FIELDS, TEST_FIELDS, TRACE};
 
+use super::monitoring;
 use crate::common::skill::markdown::{
     Described, field_tables, rows_by_span, section, spans, table,
 };
@@ -103,7 +104,11 @@ fn each_record_kind_the_reader_accepts_is_described_with_its_fields_in_order() {
             .collect();
         assert_eq!(names, fields, "{kind:?}");
     }
-    let named: BTreeSet<&str> = read_kinds().map(title).chain(TRACE_TABLES).collect();
+    let monitoring = monitoring::TABLES.map(|(record, _)| record);
+    let named: BTreeSet<&str> = (read_kinds().map(title))
+        .chain(TRACE_TABLES)
+        .chain(monitoring)
+        .collect();
     let found: BTreeSet<&str> = tables.keys().map(String::as_str).collect();
     assert_eq!(found, named, "a table describes no record of the format");
 }

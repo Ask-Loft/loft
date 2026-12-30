@@ -288,6 +288,7 @@ mod tests {
             RemoteError::Unreadable {
                 address: text(),
                 what: "head",
+                reason: Some(ESCAPED.to_owned()),
             },
             RemoteError::Refused {
                 address: text(),

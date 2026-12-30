@@ -65,8 +65,8 @@ pub enum MergeError {
     /// Each input that does not read as a file of the Format, or that carries a key twice, with
     /// where (RQ-151).
     Unreadable(Vec<(Input, ReadError)>),
-    /// Both sides changed a file merged as one value, `spec/lint.yaml` or a copy of another
-    /// document's Interface, to different contents, which no record can hold.
+    /// Both sides changed a file merged as one value, `spec/lint.yaml`, `spec/berth.yaml` or a
+    /// copy of another document's Interface, to different contents, which no record can hold.
     BothChanged,
     /// The merged file does not read back, or would carry a key twice (RQ-4); the merge writes
     /// nothing rather than a file the reader refuses.
@@ -80,14 +80,14 @@ pub enum MergeError {
 /// Merges one file of a `spec/` tree. An empty base is an absent one, as git gives when both
 /// sides added the file. A record file and a registry merge by key: every keyed record merged on
 /// its own, with its place as one merged value, and each list rebuilt in merged order.
-/// `spec/labels.yaml` merges its counters and bindings on their own terms, and `spec/lint.yaml`
-/// takes one side's change.
+/// `spec/labels.yaml` merges its counters and bindings on their own terms, and a file the tree
+/// keeps as its bytes, such as `spec/lint.yaml`, takes one side's change.
 ///
 /// # Errors
 ///
-/// The path names no file of the Format, an input does not read, both sides changed the lint
-/// configuration apart, or the result would not read back; and a record no list of the merged
-/// file can take, which only a key whose kind differs between the versions can leave.
+/// The path names no file of the Format, an input does not read, both sides changed a file kept
+/// as its bytes apart, or the result would not read back; and a record no list of the merged file
+/// can take, which only a key whose kind differs between the versions can leave.
 pub fn merge_file(
     path: &SpecPath,
     base: &[u8],
@@ -95,7 +95,7 @@ pub fn merge_file(
     theirs: &[u8],
 ) -> Result<Merged, MergeError> {
     let role = Role::of(path).ok_or(MergeError::NotAFormatFile)?;
-    let (base, ours, theirs) = read_inputs(path, &role, [base, ours, theirs])?;
+    let (base, ours, theirs) = read_inputs(path, [base, ours, theirs])?;
     let (content, disputed) = merge_content(base.as_ref(), &ours, &theirs)?;
     let bytes = write_content(path, role, content);
     let (_, written) = read_file(path, &bytes, Mode::Strict).map_err(MergeError::Unwritable)?;
@@ -109,15 +109,14 @@ pub fn merge_file(
     })
 }
 
-/// The three inputs, read; an empty base is none, except for the lint configuration.
+/// The three inputs, read; an empty base is none.
 fn read_inputs(
     path: &SpecPath,
-    role: &Role,
     inputs: [&[u8]; 3],
 ) -> Result<(Option<Content>, Content, Content), MergeError> {
     let mut errors = Vec::new();
     let mut read = |input: Input, bytes: &[u8]| {
-        if input == Input::Base && bytes.is_empty() && !role.is_bytes() {
+        if input == Input::Base && bytes.is_empty() {
             return None;
         }
         let read = read_file(path, bytes, Mode::Strict);
@@ -144,7 +143,7 @@ fn read_inputs(
 }
 
 /// The merged content: the labels file on its own terms, a record file or a registry by key,
-/// and the lint configuration as one value.
+/// and a file kept as its bytes as one value.
 pub(super) fn merge_content(
     base: Option<&Content>,
     ours: &Content,

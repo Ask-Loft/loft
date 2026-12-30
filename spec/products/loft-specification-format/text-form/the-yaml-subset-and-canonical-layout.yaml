@@ -28,6 +28,10 @@ requirements:
         name: "A second document in one stream is an error naming the file, line and column."
       - key: 87d00847-4d40-405d-8bb5-c3bacbbf0e35
         name: "A comment is an error naming the file, line and column."
+      - key: 01a2bcba-51f2-725d-b1a0-35cfb6cdfe1c
+        name: "A tab that follows a key's colon, directly or after spaces, is an error naming the file, line and column."
+      - key: 01a2bcba-89a5-74f6-81cd-91a5030ea7cf
+        name: "A tab that follows an entry's dash, directly or after spaces, is an error naming the file, line and column."
   - key: 01a209e1-45d3-75c7-ad35-ece16b1b7adc
     statement:
       form: unwanted

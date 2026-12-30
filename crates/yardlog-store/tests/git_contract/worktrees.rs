@@ -6,10 +6,11 @@ use std::path::PathBuf;
 
 use software_plant::GitScenario;
 use software_plant::real_git::{git, git_output, real_git};
-use yardlog_store::git::{CURRENT_BRANCH, WORKTREE_LIST, YardGit};
+use yardlog_store::git::{CURRENT_BRANCH, YardGit};
+use yardlog_store::worktrees::WORKTREE_LIST;
 
-use super::{alike, committed};
-use crate::common::Scratch;
+use super::committed;
+use crate::common::{Scratch, answer_alike};
 
 /// A repository on `main` in `repository`, with a worktree on `other` and one on a detached HEAD
 /// beside it, and the scenario that scripts all three.
@@ -44,8 +45,7 @@ fn linked(repository: &Scratch) -> (PathBuf, GitScenario) {
 fn the_simulator_lists_the_worktrees_and_their_branches_as_real_git_does() {
     let repository = Scratch::new();
     let (repo, scenario) = linked(&repository);
-    let plant = Scratch::new();
-    alike(&scenario.install(&plant.0), "repo", &repo, &WORKTREE_LIST);
+    answer_alike("repo", &repo, &scenario, &[WORKTREE_LIST.to_vec()]);
     let listed = YardGit::from_command(real_git).worktrees(&repo).unwrap();
     let branches: Vec<Option<&str>> = listed.iter().map(|w| w.branch.as_deref()).collect();
     assert_eq!(branches, [Some("main"), None, Some("other")]);
@@ -55,11 +55,9 @@ fn the_simulator_lists_the_worktrees_and_their_branches_as_real_git_does() {
 fn the_simulator_gives_each_worktree_the_branch_it_is_on_as_real_git_does() {
     let repository = Scratch::new();
     let (_, scenario) = linked(&repository);
-    let plant = Scratch::new();
-    let simulator = scenario.install(&plant.0);
     for worktree in ["repo", "loose", "wt"] {
         let dir = repository.0.join(worktree);
-        alike(&simulator, worktree, &dir, &CURRENT_BRANCH);
+        answer_alike(worktree, &dir, &scenario, &[CURRENT_BRANCH.to_vec()]);
     }
 }
 
@@ -69,7 +67,6 @@ fn a_repository_with_no_commit_yet_lists_its_one_worktree() {
     let repo = repository.0.join("unborn");
     std::fs::create_dir_all(&repo).unwrap();
     git(&repo, &["init", "--quiet", "-b", "main"]);
-    let plant = Scratch::new();
-    let simulator = GitScenario::clean_on("main").install(&plant.0);
-    alike(&simulator, "unborn", &repo, &WORKTREE_LIST);
+    let scenario = GitScenario::clean_on("main");
+    answer_alike("unborn", &repo, &scenario, &[WORKTREE_LIST.to_vec()]);
 }

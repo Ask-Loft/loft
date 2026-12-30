@@ -144,29 +144,44 @@ fn sent_at(log: &YardLog, block: &Block) -> Option<(Time, Key)> {
         .max()
 }
 
-/// The state of `submission`: whichever came first of its withdrawal and the answer or
-/// outcome that completed it, the withdrawal where both came in one second, and `open` while
-/// neither has. Once it is no longer open it never is again.
+/// The state of `submission`, as [`ended`] gives it, and `open` while it has not ended.
 #[must_use]
 pub fn state_of(log: &YardLog, submission: &Submission) -> State {
-    let recorded = |what| {
-        submission
-            .changes
-            .iter()
-            .filter(move |change| change.what == what)
-            .map(|change| change.act.at)
-            .min()
-    };
-    let withdrawn = recorded(Happened::Withdrawn);
-    let answered = recorded(Happened::Answered)
+    ended(log, submission).map_or(State::Open, |(state, _)| state)
+}
+
+/// How `submission` ended, and when: with whichever came first of its withdrawal and the answer
+/// or outcome that completed it, the withdrawal where both came in one second; none while neither
+/// has. Once it ended it is never open again.
+#[must_use]
+pub fn ended(log: &YardLog, submission: &Submission) -> Option<(State, Time)> {
+    let withdrawn = recorded(submission, Happened::Withdrawn);
+    let withdrawn = withdrawn.map(|at| (State::Withdrawn, at));
+    let answered = answered_at(log, submission).map(|at| (State::Answered, at));
+    // The first is taken of two at one time.
+    withdrawn
         .into_iter()
-        .chain(completed(log, submission));
-    match (withdrawn, answered.min()) {
-        (Some(withdrawn), Some(answered)) if answered < withdrawn => State::Answered,
-        (Some(_), _) => State::Withdrawn,
-        (None, Some(_)) => State::Answered,
-        (None, None) => State::Open,
-    }
+        .chain(answered)
+        .min_by_key(|(_, at)| *at)
+}
+
+/// When the person answered the whole of `submission`, where they did: as the answer that
+/// completed it recorded, or, where two copies of Yard Log that git joined each held some of the
+/// answers and neither recorded that, at the last of them.
+#[must_use]
+pub fn answered_at(log: &YardLog, submission: &Submission) -> Option<Time> {
+    recorded(submission, Happened::Answered)
+        .into_iter()
+        .chain(completed(log, submission))
+        .min()
+}
+
+/// When `submission` first records `what`.
+fn recorded(submission: &Submission, what: Happened) -> Option<Time> {
+    (submission.changes.iter())
+        .filter(|change| change.what == what)
+        .map(|change| change.act.at)
+        .min()
 }
 
 /// When the last of the blocks of `submission` was answered or decided by the response that

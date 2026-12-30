@@ -40,7 +40,10 @@ impl YardStore {
             branch: self.branch.clone(),
             head: git.head(tree).ok()??,
             base: next.root.base.clone(),
-            merge_base: git.merge_base(tree, &next.root.base).ok()?,
+            // The local branch, never its remote-tracking one.
+            merge_base: git
+                .merge_base(tree, "HEAD", &format!("refs/heads/{}", next.root.base))
+                .ok()?,
         };
         if held.as_ref() == Some(&position) {
             return None;

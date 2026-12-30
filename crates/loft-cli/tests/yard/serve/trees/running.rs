@@ -3,23 +3,14 @@
 
 use std::time::Duration;
 
-use serde_json::Value;
 use software_plant::Clock;
 
 use crate::common::EPOCH;
-use crate::common::served::Served;
+use crate::common::served::{Served, listed};
 use crate::common::yard::stream::{expect_change, followed_stream};
 use crate::common::yard::{ASK, EPOCH_TEXT, Yard, document};
+use crate::yard::assembly::endings::{approved_to_ship, merged_by, read_at};
 use crate::yard::assembly::{ASK_AT_ORDER, started};
-
-/// What the page server lists of `yard`'s only tree, under `kind`: its first Yard Log there.
-fn listed(yard: &Yard, kind: &str) -> Value {
-    let served = Served::start(yard, &["--tree", &yard.scratch.0.display().to_string()]);
-    let listing = served.get("/api/trees").json();
-    let entry = listing["repositories"][0]["trees"][0][kind][0].clone();
-    assert!(entry.is_object(), "{listing}");
-    entry
-}
 
 /// A Yard Log that sessions `s1` and `s2` wrote at [`EPOCH`], the second last heard 30 seconds
 /// later, with the clock `seconds` past it.
@@ -80,6 +71,30 @@ fn a_closed_yard_log_has_no_running_session_and_last_had_one_at_its_close() {
     assert_eq!(listed["closed"], true, "{listed}");
     assert_eq!(listed["running"], false, "{listed}");
     assert_eq!(listed["lastAt"], "2026-01-01T00:00:10Z", "{listed}");
+}
+
+#[test]
+fn a_merged_assembly_last_had_a_session_at_its_merge_however_late_that_was_recorded() {
+    let mut yard = approved_to_ship();
+    merged_by(&mut yard, "5e5e5e5", EPOCH + 10);
+    let read = read_at(&mut yard, 90_000);
+    assert_eq!(read["yardLog"]["closed"]["at"], "2026-01-02T01:00:00Z");
+    let listed = listed(&yard, "assemblies");
+    assert_eq!(listed["assembly"]["state"], "shipped", "{listed}");
+    assert_eq!(listed["running"], false, "{listed}");
+    assert_eq!(listed["lastAt"], "2026-01-01T00:00:10Z", "{listed}");
+}
+
+#[test]
+fn an_assembly_closed_before_its_merge_last_had_a_session_at_its_close() {
+    let mut yard = approved_to_ship();
+    yard.clock = Clock::fixed(EPOCH + 5);
+    document("close", &yard.run(&["close", "--session", "s1"]));
+    merged_by(&mut yard, "5e5e5e5", EPOCH + 10);
+    read_at(&mut yard, 90_000);
+    let listed = listed(&yard, "assemblies");
+    assert_eq!(listed["assembly"]["state"], "shipped", "{listed}");
+    assert_eq!(listed["lastAt"], "2026-01-01T00:00:05Z", "{listed}");
 }
 
 #[test]

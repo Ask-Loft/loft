@@ -142,7 +142,7 @@ fn written_beside_a_write_of_the_parent(yard: &mut Yard, batch: &str, extra: &[&
         "--input",
         input.to_str().unwrap(),
     ];
-    let held = yard.hold(PRODUCT);
+    let held = yard.hold_lock(PRODUCT);
     let write = yard.spawn(&[&args, extra].concat());
     let looked = there.join(".git/yard/feat%2Fproduct.lock");
     assert!(eventually(|| looked.exists()), "no look for the parent");

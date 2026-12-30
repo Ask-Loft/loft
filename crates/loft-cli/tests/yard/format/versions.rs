@@ -8,8 +8,10 @@ use std::path::Path;
 
 use serde_json::Value;
 
+use crate::common::EPOCH;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{ASK, BRANCH, Yard, block, merged, on_head as on};
+use crate::yard::assembly::endings::{merged_by, read_at};
 use crate::yard::assembly::{started, started_with};
 
 /// The format this `loft` writes.
@@ -175,6 +177,20 @@ fn reading_closed_yard_log_in_the_first_format_changes_no_file() {
     let read = yard.read("s1", &[]);
     assert_eq!(read["yardLog"]["format"], "yardlog/1");
     assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+}
+
+#[test]
+fn reading_a_closed_assembly_in_the_third_format_records_its_merge_and_keeps_that_format() {
+    let mut yard = started();
+    assert!(yard.run(&["close", "--session", "s1"]).status.success());
+    yard.reformat(BRANCH, "yardlog/3");
+    merged_by(&mut yard, "6e6e6e6", EPOCH + 900);
+    let read = read_at(&mut yard, 1_000);
+    let assembly = &read["yardLog"]["assembly"];
+    assert_eq!(assembly["merged"]["commit"], "6e6e6e6", "{assembly}");
+    assert_eq!(read["yardLog"]["format"], "yardlog/3");
+    let root = root(&yard.folder(BRANCH));
+    assert!(root.starts_with("format: yardlog/3\n"), "{root}");
 }
 
 #[test]

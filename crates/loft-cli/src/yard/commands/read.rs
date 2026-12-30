@@ -1,6 +1,7 @@
 //! `loft yard read` (the Read Yard Log Feature): the branch's Yard Log at its current revision,
 //! or only what changed since a revision the agent read before. A read writes nothing but the
-//! settling of Yard Log a merge left unsettled; with `--mark-read` it also records, in
+//! settling of Yard Log a merge left unsettled and, in an Assembly's own worktree, the record of
+//! the merge its base branch shows; with `--mark-read` it also records, in
 //! `~/.yard/last-read.json`, the revision the calling agent read. How a read renders Yard Log is
 //! one function, [`shown`], which the page server renders every Yard Log it serves with too; a
 //! read then gives each `loft` block's report by its size unless `--reports` asks for it, while
@@ -25,7 +26,7 @@ use crate::yard::branch::{Branch, located, log_of, revision_of};
 use crate::yard::caller::{Caller, Continuations, LastRead};
 use crate::yard::failure::{self, Failure};
 use crate::yard::page::briefing::{Where, briefing};
-use crate::yard::page::render_log::{Selection, closed_by, root, stages, submissions};
+use crate::yard::page::render_log::{OPEN, Selection, root, stages, submissions};
 use crate::yard::page::render_spec_diff;
 use crate::yard::session::guard::root_at;
 use crate::yard::session::{session_files, totals};
@@ -87,7 +88,7 @@ pub fn briefing_of(dir: &Path, agent: Runner, port: u16) -> Result<Value, Failur
     };
     let mut briefing = document(dir, args)?;
     // Where Yard Log is open, the guards act, and an unknown level of theirs is named.
-    let note = (briefing["yardLog"]["closedBy"] == "open")
+    let note = (briefing["yardLog"]["closedBy"] == OPEN)
         .then(|| crate::yard::session::guard::unknown_level(Path::new(briefing["tree"].as_str()?)))
         .flatten();
     if let (Some(note), Some(text)) = (note, briefing["context"]["text"].as_str()) {
@@ -171,7 +172,7 @@ pub fn document(dir: &Path, args: ReadArgs) -> Result<Value, Failure> {
             ignored: fields["ignored"] == true,
             closed: fields["yardLog"]["closedBy"]
                 .as_str()
-                .is_some_and(|by| by != closed_by(false, false)),
+                .is_some_and(|by| by != OPEN),
             since: before.unwrap_or(0),
         };
         fields["context"] = briefing(briefed.as_ref(), caller.agent(), &continuations, &at);
@@ -315,8 +316,7 @@ pub fn shown(
     if let Some(left_out) = left_out {
         fields["leftOut"] = json!(left_out);
     }
-    let closed_by_merge = !log.is_closed() && branch.closed_by_merge(&log)?;
-    fields["yardLog"] = root(&log, closed_by_merge);
+    fields["yardLog"] = root(&log, branch.on_base(&log)?);
     if let Some(assembly) = fields["yardLog"].get_mut("assembly") {
         // A labels file that does not read gives no label, as before a publish wrote one.
         if let Ok(Some(labels)) = branch.store.labels() {
@@ -354,7 +354,7 @@ fn absent(mut fields: Value, branch: &Branch) -> Value {
         "title": branch.store.branch(),
         "branch": branch.store.branch(),
         "format": Format::CURRENT.to_string(),
-        "closedBy": "open",
+        "closedBy": OPEN,
         "merged": [],
     });
     fields["stages"] = json!([]);
@@ -366,7 +366,7 @@ fn absent(mut fields: Value, branch: &Branch) -> Value {
 fn summary(fields: &Value) -> String {
     let stages = fields["stages"].as_array().map_or(0, Vec::len);
     let closed = match fields["yardLog"]["closedBy"].as_str() {
-        Some(by) if by != closed_by(false, false) => format!(", closed by the {by}"),
+        Some(by) if by != OPEN => format!(", closed by the {by}"),
         _ => String::new(),
     };
     format!(

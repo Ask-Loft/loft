@@ -4,7 +4,7 @@
 //! key and its label, `A-<n>`, with each node of its approved spec diff and the label that node
 //! holds after the publish; no write of Yard Log changes it. A publish numbers the Assemblies it
 //! labels after the highest label that any labels file in the tree holds, in the order in which
-//! they reached the publish branch; two copies of a labels file join only where they agree.
+//! they were merged; two copies of a labels file join only where they agree.
 
 use std::fmt;
 
@@ -83,25 +83,24 @@ impl Labels {
     }
 }
 
-/// A shipped Assembly that holds no label yet, with when it reached the publish branch: its
-/// recorded merge, or else the commit that first brought its Yard Log to the branch; none where
-/// neither is known.
+/// A shipped Assembly that holds no label yet, with when it was merged: its recorded merge, or else
+/// the commit that merged its own branch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Unlabeled {
     pub key: YardLogKey,
-    pub reached: Option<Time>,
+    pub merged: Time,
 }
 
 /// The label each of `unlabeled` takes, given the labels the tree's labels files hold: the next
-/// number after the highest of them, from 1, in the order each reached the publish branch, one
-/// whose time is unknown after the rest, and by key where two reached it at one time.
+/// number after the highest of them, from 1, in the order of their merges, and by key where two
+/// were merged at one time.
 #[must_use]
 pub fn allocate(
     held: impl IntoIterator<Item = AssemblyLabel>,
     mut unlabeled: Vec<Unlabeled>,
 ) -> Vec<(YardLogKey, AssemblyLabel)> {
     let highest = held.into_iter().map(AssemblyLabel::number).max();
-    unlabeled.sort_by_key(|assembly| (assembly.reached.is_none(), assembly.reached, assembly.key));
+    unlabeled.sort_by_key(|assembly| (assembly.merged, assembly.key));
     let first = highest.unwrap_or_default();
     unlabeled
         .into_iter()

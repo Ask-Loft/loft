@@ -12,7 +12,7 @@ use crate::codec::schema::field;
 use crate::codec::{self, FieldRefusal, ReadError};
 use crate::identity::Key;
 use crate::model::conflict::{Conflict, ConflictId, ConflictOwner, ConflictValue, FieldPath};
-use crate::model::document::Document;
+use crate::model::document::{Companions, Document};
 
 /// How a conflict is settled: by the value one of its sides holds, or by a value its caller
 /// gives, which only a conflict over a field takes.
@@ -26,6 +26,7 @@ pub enum Settlement {
 
 /// Why a conflict could not be settled; the document is unchanged.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
 pub enum SettleError {
     #[error("the document holds no conflict {0}")]
     Unknown(ConflictId),
@@ -37,6 +38,11 @@ pub enum SettleError {
     NoSide { side: Input, field: FieldPath },
     #[error("the document holds no record {0} where the settlement names it")]
     NoRecord(Key),
+    #[error(
+        "{owner} is no `{kind}` in the document: give it that kind first, or take a side that \
+         names its present kind"
+    )]
+    OtherKind { owner: ConflictOwner, kind: String },
     #[error("{0} cannot be settled so")]
     Unsettleable(ConflictOwner),
     #[error("{0}")]
@@ -47,16 +53,16 @@ pub enum SettleError {
 
 /// The document with the conflict `id` settled by `settlement`, without its conflict record:
 /// a field takes the side's value, or the value given, or is left out where the side lacks it;
-/// a record whose existence is in conflict is kept or deleted, with its bindings departed; and a
-/// record whose parent or position is in conflict moves where the side puts it. Every other
-/// conflict record stays as it was.
+/// a record whose existence is in conflict is kept or deleted, with its bindings departed; a
+/// record whose parent or position is in conflict moves where the side puts it; and a record
+/// whose kind is in conflict stays as it is. Every other conflict record stays as it was.
 ///
 /// # Errors
 ///
-/// No conflict has the identifier; a value is given for a conflict over `record`, `parent` or
-/// `position`, or does not fit the field's shape; the side holds nothing for such a conflict, or
-/// names a record the document does not hold there; the edit the settlement makes is refused;
-/// or the settled document does not read.
+/// No conflict has the identifier; a value is given for a conflict over `record`, `parent`,
+/// `position` or `recordKind`, or does not fit the field's shape; the side holds nothing for such
+/// a conflict, names a record the document does not hold there, or names another kind than the
+/// record has; the edit the settlement makes is refused; or the settled document does not read.
 pub fn settle(
     document: &Document,
     id: ConflictId,
@@ -68,7 +74,7 @@ pub fn settle(
     let conflict = &document.conflicts[at];
     let structural = matches!(
         conflict.field.as_str(),
-        field::RECORD | field::PARENT | field::POSITION
+        field::RECORD | field::PARENT | field::POSITION | field::RECORD_KIND
     );
     let (input, side) = match settlement {
         Settlement::Value(_) if structural => {
@@ -93,7 +99,7 @@ pub fn settle(
     let mut settled = document.clone();
     settled.conflicts.remove(at);
     structure::settle(&mut settled, conflict, side)?;
-    let (_, read) = codec::write_and_read(&settled);
+    let (_, read) = codec::write_and_read(&settled, Companions::default());
     read.map(|(document, _)| document)
         .map_err(SettleError::Unreadable)
 }

@@ -8,6 +8,7 @@ use yardlog::assembly::titles;
 use yardlog::log::{Block, Given, reached};
 use yardlog::query::{self, State};
 use yardlog::record::body::{Body, TaskState};
+use yardlog::write::ship;
 use yardlog::{Agent, YardLog, stages};
 
 use crate::yard::caller::Continuations;
@@ -71,7 +72,7 @@ pub fn briefing(
         "open": open(log, agent, continuations),
         "responded": responded(log, at.since),
     });
-    fields["text"] = json!(text(&fields, at));
+    fields["text"] = json!(text(&fields, at, ship::takes_the_merge(log)));
     fields
 }
 
@@ -180,7 +181,9 @@ struct Section {
     lines: Vec<String>,
 }
 
-fn text(fields: &Value, at: &Where) -> String {
+/// The briefing's text; `takes_the_merge` where closed Yard Log still takes the record of its
+/// Assembly's merge.
+fn text(fields: &Value, at: &Where, takes_the_merge: bool) -> String {
     let branch = clipped(at.branch.unwrap_or("this branch"), 120);
     let tree = clipped(at.tree, 200);
     let mut head = vec![
@@ -194,10 +197,14 @@ fn text(fields: &Value, at: &Where) -> String {
         "Yard Log is committed with the work: commit `.yard/` beside it.".to_owned()
     });
     if at.closed {
-        head.push(
+        head.push(if takes_the_merge {
+            "Yard Log is closed, and the Assembly waits for its merge: once its pull request is \
+             merged, record it as merged, with its merge commit, which closed Yard Log still takes."
+                .to_owned()
+        } else {
             "Yard Log is closed: it takes no more writes, so more work goes on a branch of its own."
-                .to_owned(),
-        );
+                .to_owned()
+        });
         return clipped(&head.join("\n"), LIMIT);
     }
     head.push(format!(

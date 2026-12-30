@@ -7,8 +7,8 @@ mod lock;
 mod repo;
 pub mod rewrite;
 mod settle;
+mod tree;
 
-use std::borrow::Cow;
 use std::fmt;
 use std::num::NonZeroU64;
 
@@ -18,18 +18,19 @@ pub use labels::{
 pub use lock::{LOCK, Lock, LockError};
 pub use loft_common::time::{Time as PublishedAt, TimeError};
 pub use repo::{Operation, RepoState, Stopped};
+pub use tree::ReadTree;
 
 use labels::{elements_in_order, named_as_former, publish_labels_in};
 use settle::Settlement;
 
 use crate::canonical::Digest;
-use crate::codec::{self, Files, ReadError, Sites, lint_configuration, read_sited};
+use crate::codec::{self, Files};
 use crate::identity::{Key, Label};
 use crate::inspect::check::{Placed, hashed, placed};
-use crate::model::document::Document;
+use crate::model::document::{Companions, Document};
 use crate::model::hash::{Roots, StateView, hash_document, state_root};
 use crate::model::validate::validate;
-use crate::paths::{LABELS, LINT, SpecPath};
+use crate::paths::{LABELS, SpecPath};
 
 /// A label that a publish replaced in an element: a citation it rewrote in the element's text,
 /// or a label it withdrew from the element's binding; `withdrawn` gave way to `label`.
@@ -38,80 +39,6 @@ pub struct Relabel {
     pub element: Key,
     pub withdrawn: Label,
     pub label: Label,
-}
-
-/// A tree read for a publish or a verification: its files, its document and where each of its
-/// elements sits. Reading it first is what makes a read error come before every other answer.
-pub struct ReadTree<'a> {
-    files: Cow<'a, Files>,
-    document: Document,
-    sites: Sites,
-    /// The text of `spec/lint.yaml`; none for a tree without the file.
-    lint: Option<&'a str>,
-}
-
-impl<'a> ReadTree<'a> {
-    /// Reads a `spec/` tree.
-    ///
-    /// # Errors
-    ///
-    /// Every read error the tree holds.
-    pub fn read(files: &'a Files) -> Result<Self, Vec<ReadError>> {
-        let (document, sites) = read_sited(files)?;
-        let lint = lint_configuration(files).map_err(|error| vec![error])?;
-        Ok(Self {
-            files: Cow::Borrowed(files),
-            document,
-            sites,
-            lint,
-        })
-    }
-
-    /// The tree of the files the writer writes for a document held in memory, `spec/lint.yaml`
-    /// holding `lint` where it is given: the tree [`ReadTree::read`] reads from those files, its
-    /// document in the order the reader reads it. A document whose records hold only what the
-    /// strict reader accepts is read without parsing its files.
-    ///
-    /// # Errors
-    ///
-    /// Every read error the written files hold, as [`ReadTree::read`] gives them.
-    pub fn of_document(document: &Document, lint: Option<&'a str>) -> Result<Self, Vec<ReadError>> {
-        let (mut files, read) = codec::write_and_read(document);
-        let (document, sites) = read?;
-        if let Some(text) = lint {
-            files.insert(SpecPath::new(LINT), text.as_bytes().to_vec());
-        }
-        Ok(Self {
-            files: Cow::Owned(files),
-            document,
-            sites,
-            lint,
-        })
-    }
-
-    /// The tree's document.
-    #[must_use]
-    pub const fn document(&self) -> &Document {
-        &self.document
-    }
-
-    /// Where each of the tree's elements sits.
-    #[must_use]
-    pub const fn sites(&self) -> &Sites {
-        &self.sites
-    }
-
-    /// The tree's roots and its state root under the highest state view, the one a publish
-    /// records.
-    ///
-    /// # Errors
-    ///
-    /// The tree holds a merge conflict, or its references do not resolve, so it has no roots.
-    pub fn roots(&self) -> Result<(Roots, Digest), Vec<Placed>> {
-        let roots = hashed(&self.document, &self.sites)?.roots;
-        let state = state_root(&self.document, &roots, StateView::HIGHEST, self.lint);
-        Ok((roots, state))
-    }
 }
 
 /// What a publish decided.
@@ -239,7 +166,7 @@ pub fn publish(
         files,
         mut document,
         sites,
-        lint,
+        companions,
     } = tree;
     let from_remote = document.connected && made == Made::NotAsRemote;
     let Begun {
@@ -252,7 +179,7 @@ pub fn publish(
         return Err(Refusal::Invalid(invalid));
     }
     if from_remote {
-        return Ok(prepared(document, lint, previous));
+        return Ok(prepared(document, companions, previous));
     }
     let elements = elements_in_order(&document);
     let named = named_as_former(&document, &elements);
@@ -278,7 +205,7 @@ pub fn publish(
     record_decisions(&mut document);
     // Every lock is computed under the highest state view, which it names only where the tree
     // holds `spec/lint.yaml`: without the file every view gives the same roots.
-    let (roots, state) = rooted(&document, lint);
+    let (roots, state) = rooted(&document, companions);
     // A departed binding enters no root, so a tree whose bindings the publish gives back or
     // marks departed has changed since the lock even where the roots after the publish equal it.
     let settled = given_back.is_empty() && departed.is_empty();
@@ -292,7 +219,7 @@ pub fn publish(
     Ok(Publication::Published {
         lock: Lock {
             document_key: document.id,
-            state_view: StateView::of(lint),
+            state_view: StateView::of(companions.lint),
             state_root: state,
             content_root: roots.content,
             binding_root: roots.bindings,
@@ -314,8 +241,12 @@ pub fn publish(
 
 /// The publish of a connected document not made as its remote, stopped short of a lock: the
 /// validated tree as it was read, its roots and its base, for the remote to publish.
-fn prepared(document: Document, lint: Option<&str>, previous: Option<&Lock>) -> Publication {
-    let (roots, state_root) = rooted(&document, lint);
+fn prepared(
+    document: Document,
+    companions: Companions<&str>,
+    previous: Option<&Lock>,
+) -> Publication {
+    let (roots, state_root) = rooted(&document, companions);
     Publication::Prepared {
         state_root,
         roots,
@@ -325,12 +256,12 @@ fn prepared(document: Document, lint: Option<&str>, previous: Option<&Lock>) -> 
 }
 
 /// The roots of a document the validator accepts, and its state root under the highest state
-/// view, given the text of the tree's `spec/lint.yaml`.
-fn rooted(document: &Document, lint: Option<&str>) -> (Roots, Digest) {
+/// view, given the texts of the files its tree holds beside it.
+fn rooted(document: &Document, companions: Companions<&str>) -> (Roots, Digest) {
     let roots = hash_document(document)
         .expect("a document the validator accepts indexes")
         .roots;
-    let state = state_root(document, &roots, StateView::HIGHEST, lint);
+    let state = state_root(document, &roots, StateView::HIGHEST, companions);
     (roots, state)
 }
 
@@ -470,7 +401,7 @@ pub fn verify(tree: &ReadTree<'_>, lock: &Lock) -> Result<Digest, Unverified> {
     let roots = hashed(&tree.document, &tree.sites)
         .map_err(Unverified::Invalid)?
         .roots;
-    let state = state_root(&tree.document, &roots, lock.state_view, tree.lint);
+    let state = state_root(&tree.document, &roots, lock.state_view, tree.companions);
     match first_difference(lock, &roots, state) {
         Some((root, lock, tree)) => Err(Unverified::Mismatch { root, lock, tree }),
         None => Ok(state),

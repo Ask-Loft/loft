@@ -20,6 +20,7 @@ fn each_file_of_the_machine_has_its_name_in_the_home_directory() {
         (HomeFile::Server, "server.json"),
         (HomeFile::Trees, "trees.json"),
         (HomeFile::Sessions, "sessions.json"),
+        (HomeFile::Unheard, "unheard.json"),
         (HomeFile::LastRead, "last-read.json"),
         (HomeFile::Continuations, "continuations.json"),
         (HomeFile::Delegates, "delegates.json"),

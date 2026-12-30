@@ -18,7 +18,7 @@ use yardlog::write::respond::{self, Reply};
 use yardlog::{Act, Actor, Channel};
 
 use super::{read_back, started, write};
-use crate::common::{at, context, handle, main_agent, person};
+use crate::common::{ada, at, context, handle, main_agent, person};
 
 fn files(log: &YardLog) -> BTreeMap<String, String> {
     log.files().into_iter().collect()
@@ -26,13 +26,6 @@ fn files(log: &YardLog) -> BTreeMap<String, String> {
 
 fn station(id: &str) -> StationId {
     StationId::parse(id).unwrap()
-}
-
-fn ada() -> Actor {
-    Actor::Person {
-        name: "Ada".to_owned(),
-        email: "ada@example.com".to_owned(),
-    }
 }
 
 fn act(seconds: u64, actor: Actor) -> Act {

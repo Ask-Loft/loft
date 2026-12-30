@@ -263,7 +263,7 @@ pub fn together_beside_a_write_by<const N: usize>(
     branch: &str,
     hooks: [&Value; N],
 ) -> (lock::Locked, [Child; N]) {
-    let held = yard.hold(branch);
+    let held = yard.hold_lock(branch);
     let mut number = 0;
     let running = hooks.map(|hook| {
         number += 1;

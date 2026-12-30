@@ -4,8 +4,8 @@
 // who sent it back and the prompt for the stage, the reason of each rejection the return records
 // and each issue it names, or else its reason, in a fold kept as the person leaves it; the gate
 // that ended it and who passed it, or the station a return sent it to, who sent it back and why;
-// each pause, who or what made it and why, and when it resumed, in which session, host and model;
-// and each commit with the lines it added and removed.
+// each pause, who or what made it and why, and when it resumed, in which session, host and model,
+// or that the merge ended it; and each commit with the lines it added and removed.
 
 import { blocksByKey } from '../activity/yard-log.js';
 import { h } from '../dom.js';
@@ -14,7 +14,7 @@ import { actor } from '../agents.js';
 import { marked } from '../drawing/icons.js';
 import { timed } from '../drawing/time.js';
 import * as kept from '../drawing/kept.js';
-import { stationTitles } from './assembly.js';
+import { endedAt, mergedAt, stationTitles } from './assembly.js';
 import { figuresOf, startFigure } from './head/figures.js';
 import { pausesIn } from './records.js';
 
@@ -124,16 +124,18 @@ function returnReason(log, cycle, back) {
 }
 
 /**
- * How the cycle, which has ended, ended: the gate that ended it and who passed it, the return that
- * sent the Assembly back, with its reason, the next station, the drop or the merge, each with who
- * ended it but the merge, whose act is that of the agent that learned of it from the forge.
+ * How the cycle, which has ended, ended, and when: the gate that ended it and who passed it, the
+ * return that sent the Assembly back, with its reason, the next station, the drop or the merge,
+ * each with who ended it but the merge, whose act is that of whoever learned of it, from the forge
+ * or the base branch. The merge ended it when the Assembly was merged, where the merge records
+ * that time.
  * @param {any} cycle
  * @param {any} assembly
  * @param {Map<string, string>} titles
  */
 function ending(cycle, assembly, titles) {
   const end = cycle.end;
-  const at = [mark('shipped', 'Ended'), timed(end.act.at)];
+  const at = [mark('shipped', 'Ended'), timed(endedAt(cycle, assembly))];
   switch (end.how) {
     case 'gate':
       return event(mark('gate', 'Passed the gate'), h('strong', {}, end.gate?.replaceAll('-', ' ') ?? 'its gate'), doneBy(end.act.by), at);
@@ -165,7 +167,22 @@ function resumedIn(resumed) {
 }
 
 /**
- * The pauses of the cycle, each with who or what paused it, when and why, and its resume.
+ * How `pause` of `assembly` ended: with its resume, or with the merge, whose record records the
+ * interruption it ended too, by its own act, though no one resumed the Assembly.
+ * @param {any} pause
+ * @param {any} assembly
+ */
+function pauseEnding(pause, assembly) {
+  const { resumed } = pause;
+  if (!resumed) return event('not resumed yet');
+  if (resumed.act.revision === assembly.merged?.act.revision) {
+    return event(mark('next', 'Ended with'), h('strong', {}, 'the merge'), timed(mergedAt(assembly)));
+  }
+  return event(mark('start', 'Resumed'), timed(resumed.act.at), resumedIn(resumed));
+}
+
+/**
+ * The pauses of the cycle, each with who or what paused it, when and why, and how it ended.
  * @param {any} assembly
  * @param {any} cycle
  */
@@ -186,7 +203,7 @@ function pauses(assembly, cycle) {
           timed(since),
           pause.reason ? h('q', {}, pause.reason) : null,
         ),
-        pause.resumed ? event(mark('start', 'Resumed'), timed(pause.resumed.act.at), resumedIn(pause.resumed)) : event('not resumed yet'),
+        pauseEnding(pause, assembly),
       );
     }),
   );

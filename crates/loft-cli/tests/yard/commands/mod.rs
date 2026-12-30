@@ -26,7 +26,7 @@ use software_plant::Clock;
 
 use crate::common::commands::{COMMANDS, fixture, tagged};
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, document, name_server};
+use crate::common::yard::{ASK, EPOCH_TEXT, Yard, block, document, name_server};
 use crate::common::{EPOCH, help, stderr, workspace};
 
 /// The entries of the yard commands in the command table.
@@ -82,8 +82,8 @@ fn each_yard_command_prints_one_document_its_own_schema_holds() {
             format!(
                 "loft-{schema}/{}",
                 match command.as_str() {
-                    "read" => 6,
-                    "write" | "protocol" => 5,
+                    "read" | "protocol" => 6,
+                    "write" => 5,
                     "claude-hook" => 4,
                     "wait" => 3,
                     "hook" | "codex-hook" | "serve" | "page" | "close" => 2,
@@ -111,8 +111,7 @@ fn yard_log_opened_without_base_records_develop_as_its_base_branch() {
     let mut yard = Yard::new();
     yard.write("s1", ASK, &[]);
     assert_eq!(yard.read("s1", &[])["yardLog"]["base"], "develop");
-    let root = format!(".yard/{BRANCH}/yardlog.yaml");
-    yard.git = yard.git.clone().holding("develop", &root, "1111111");
+    yard.hold("develop");
     assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "merge");
 }
 
@@ -124,10 +123,9 @@ fn the_base_branch_is_recorded_by_the_write_that_opens_yard_log_and_kept_after()
     let written = yard.write("s1", later, &["--base", "trunk"]);
     assert_eq!(written["outcome"], "written", "{written}");
     assert_eq!(yard.read("s1", &[])["yardLog"]["base"], "main");
-    let root = format!(".yard/{BRANCH}/yardlog.yaml");
-    yard.git = yard.git.clone().holding("develop", &root, "1111111");
+    yard.hold("develop");
     assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "open");
-    yard.git = yard.git.clone().holding("main", &root, "2222222");
+    yard.hold("main");
     assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "merge");
 }
 

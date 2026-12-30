@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 use yardlog::YardLog;
-use yardlog::actor::act::{Agent, Channel, Time};
+use yardlog::actor::act::{Actor, Agent, Channel, Time};
 use yardlog::input::{Input, read_batch};
 use yardlog::record::body::Recorded;
 use yardlog::record::datum::Datum;
@@ -24,6 +24,14 @@ pub fn other_session() -> Agent {
 
 pub fn subagent() -> Agent {
     Agent::sub("session-a", "agent-1", "Explore")
+}
+
+/// The person.
+pub fn ada() -> Actor {
+    Actor::Person {
+        name: "Ada".to_owned(),
+        email: "ada@example.com".to_owned(),
+    }
 }
 
 pub fn inputs(batch: &Value) -> Vec<Input> {

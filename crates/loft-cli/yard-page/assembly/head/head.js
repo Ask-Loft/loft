@@ -10,6 +10,7 @@ import { base, dated, when } from '../../format.js';
 import { actor } from '../../agents.js';
 import { icon } from '../../drawing/icons.js';
 import { headTools } from '../../activity/log.js';
+import { mergedAt } from '../assembly.js';
 import { assemblyControls } from './controls.js';
 import { figuresOf, startFigure, telling, totals } from './figures.js';
 
@@ -46,7 +47,7 @@ function path(log, assembly, context) {
  */
 function times(log, assembly, context) {
   const started = assembly.cycles?.[0]?.started ?? log.yardLog?.opened;
-  const shipped = assembly.merged?.mergedAt ?? assembly.merged?.act?.at;
+  const shipped = mergedAt(assembly);
   return h(
     'p',
     { class: 'assembly-times figures', parts: true },

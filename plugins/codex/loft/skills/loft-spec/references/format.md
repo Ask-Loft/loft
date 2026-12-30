@@ -1,15 +1,15 @@
 # The format
 
 Use this workflow for the shape of what you write in `spec/`: which file holds each record, each
-record's fields in order, the five statement forms, the edges, `spec/lint.yaml` and `loft.trace.yaml`. It owns the
-fields and their values. The order of the steps, the YAML subset and the files `loft` owns belong
-to `the-loop.md`; how to word a node belongs to `writing-rules.md`. Never restate or override
-them here.
+record's fields in order, the five statement forms, the edges, `spec/lint.yaml`, `spec/berth.yaml`
+and `loft.trace.yaml`. It owns the fields and their values. The order of the steps, the YAML subset
+and the files `loft` owns belong to `the-loop.md`; how to word a node belongs to
+`writing-rules.md`. Never restate or override them here.
 
 The examples form one small document, a reading list, and they are checked: written into a tree
 that `loft init` created and formatted by `loft fmt`, they pass `loft check --fail-on warning`.
-New nodes in them carry no `key`, as you write them. A node that another node references carries
-a key that stands in for the one `loft fmt` would have minted; never copy it.
+New nodes in them carry no `key`, as you write them. A node that another node or `spec/berth.yaml`
+references carries a key that stands in for the one `loft fmt` would have minted; never copy it.
 
 ## Contents
 
@@ -29,6 +29,7 @@ a key that stands in for the one `loft fmt` would have minted; never copy it.
 - Decisions
 - Edges
 - Lint configuration
+- Monitoring declaration
 - The trace file
 
 ## The files of `spec/`
@@ -41,6 +42,7 @@ a key that stands in for the one `loft fmt` would have minted; never copy it.
 | `spec/categories.yaml` | The category registry for Constraint bindings | `loft init`, empty; then you and `loft fmt` |
 | `spec/terms.yaml` | The term list, optional | you and `loft fmt` |
 | `spec/lint.yaml` | The lint configuration, optional | you |
+| `spec/berth.yaml` | The monitoring declaration, optional | you |
 | `spec/products/<product>/product.yaml` | A Product and its Feature Groups | you and `loft fmt` |
 | `spec/products/<product>/<group>/<feature>.yaml` | One Feature, in its group's directory | you and `loft fmt` |
 | `spec/components/<component>.yaml` | One root Component and everything beneath it | you and `loft fmt` |
@@ -68,7 +70,7 @@ entries is an empty file, apart from the term list, which is left out.
 Fields are written in the order the tables below give; an optional field that is absent, or a
 list that is empty, is left out. Each field is marked required or optional; `key` and `slug` are
 required in a formatted tree, and `loft fmt` writes them. The names `conflicts`, `parent`,
-`position` and `record` are reserved for the conflict records of a merge, which
+`position`, `record` and `recordKind` are reserved for the conflict records of a merge, which
 `publishing-and-merging.md` settles; no record has a field of those names.
 
 ## The manifest and the labels
@@ -191,7 +193,8 @@ requirements:
       - name: "The shelf is unchanged."
       - name: "The message names the empty title."
 qualityAttributes:
-  - name: "The shelf shall show an added book within 200 milliseconds at the 95th percentile."
+  - key: 00000000-0000-7000-8000-000000000003
+    name: "The shelf shall show an added book within 200 milliseconds at the 95th percentile."
     qaKind: latency
     qualityTarget:
       metric: "shelf.add.latency"
@@ -202,7 +205,7 @@ qualityAttributes:
       aggregation: p95
       scenario: "Adding one book to a shelf of 500 books"
       environment: "A mid-range phone"
-    verificationFate: sampled
+    verificationFate: monitored
 sections:
   - name: "Why titles"
     body: "Readers remember a book's title better than its author."
@@ -591,6 +594,95 @@ suppressions:
 ```
 
 The rules, their options and their defaults are in `lint-findings.md`.
+
+## Monitoring declaration
+
+`spec/berth.yaml` says what a running system reports about itself, and how each Quality Attribute
+whose `verificationFate` is `monitored` is read from those reports. `sources` lists the systems
+that send events, `events` the kinds of event they send, and each entry of `bindings` turns the
+events of one kind into one number for one Quality Attribute. The entries are no nodes and carry
+no `key`. `loft fmt` leaves the file as you wrote it, and `loft check` looks up nothing that a
+binding names: compare each key and each name in it with what declares it yourself.
+
+| Monitoring declaration field | | Event source field | |
+|---|---|---|---|
+| `sources` | required: the event sources | `name` | required |
+| `events` | required: the event kinds | | |
+| `bindings` | optional: the monitoring bindings | | |
+
+| Event kind field | | Measure field | |
+|---|---|---|---|
+| `name` | required | `name` | required, ending in the measure's unit: `_ms`, `_bytes`, `_cents` or `_count` |
+| `dimensions` | optional: the names of its dimensions; an event carries a string value for each, such as `timeout` | | |
+| `measures` | optional: the whole numbers each event carries | | |
+| `text` | optional: `true`, its only value, where each event may carry one free text, such as a request that came by email | | |
+
+| Monitoring binding field | |
+|---|---|
+| `name` | required |
+| `qualityAttribute` | required: the Quality Attribute's key, which `loft find` gives |
+| `event` | required: the name of the event kind it reads |
+| `reading` | required: how the events of a window become one number, below |
+| `measure` | optional: the name of the measure its reading takes |
+| `threshold` | optional: a whole number in the measure's unit, where its reading takes one |
+| `window` | required: `1h`, `2h`, `3h`, `4h`, `6h`, `8h`, `12h` or `24h` |
+| `minimumSample` | optional: how many events a window needs before its reading is judged; one without it |
+| `sources` | optional: the names of the event sources it reads; without them it reads the one source declared, and no events where more are declared |
+| `reads` | optional: entries that choose the events it reads; without them it reads every event of the kind |
+| `counts` | optional: entries that choose the events that count, where its reading takes them |
+
+| `reading` | Takes | Gives |
+|---|---|---|
+| `p95`, `p99`, `median` | `measure` | the measure's values combined, as the `aggregation` of that name combines them: the smallest value that at least 95%, 99% or 50% of them do not exceed |
+| `mean`, `maximum`, `minimum`, `total` | `measure` | the measure's values combined, as the `aggregation` of that name combines them |
+| `share` | `counts` | the percentage of the events read that `counts` chooses |
+| `share_over` | `measure`, `threshold` | the percentage of the events read whose measure is greater than `threshold` |
+
+| `reads` and `counts` entry field | |
+|---|---|
+| `dimension` | required: the name of the dimension it looks at |
+| `is` | optional: the values that match |
+| `not` | optional: the values that do not match |
+
+An entry holds exactly one of `is` and `not`, and an event is chosen when it matches every entry.
+A value that begins with a digit and holds only digits and at least one `x`, such as `5xx`, is a
+pattern: each `x` stands for any one digit. Any other value stands for itself alone, `5XX` in
+capitals too. The empty value is `""`. Write each value of the file on the line of its field or its
+dash, never as a literal block.
+
+A dimension's value is one that events share, so that they can be chosen and counted by it. A free
+text is one event's own words, and no binding reads it or chooses events by it, so declare whatever
+a reading needs as a dimension or a measure.
+
+A name is a lowercase letter and at most 62 more lowercase letters, digits and underscores. An
+event source's name may also begin with a digit and hold dots and hyphens. No list names one thing
+twice, no dimension shares its name with a measure of its event kind, and none is named `text`
+beside `text: true`.
+
+```yaml path=spec/berth.yaml
+sources:
+  - name: reading-list-app
+events:
+  - name: book_added
+    dimensions:
+      - device
+    measures:
+      - name: duration_ms
+  - name: book_requested
+    text: true
+bindings:
+  - name: time_to_add_a_book
+    qualityAttribute: 00000000-0000-7000-8000-000000000003
+    event: book_added
+    reading: p95
+    measure: duration_ms
+    window: 24h
+    minimumSample: 100
+    reads:
+      - dimension: device
+        is:
+          - mid_range_phone
+```
 
 ## The trace file
 

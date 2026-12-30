@@ -3,12 +3,15 @@
 //! work, the revisions of its gated blocks, the people who worked in it, and its decisions by who
 //! took them.
 //!
-//! A cycle's time runs from its start to its end, or to now while it is open. An Act belongs to
-//! the cycle whose starting Act it follows and whose ending Act it does not follow, so the
+//! A cycle's time runs from its start to its end, or to now while it is open; a cycle the merge
+//! ended runs to when the Assembly was merged, where the merge records that time. An Act belongs
+//! to the cycle whose starting Act it follows and whose ending Act it does not follow, so the
 //! approval that ends a cycle belongs to the cycle it ends.
 
-use crate::log::{Given, Happened, Response, YardLog};
-use crate::record::assembly::{Assembly, Cycle, Deed};
+use crate::assembly::standing::{Standing, State};
+use crate::log::{Given, Response, YardLog};
+use crate::query;
+use crate::record::assembly::{Assembly, Cause, Cycle, CycleEnd, Deed, Ending};
 use crate::record::body::{Body, TakenBy, Verdict};
 use crate::{Actor, Time};
 
@@ -53,10 +56,7 @@ pub fn figures(log: &YardLog, now: Time, interrupted: Option<Time>) -> Vec<Figur
     (assembly.cycles_in_order().into_iter())
         .map(|cycle| {
             let start = cycle.act.at.unix_seconds();
-            let end = cycle
-                .end
-                .as_ref()
-                .map_or(now, |end| end.act.at.unix_seconds());
+            let end = (cycle.end.as_ref()).map_or(now, |end| ended(assembly, end).unix_seconds());
             let span = (start, end.max(start));
             let acts = (
                 cycle.act.revision,
@@ -75,6 +75,58 @@ pub fn figures(log: &YardLog, now: Time, interrupted: Option<Time>) -> Vec<Figur
             }
         })
         .collect()
+}
+
+/// When a cycle of `assembly` that ended with `end` stops counting: a cycle the merge ended, when
+/// the Assembly was merged; any other, at its ending Act.
+fn ended(assembly: &Assembly, end: &CycleEnd) -> Time {
+    let merged = match end.how {
+        Ending::Merged => merged_at(assembly),
+        _ => None,
+    };
+    merged.unwrap_or(end.act.at)
+}
+
+/// When `assembly` was merged, where its merge is recorded: when that record was made, where it
+/// gives no time.
+#[must_use]
+pub fn merged_at(assembly: &Assembly) -> Option<Time> {
+    let merged = assembly.merged.as_ref()?;
+    Some(merged.at.unwrap_or(merged.act.at))
+}
+
+/// When the figures of the Assembly whose Yard Log is `log`, standing as `standing` says, read at
+/// `now`, count up to: a shipped Assembly whose merge is not recorded counts its last cycle to the
+/// last change its Yard Log holds; any other counts to `now`.
+#[must_use]
+pub fn counted_to(log: &YardLog, standing: &Standing<'_>, now: Time) -> Time {
+    if standing.state == State::Shipped && standing.assembly.merged.is_none() {
+        now.min(last_change(log))
+    } else {
+        now
+    }
+}
+
+/// When Yard Log `log` last changed: its latest Act, leaving out a publish recorded on another
+/// branch after the merge, and a settling, which only tidies Yard Log up after git merged it, at
+/// whatever time a command next opened it.
+#[must_use]
+pub fn last_change(log: &YardLog) -> Time {
+    let publish = query::published_after_close(log)
+        .map(|block| block.versions.iter().map(|version| version.act.revision))
+        .into_iter()
+        .flatten();
+    let settlings = log
+        .root
+        .settlings
+        .iter()
+        .map(|settling| settling.act.revision);
+    let left_out: Vec<u64> = publish.chain(settlings).collect();
+    (log.root.acts.iter())
+        .filter(|act| !left_out.contains(&act.revision))
+        .map(|act| act.at)
+        .max()
+        .unwrap_or(log.root.opened.at)
 }
 
 /// Whether an Act at `revision` belongs to the cycle whose Acts are `acts`.
@@ -115,19 +167,30 @@ fn paused(assembly: &Assembly, now: u64, interrupted: Option<Time>) -> Vec<Span>
     merged(recorded.chain(derived).collect())
 }
 
-/// How long, outside the `pauses`, a submission was open during `span`: from its send to its
-/// answer or withdrawal, or to `now` while it is open.
-fn waiting(log: &YardLog, span: Span, pauses: &[Span], now: u64) -> u64 {
+/// When a submission of `log` was open: from its send to its answer or withdrawal, or to `now`
+/// while it is open.
+fn open(log: &YardLog, now: u64) -> Vec<Span> {
     let open = log.root.submissions.iter().filter_map(|submission| {
         let sent = submission.changes.first()?.act.at.unix_seconds();
-        let closed = submission
-            .changes
-            .iter()
-            .find(|change| matches!(change.what, Happened::Answered | Happened::Withdrawn))
-            .map_or(now, |change| change.act.at.unix_seconds());
-        Some((sent, closed.max(sent)))
+        let ended = query::ended(log, submission).map_or(now, |(_, at)| at.unix_seconds());
+        Some((sent, ended.max(sent)))
     });
     merged(open.collect())
+}
+
+/// Whether the Assembly whose Yard Log is `log` was at work at `at`, whatever came after: neither
+/// was a pause of it open then, nor a submission, which waits on the person.
+pub(super) fn is_at_work(log: &YardLog, at: Time) -> bool {
+    let at = at.unix_seconds();
+    let during = |spans: Vec<Span>| (spans.into_iter()).any(|(start, end)| start <= at && at < end);
+    log.assembly().is_some_and(|assembly| {
+        !during(paused(assembly, u64::MAX, None)) && !during(open(log, u64::MAX))
+    })
+}
+
+/// How long, outside the `pauses`, a submission was open during `span`, read at `now`.
+fn waiting(log: &YardLog, span: Span, pauses: &[Span], now: u64) -> u64 {
+    open(log, now)
         .into_iter()
         .map(|(start, end)| (start.max(span.0), end.min(span.1)))
         .filter(|(start, end)| start < end)
@@ -171,13 +234,15 @@ fn revisions(log: &YardLog, acts: Acts) -> usize {
 }
 
 /// The persons the answers, outcomes and Deeds of the cycle whose Acts are `acts` name, each once,
-/// in the order of their first Act.
+/// in the order of their first Act. An interruption is no one's Deed: a person it names only
+/// opened Yard Log once the merge had ended it.
 fn people(log: &YardLog, assembly: &Assembly, acts: Acts) -> Vec<(String, String)> {
     let answered = log
         .blocks()
         .flat_map(|block| &block.responses)
         .map(|response| &response.act);
     let deeds = (assembly.pauses.iter())
+        .filter(|pause| pause.cause == Cause::Person)
         .flat_map(|pause| {
             std::iter::once(&pause.deed).chain(pause.resumed.as_ref().map(|r| &r.deed))
         })

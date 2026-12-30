@@ -34,6 +34,7 @@ pub fn fetch(client: &Client, key: &str) -> Result<Answered, RemoteError> {
                 Err(RemoteError::Unreadable {
                     address: client.address().to_owned(),
                     what: "head",
+                    reason: None,
                 })
             }
         }

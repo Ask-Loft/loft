@@ -43,3 +43,5 @@ requirements:
         name: "A directory under `spec/` that the save leaves empty is removed."
       - key: 01a12e66-85dc-70ec-b5ed-93ec267637ec
         name: "A document save leaves `spec/lint.yaml` unchanged."
+      - key: 01a2bbfa-c1d4-71c9-bb26-0d30dcc22bce
+        name: "A document save leaves `spec/berth.yaml` unchanged."

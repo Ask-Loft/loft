@@ -1,12 +1,12 @@
 //! What belongs to the machine and not to a branch, in `~/.yard/` in the person's home
-//! directory: the running page server, the trees it serves, when each session was last heard,
-//! the revision each agent last read, the sessions that continue others, the launches of T3
-//! delegates, the worktrees each session wrote Yard Log in, the directory of each session's main
-//! agent, the sessions that asked for Yard, the control token, each session's events and, in
-//! connected mode, the outbox of versions not yet sent to Yard Server. Each file is written whole
-//! to a temporary file beside it and renamed into place, so a reader never meets one half
-//! written; a change that reads a file and writes it back holds the directory's lock while it
-//! does.
+//! directory: the running page server, the trees it serves, when each session was last heard and
+//! for how long it went unheard before, the revision each agent last read, the sessions that
+//! continue others, the launches of T3 delegates, the worktrees each session wrote Yard Log in,
+//! the directory of each session's main agent, the sessions that asked for Yard, the control
+//! token, each session's events and, in connected mode, the outbox of versions not yet sent to
+//! Yard Server. Each file is written whole to a temporary file beside it and renamed into place,
+//! so a reader never meets one half written; a change that reads a file and writes it back holds
+//! the directory's lock while it does.
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
@@ -33,6 +33,8 @@ pub enum HomeFile {
     Trees,
     /// When each session was last heard.
     Sessions,
+    /// The stretches for which each session went unheard before it was heard again.
+    Unheard,
     /// The revision each agent last read.
     LastRead,
     /// The sessions that continue others.
@@ -64,6 +66,7 @@ impl HomeFile {
             Self::Server => "server.json",
             Self::Trees => "trees.json",
             Self::Sessions => "sessions.json",
+            Self::Unheard => "unheard.json",
             Self::LastRead => "last-read.json",
             Self::Continuations => "continuations.json",
             Self::Delegates => "delegates.json",

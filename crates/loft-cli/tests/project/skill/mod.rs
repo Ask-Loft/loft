@@ -6,6 +6,7 @@ mod files;
 mod format;
 mod hosts;
 pub(super) mod install;
+mod monitoring;
 #[cfg(unix)]
 mod package;
 mod server;

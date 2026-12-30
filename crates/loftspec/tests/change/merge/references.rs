@@ -4,16 +4,19 @@
 use loftspec::change::edit;
 use loftspec::change::merge::{merge_file, merge_tree};
 use loftspec::codec;
-use loftspec::ids::{ComponentId, ConsequenceId, ElementId, FeatureId, NodeId, RequirementId};
+use loftspec::ids::{
+    ComponentId, ConsequenceId, ConstraintId, ElementId, FeatureId, NodeId, ProductId,
+    QualityAttributeId, RequirementId,
+};
 use loftspec::model::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
 use loftspec::model::document::Document;
 use loftspec::model::edge::Edge;
-use loftspec::model::tree::Constraint;
+use loftspec::model::tree::{Constraint, RootComponent};
 use loftspec::paths::SpecPath;
 
-use crate::common::merge::tree::{dump, merged, read};
+use crate::common::merge::tree::{dump, features, merged, read};
 use crate::common::text::FEATURE;
-use crate::common::{component, key, requirement, root, small_document};
+use crate::common::{component, feature, key, product, requirement, root, small_document};
 
 /// The root Component keyed 90 and the one keyed 92, which it mentions.
 const STORAGE: u32 = 90;
@@ -33,7 +36,7 @@ fn with_storage() -> Document {
     let mut document = small_document();
     let mut storage = component(key(STORAGE), "Storage");
     let mut limit: Constraint = document.components[0].component.constraints[0].clone();
-    limit.id = Some(loftspec::ids::ConstraintId::new(key(LIMIT)));
+    limit.id = Some(ConstraintId::new(key(LIMIT)));
     storage.constraints = vec![limit];
     document.components.push(root(storage));
     document
@@ -324,6 +327,58 @@ fn a_rediscovered_subject_conflict_uses_current_ours_when_both_deleted_the_base_
             document.conflicts[0].ours.is_some(),
             subject(ours).is_some()
         );
+    }
+}
+
+#[test]
+fn a_record_turned_into_two_other_kinds_loses_its_reference_to_one_both_deleted_and_keeps_its_kind()
+{
+    let mut base = small_document();
+    base.products.push(product(key(CACHE), "Cache"));
+    base.components
+        .push(root(component(key(STORAGE), "Storage")));
+    base.edges.push(Edge::ScopedTo {
+        component: component_id(STORAGE),
+        product: ProductId::new(key(CACHE)),
+    });
+    // A Product holds no Quality Attribute and a Feature no Constraint; a Component holds both.
+    let mut as_product = small_document();
+    let mut limit = as_product.components[0].component.constraints[0].clone();
+    limit.id = Some(ConstraintId::new(key(LIMIT)));
+    let mut storage = product(key(STORAGE), "Storage");
+    storage.constraints = vec![limit.clone()];
+    as_product.products.push(storage);
+    let mut as_feature = small_document();
+    let mut quality = features(&mut as_feature)[0].quality_attributes[0].clone();
+    quality.id = Some(QualityAttributeId::new(key(SECOND)));
+    let mut storage = feature(key(STORAGE), "Storage", Vec::new());
+    storage.quality_attributes = vec![quality.clone()];
+    features(&mut as_feature).push(storage);
+    for (ours, theirs, [left, right]) in [
+        (&as_product, &as_feature, ["product", "feature"]),
+        (&as_feature, &as_product, ["feature", "product"]),
+    ] {
+        let merged = merged(&base, ours, theirs);
+        let document = read(&merged);
+        let kept = |each: &&RootComponent| each.component.id == Some(component_id(STORAGE));
+        let kept = document.components.iter().find(kept);
+        let kept = kept.unwrap_or_else(|| panic!("no Component in\n{}", dump(&merged)));
+        assert_eq!(kept.component.constraints, [limit.clone()]);
+        assert_eq!(kept.component.quality_attributes, [quality.clone()]);
+        let scoped = |edge: &Edge| matches!(edge, Edge::ScopedTo { .. });
+        let scoped =
+            |document: &Document| document.edges.iter().filter(|each| scoped(each)).count();
+        assert_eq!(scoped(&document), scoped(ours), "{}", dump(&merged));
+        // Neither side gives the reference a value, so only the kind is in dispute.
+        let kind = |name: &str| Some(ConflictValue::Scalar(name.to_owned()));
+        let conflict = Conflict {
+            owner: ConflictOwner::Element(component_id(STORAGE).into()),
+            field: FieldPath::new("recordKind"),
+            base: kind("component"),
+            ours: kind(left),
+            theirs: kind(right),
+        };
+        assert_eq!(document.conflicts, [conflict], "{}", dump(&merged));
     }
 }
 

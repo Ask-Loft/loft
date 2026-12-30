@@ -3,21 +3,24 @@
 //! forge's own command line: its address, number and state, and the commit pushed. `loft` reaches
 //! no forge. Each record is kept, the latest standing for the pull request, and one that leaves
 //! out what its state needs is refused. A merged pull request, with its merge commit, records the
-//! merge and closes Yard Log as shipped; a dropped Assembly takes only the closing of its pull
-//! request. An Assembly whose base branch holds its Yard Log is shipped, and takes only the
-//! record of its merge.
+//! merge and closes Yard Log as shipped; Yard Log its agent closed before the merge takes that
+//! record alone, once the person approved the ship request or for a pull request recorded as open,
+//! keeping the agent's close, and a dropped Assembly only the closing of its pull request. An
+//! Assembly whose base branch holds its Yard Log is shipped, and takes only the record of its
+//! merge, or the closing of its open pull request, as after a merge made by hand, which records the
+//! merge the base branch shows with it.
 
 use std::path::Path;
 
 use clap::Args;
 use serde_json::{Value, json};
-use yardlog::write::ship::{Pull, PullState, Unshipped, pull};
+use yardlog::write::ship::{Pull, PullState, Unshipped, may_be_merged, pull};
 use yardlog::{Actor, Time, YardLog};
 
 use crate::finish::Finished;
 use crate::out::format::Output;
 use crate::yard::args::{OnBranch, Writer};
-use crate::yard::branch::{self, Branch, Unapplied};
+use crate::yard::branch::{self, Branch, Unapplied, log_of};
 use crate::yard::caller::Caller;
 use crate::yard::commands::read::page_line;
 use crate::yard::failure::{self, Failure};
@@ -61,10 +64,10 @@ pub fn run(root: &Path, args: PrArgs) -> Finished {
         let pull = &fields["pull"];
         format!(
             "{} pull request #{} as {}; {}",
-            if outcome == "shipped" {
-                "Shipped the Assembly with its"
-            } else {
-                "Recorded"
+            match outcome {
+                "shipped" => "Shipped the Assembly with its",
+                _ if fields["assembly"]["state"] == "shipped" => "Recorded the shipped Assembly's",
+                _ => "Recorded",
             },
             pull["number"],
             pull["state"].as_str().unwrap_or_default(),
@@ -87,15 +90,15 @@ fn attempt(dir: &Path, args: PrArgs) -> Result<(&'static str, Value), Failure> {
     let settler = agent.clone();
     let held = branch.open(at, || Ok(Actor::Agent(settler)))?;
     let state = PullState::given(&args.state).expect("clap checks it");
-    if state != PullState::Merged && branch.merged(&held)? {
-        return Err(branch.refused(&held, vec![failure::error("shipped", branch::SHIPPED)]));
-    }
+    let by_hand = |log: &&YardLog| state != PullState::Merged && may_be_merged(log);
+    let shown = |log: &YardLog| branch.shown(log, &log.root.base);
     let record = Pull {
         url: args.url,
         number: args.number,
         state,
         commit: args.commit,
         merge: args.merge_commit.map(|commit| (commit, args.merged_at)),
+        shown: (log_of(&held).filter(by_hand)).map_or(Ok(None), shown)?,
         at,
         agent: agent.clone(),
     };
@@ -104,12 +107,12 @@ fn attempt(dir: &Path, args: PrArgs) -> Result<(&'static str, Value), Failure> {
         let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
         let (key, revision) = pull(&mut log, &record, &facts)
             .map_err(|unshipped| Unapplied::Refused(refusal(&unshipped)))?;
-        let fields = recorded(&log, key);
-        Ok((log, (revision, fields)))
+        let given = recorded(&log, key);
+        Ok((log, (revision, given)))
     })?;
     let fields = branch.answer(applied)?;
     wrote(&agent, branch.tree(), at);
-    let shipped = fields["assembly"]["state"] == "shipped";
+    let shipped = state == PullState::Merged;
     Ok((if shipped { "shipped" } else { "recorded" }, fields))
 }
 
@@ -148,7 +151,7 @@ fn refusal(unshipped: &Unshipped) -> Value {
         Unshipped::Plain => "plain",
         Unshipped::Shipped => "shipped",
         Unshipped::Dropped => "dropped",
-        Unshipped::Closed => "closed",
+        Unshipped::Closed | Unshipped::ClosedUnapproved => "closed",
         Unshipped::Unapproved => "gate",
         Unshipped::NoMergeCommit => "merge-commit",
         Unshipped::NoCommit => "commit",

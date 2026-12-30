@@ -12,9 +12,9 @@ fn branch(base: &str, files: &[&str]) -> GitScenario {
     GitScenario::clean_on("feature")
         .base(base, "b0")
         .committed_after("b0", "c1", "the one commit", files)
-        .shown("b0", "CHANGELOG.md", CHANGELOG)
-        .shown("HEAD", "CHANGELOG.md", CHANGELOG)
-        .shown("HEAD", "crates/loft-cli/Cargo.toml", MANIFEST)
+        .holding("b0", "CHANGELOG.md", CHANGELOG)
+        .holding("HEAD", "CHANGELOG.md", CHANGELOG)
+        .holding("HEAD", "crates/loft-cli/Cargo.toml", MANIFEST)
 }
 
 /// The check's run on `scenario` with `args`, and `GITHUB_BASE_REF` set to `pull_request`.

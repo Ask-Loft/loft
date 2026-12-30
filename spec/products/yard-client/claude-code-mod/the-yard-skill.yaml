@@ -202,10 +202,18 @@ requirements:
     statement:
       form: ubiquitous
       system: "The `yard` skill"
-      shall: "tell the agent to close Yard Log before the branch is merged."
+      shall: "tell the agent to close Yard Log before the branch is merged, unless it is an Assembly's."
     criteria:
       - key: 01a1646f-546c-7521-9643-bca2340d1b0d
         name: "The skill says to commit Yard Log, once closed, before the merge, unless git ignores `.yard/`."
+  - key: 01a2c113-93d3-73f0-b703-952dbaac2c52
+    statement:
+      form: ubiquitous
+      system: "The `yard` skill"
+      shall: "tell the agent that the record of an Assembly's merge closes its Yard Log, in place of the agent's close."
+    criteria:
+      - key: 01a2c113-93d3-73f0-b703-952e31fb4696
+        name: "The skill says to leave an Assembly's Yard Log open until its merge is recorded or the person drops the Assembly."
   - key: 01a1646f-546c-7521-9643-bca3af7b2aeb
     statement:
       form: ubiquitous

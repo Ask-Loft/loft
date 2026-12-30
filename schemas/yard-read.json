@@ -1805,7 +1805,7 @@
                 }
               },
               "atWork": {
-                "description": "The rest of the cycle's time, in seconds, until its end or until the read",
+                "description": "The rest of the cycle's time, in seconds: until its end, which for a cycle the merge ended is `mergedAt`; else until the read, or, where the Assembly is shipped and its merge is not recorded, until Yard Log's last change",
                 "type": "integer",
                 "minimum": 0
               },
@@ -1984,6 +1984,7 @@
                 "$ref": "#/$defs/deed"
               },
               "since": {
+                "description": "When an interruption started: when the last of the Assembly's agents was heard, or the person's last answer where a merge ended it and that came later",
                 "type": "string"
               },
               "reason": {
@@ -1993,6 +1994,7 @@
                 "type": "string"
               },
               "resumed": {
+                "description": "What lifted the pause: the person's resume, the Act of the agent that carried on, or the Act that recorded the merge that ended the interruption",
                 "$ref": "#/$defs/deed"
               }
             }
@@ -2301,17 +2303,23 @@
           ],
           "properties": {
             "act": {
+              "description": "The Act that first recorded the merge: a pull request recorded as merged after the merge the base branch showed gives the merge its commit, time and source, not its Act",
               "$ref": "#/$defs/act"
             },
             "commit": {
+              "description": "The merge commit; where the base branch took over the branch's own commits unchanged, as a fast-forward does, the newest commit that both the base branch and the Assembly's head hold",
               "type": "string"
             },
             "mergedAt": {
+              "description": "When the Assembly was merged, where it is known: the time the forge gave, or the merge commit's committer time; for a fast-forward, which makes no commit, when Yard Log last changed before the merge was recorded",
               "type": "string"
             },
             "source": {
-              "description": "Where the agent learned of the merge: from the forge, with its own command line",
-              "const": "forge"
+              "description": "Where the merge was learned of: `forge`, where the agent recorded a pull request as merged, as the forge's own command line gave it; `base`, where Yard Client recorded the merge its base branch shows, as git gives it",
+              "enum": [
+                "forge",
+                "base"
+              ]
             }
           }
         },

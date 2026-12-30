@@ -1,67 +1,42 @@
 //! The git contract of Yard Client's calls: each scenario runs against real git in a scratch
 //! repository and against the Software Plant's git simulator, and the two must answer each call
 //! alike, byte for byte, and give the store the same place, person, branch cut from, branch
-//! tracked and answers.
+//! tracked and answers. So must they the commit at the tip of each branch ([`tips`]).
 
 mod cases;
+mod commits;
+mod tips;
 mod worktrees;
 
 use std::path::Path;
-use std::process::{Command, Output};
+#[cfg(unix)]
+use std::process::Command;
 
-use crate::common::{Scratch, simulated};
-use cases::{CASES, calls, committed};
+use crate::common::{OTHER, OURS, Scratch, answer_alike, root_file, simulated};
+use cases::{ABSENT, CASES, MAIN, calls, committed};
+use software_plant::GitScenario;
 use software_plant::real_git::{git, real_git};
-use software_plant::{GitScenario, Installed};
 use yardlog_store::git::YardGit;
 use yardlog_store::{Place, YardStoreError};
-
-/// What one call printed and how it exited; the error message only where git exits 128.
-pub(crate) fn reply(output: &Output) -> (Option<i32>, Vec<u8>, String) {
-    let code = output.status.code();
-    let stderr = if code == Some(128) {
-        String::from_utf8_lossy(&output.stderr).into_owned()
-    } else {
-        String::new()
-    };
-    (code, output.stdout.clone(), stderr)
-}
-
-/// Holds `simulator` to what real git answers to `call` in `dir`, byte for byte; `place` names the
-/// directory where they differ.
-fn alike(simulator: &Installed, place: &str, dir: &Path, call: &[&str]) {
-    let real = real_git().arg("-C").arg(dir).args(call).output().unwrap();
-    let simulated = simulator
-        .apply(&mut Command::new("git"))
-        .arg("-C")
-        .arg(dir)
-        .args(call)
-        .output()
-        .unwrap();
-    assert_eq!(reply(&simulated), reply(&real), "{place}: git {call:?}");
-}
 
 #[test]
 fn the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does() {
     for (name, build, scenario) in CASES {
         let repository = Scratch::new();
         let dir = build(&repository);
-        let plant = Scratch::new();
-        let simulator = scenario(&repository.0).install(&plant.0);
-        for call in calls() {
-            alike(&simulator, name, &dir, &call);
-        }
+        answer_alike(name, &dir, &scenario(&repository.0), &calls());
     }
 }
 
 /// What the store learns of a worktree: where it is, whether `.yard/` is ignored, the person,
-/// whether HEAD holds each of two Yard Logs, the local branch its branch was cut from and the
-/// branch it tracks, and whether git's configuration names the remotes `origin` and `nope`.
+/// whether HEAD holds a Yard Log, another at its path and one at a path of its own, the local
+/// branch its branch was cut from and the branch it tracks, and whether git's configuration names
+/// the remotes `origin` and `nope`.
 type Learned = (
     Place,
     bool,
     Vec<Option<String>>,
-    [bool; 2],
+    [bool; 3],
     [Option<String>; 2],
     [bool; 2],
 );
@@ -74,7 +49,7 @@ fn learned(git: &YardGit, dir: &Path) -> Result<Learned, String> {
     };
     let place = Place::locate(git, dir).map_err(reduce)?;
     let person = git.person(dir).map_err(reduce)?;
-    let holds = |path| git.holds(dir, "HEAD", path).map_err(reduce);
+    let holds = |path, key| (git.holds(dir, "HEAD", &root_file(path, key))).map_err(reduce);
     let (cut_from, upstream) = match &place.branch {
         Some(branch) => (
             git.cut_from(dir, branch).map_err(reduce)?,
@@ -88,8 +63,9 @@ fn learned(git: &YardGit, dir: &Path) -> Result<Learned, String> {
         git.ignores_yard(dir).map_err(reduce)?,
         vec![person.name, person.email],
         [
-            holds(".yard/main/yardlog.yaml")?,
-            holds(".yard/other/yardlog.yaml")?,
+            holds(MAIN, OURS)?,
+            holds(MAIN, OTHER)?,
+            holds(ABSENT, OURS)?,
         ],
         [cut_from, upstream],
         [remote("origin")?, remote("nope")?],
@@ -194,17 +170,15 @@ fn a_branch_tracks_the_upstream_git_s_configuration_names_and_none_otherwise() {
 }
 
 #[test]
-fn a_revision_that_names_nothing_holds_no_path() {
+fn a_revision_holds_the_yard_log_with_the_key_its_root_gives_and_one_that_names_nothing_none() {
     let repository = Scratch::new();
     let dir = committed(&repository);
     let real = YardGit::from_command(real_git);
+    let holds = |revision, key| (real.holds(&dir, revision, &root_file(MAIN, key))).unwrap();
+    assert!(holds("main", OURS));
+    assert!(!holds("main", OTHER));
     for revision in ["no-such-branch", "-x", ""] {
-        assert!(
-            !real
-                .holds(&dir, revision, ".yard/main/yardlog.yaml")
-                .unwrap(),
-            "{revision:?}"
-        );
+        assert!(!holds(revision, OURS), "{revision:?}");
     }
 }
 
@@ -241,4 +215,89 @@ fn a_scripted_git_error_is_reported_with_its_call_and_message() {
             if call == "rev-parse --show-toplevel --git-common-dir --git-path yard" && message == "fatal: something broke"),
         "{error}"
     );
+}
+
+#[test]
+fn status_finds_the_same_file_times_for_changed_and_untracked_files_but_skips_ignored_files() {
+    use std::fs::File;
+    use std::time::{Duration, UNIX_EPOCH};
+
+    let repo = Scratch::new();
+    let dir = committed(&repo);
+    repo.put("repo/.git/info/exclude", "ignored\n");
+    let plant = Scratch::new();
+    let scenario = GitScenario::clean_on("main")
+        .with(" M", "sub/deep/file")
+        .with("??", "new file")
+        .with("??", "ignored")
+        .ignoring("ignored");
+    let fake = simulated(&scenario, &plant.0);
+    for second in [1_800_000_000, 1_800_000_009] {
+        for (file, offset) in [("sub/deep/file", 0), ("new file", 1), ("ignored", 2)] {
+            let f = File::create(dir.join(file)).unwrap();
+            f.set_modified(UNIX_EPOCH + Duration::from_secs(second + offset))
+                .unwrap();
+        }
+        for git in [&fake, &YardGit::from_command(real_git)] {
+            let mut times = git.modified(&dir, "main").unwrap();
+            times.sort_unstable();
+            assert_eq!(times, [second, second + 1]);
+            assert!(git.modified(&dir, "other").is_err());
+        }
+    }
+}
+
+#[test]
+fn replacing_a_tracked_directory_leaves_other_writes_visible() {
+    use std::time::{Duration, UNIX_EPOCH};
+
+    let repo = Scratch::new();
+    let dir = committed(&repo);
+    std::fs::remove_dir_all(dir.join("sub")).unwrap();
+    let plant = Scratch::new();
+    let scenario = GitScenario::clean_on("main")
+        .with(" D", "sub/deep/file")
+        .with("??", "sub")
+        .with("??", "another");
+    let fake = simulated(&scenario, &plant.0);
+    for (name, second) in [("sub", 1_800_000_000), ("another", 1_800_000_004)] {
+        std::fs::File::create(dir.join(name))
+            .unwrap()
+            .set_modified(UNIX_EPOCH + Duration::from_secs(second))
+            .unwrap();
+    }
+    for git in [&YardGit::from_command(real_git), &fake] {
+        let mut times = git.modified(&dir, "main").unwrap();
+        times.sort_unstable();
+        assert_eq!(times, [1_800_000_000, 1_800_000_004]);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_status_blocked_opening_its_index_times_out_like_the_scripted_stall() {
+    let repo = Scratch::new();
+    let dir = committed(&repo);
+    // Opening the index for reading cannot complete. No process opens the writer.
+    let index = repo.0.join("index-pipe");
+    assert!(
+        Command::new("mkfifo")
+            .arg(&index)
+            .status()
+            .unwrap()
+            .success()
+    );
+    let real = YardGit::from_command(move || {
+        let mut git = real_git();
+        git.env("GIT_INDEX_FILE", &index);
+        git
+    });
+    let plant = Scratch::new();
+    let fake = simulated(&GitScenario::clean_on("main").stalling_status(), &plant.0);
+    for git in [real, fake] {
+        assert_eq!(
+            git.modified(&dir, "main").unwrap_err().kind(),
+            std::io::ErrorKind::TimedOut
+        );
+    }
 }

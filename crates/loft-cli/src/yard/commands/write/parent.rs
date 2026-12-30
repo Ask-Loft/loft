@@ -159,7 +159,7 @@ fn parent_of(branch: &Branch, named: &ParentArg, found: &Found) -> Result<Parent
     if parent.closed.is_some() {
         return Err(format!("Yard Log of `{}` is closed", named.branch));
     }
-    match branch.merged_into(&named.branch, &parent.base) {
+    match branch.merged_into(&named.branch, &parent.base, parent.key) {
         Ok(false) => {}
         Ok(true) => {
             return Err(format!(

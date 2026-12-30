@@ -1,21 +1,29 @@
 //! The branch's Yard Log a command acts on: the worktree that holds the command's directory,
 //! the branch it is on, and the base branch whose tip decides whether a merge closed Yard Log.
 //! Yard Log is opened settled: where a merge left it unsettled, the command settles it under
-//! its lock, as one Act, before it acts.
+//! its lock, as one Act, before it acts. An Assembly's merge that the base branch shows is
+//! recorded as git gives it when the Assembly's own worktree opens it, and when a publish is
+//! recorded from the base branch's.
+
+#[cfg(test)]
+mod tests;
 
 use std::path::Path;
 
 use serde_json::{Value, json};
-use yardlog::codec::ROOT;
+use yardlog::record::assembly::Assembly;
+use yardlog::record::keys::YardLogKey;
 use yardlog::write::Facts;
+use yardlog::write::ship::{self, Shown, Unshipped};
 use yardlog::{Actor, Time, YardLog};
-use yardlog_store::git::YardGit;
-use yardlog_store::{Held, Place, YARD, YardStore, YardStoreError};
+use yardlog_store::ancestry::{Arrival, Heads};
+use yardlog_store::git::{RootFile, YardGit};
+use yardlog_store::{Held, Place, YardStore, YardStoreError};
 
-use super::args::{Beyond, DEFAULT_BASE, DEFAULT_PORT, OnBranch};
-use super::failure::{self, Failure};
-use super::page;
 use crate::out::errln;
+use crate::yard::args::{Beyond, DEFAULT_BASE, DEFAULT_PORT, OnBranch};
+use crate::yard::failure::{self, Failure};
+use crate::yard::page::{self, sessions};
 
 /// The branch's Yard Log, where a command finds it.
 pub struct Branch {
@@ -36,7 +44,7 @@ impl Branch {
 
     /// The Yard Log of the branch `place` is on.
     pub fn at(git: YardGit, place: Place, beyond: Beyond) -> Result<Self, Failure> {
-        let store = YardStore::new(place)?.finding_outbox(super::connected::mode::outbox);
+        let store = YardStore::new(place)?.finding_outbox(crate::yard::connected::mode::outbox);
         Ok(Self { git, store, beyond })
     }
 
@@ -95,44 +103,55 @@ impl Branch {
         page::address(self.tree(), self.store.branch(), self.beyond.port)
     }
 
-    /// Whether the tip of the base branch `log`'s root records holds Yard Log's root, so that
-    /// the merge closed it.
-    pub fn closed_by_merge(&self, log: &YardLog) -> Result<bool, Failure> {
-        self.base_holds(&log.root.base)
+    /// Whether the tip of the base branch `base`, as Yard Log's root records it, holds that root,
+    /// told by Yard Log's `key`, and this branch was merged into it ([`Branch::merged_into`]).
+    pub fn base_holds(&self, base: &str, key: YardLogKey) -> Result<bool, Failure> {
+        Ok(self.merged_into(self.store.branch(), base, key)?)
     }
 
-    /// Whether the tip of the base branch `base`, as Yard Log's root records it, holds that root.
-    pub fn base_holds(&self, base: &str) -> Result<bool, Failure> {
-        Ok(self.merged_into(self.store.branch(), base)?)
+    /// Whether the tip of `base` holds the root of `branch`'s Yard Log, told by its `key`, and
+    /// `branch` was merged into it, so that the merge closed that Yard Log.
+    pub fn merged_into(
+        &self,
+        branch: &str,
+        base: &str,
+        key: YardLogKey,
+    ) -> Result<bool, YardStoreError> {
+        Ok(self.merge_of(branch, base, key)?.is_some())
     }
 
-    /// Whether the tip of `base` holds the root of `branch`'s Yard Log, so that the merge
-    /// closed it.
-    pub fn merged_into(&self, branch: &str, base: &str) -> Result<bool, YardStoreError> {
+    /// The commit that merged `branch` into the base branch `base`, whose tip holds its Yard Log's
+    /// root, told by its `key`: an earlier branch of the same name may have left another there. A
+    /// root that came with another branch, merged before this one, does not count.
+    fn merge_of(
+        &self,
+        branch: &str,
+        base: &str,
+        key: YardLogKey,
+    ) -> Result<Option<Arrival>, YardStoreError> {
         if branch == base {
-            return Ok(false);
+            return Ok(None);
         }
-        let root = format!("{YARD}/{branch}/{ROOT}");
-        self.git.holds(self.tree(), base, &root)
+        let root = RootFile::of(branch, key);
+        self.git.own_merge(self.tree(), base, branch, &root)
     }
 
     /// What a change to an Assembly's Yard Log `log` is given that only git and the machine know:
     /// the person, the branch's head, the commits the head reaches that it did not reach when the
-    /// current cycle started, and `model`, the model of the agent whose change records one. A
-    /// plain Yard Log is given none of them.
+    /// current cycle started, when its agents were heard, and `model`, the model of the agent
+    /// whose change records one. A plain Yard Log is given none of them.
     pub fn facts(&self, log: Option<&YardLog>, model: Option<String>) -> Result<Facts, Failure> {
-        let Some(assembly) = log.and_then(YardLog::assembly) else {
+        let Some((log, assembly)) = log.and_then(|log| Some((log, log.assembly()?))) else {
             return Ok(Facts::default());
         };
         let tree = self.tree();
         let person = self.git.person(tree)?;
         let head = self.git.head(tree)?;
-        let since = assembly.current().and_then(|cycle| cycle.head.clone());
+        let since = cycle_head(assembly);
         let commits = match &head {
-            Some(head) if since.as_ref() != Some(head) => self
-                .git
-                .commits(tree, since.as_deref())?
-                .unwrap_or_default(),
+            Some(head) if since != Some(head.as_str()) => {
+                self.git.commits(tree, since)?.unwrap_or_default()
+            }
             _ => Vec::new(),
         };
         Ok(Facts {
@@ -140,21 +159,28 @@ impl Branch {
             model,
             head,
             commits,
+            heard: sessions::agents_heard(log),
             state_root: None,
             mirrored: false,
         })
     }
 
-    /// Whether Yard Log as it is held is open, and closed by its merge all the same.
+    /// Whether Yard Log as it is held is merged though it does not say so ([`Branch::on_base`]).
     pub fn merged(&self, held: &Held) -> Result<bool, Failure> {
-        match log_of(held) {
-            Some(log) if !log.is_closed() => self.closed_by_merge(log),
-            _ => Ok(false),
-        }
+        log_of(held).map_or(Ok(false), |log| self.on_base(log))
     }
 
-    /// Yard Log as it is, settled first where a merge left it unsettled; `actor` makes the
-    /// settling's Act at `at`.
+    /// Whether the base branch holds `log`, asked of git only where its answer counts
+    /// ([`ship::may_be_merged`]).
+    pub fn on_base(&self, log: &YardLog) -> Result<bool, Failure> {
+        Ok(ship::may_be_merged(log) && self.base_holds(&log.root.base, log.root.key)?)
+    }
+
+    /// Yard Log as it is, settled first where a merge left it unsettled, and with the merge the
+    /// base branch shows recorded where the worktree is on the Assembly's own branch; `actor`
+    /// makes their Act at `at`. A merge that `actor` cannot name anyone to record, as where git
+    /// names no person, is left to a later command where nothing needs settling: the base branch
+    /// holds Yard Log all the same. Any other failure of `actor` stops the command.
     pub fn open(
         &self,
         at: Time,
@@ -164,19 +190,102 @@ impl Branch {
         let Held::Log(log) = &held else {
             return Ok(held);
         };
-        if log.root.unsettled_since.is_none() {
+        let unsettled = log.root.unsettled_since.is_some();
+        let sighting = self.sighted(log, false)?;
+        if !unsettled && sighting.is_none() {
             return Ok(held);
         }
-        let actor = actor()?;
+        let actor = match actor() {
+            Ok(actor) => actor,
+            Err(failure) if !unsettled && failure.names_no_person() => return Ok(held),
+            Err(failure) => return Err(failure),
+        };
         // Yard Log removed since it was read, as by a checkout, is left absent: nothing settles.
         let _gone = self.update(|current| match current {
             Some(mut log) => {
-                yardlog::write::settle::settle(&mut log, at, actor);
+                if unsettled {
+                    yardlog::write::settle::settle(&mut log, at, actor.clone());
+                }
+                if let Some(sighting) = sighting {
+                    sighting.record(&mut log, actor, at);
+                }
                 Ok((log, ()))
             }
             None => Err(Unapplied::Refused(())),
         })?;
         Ok(self.store.read()?)
+    }
+
+    /// What git shows of the merge of the Assembly whose Yard Log is `log`, for a publish recorded
+    /// from the worktree that `loft yard published` took as on its base branch: the recorded base
+    /// branch, the local branch that stands for it, or one along the stack ([`Branch::sighted`]).
+    pub fn sighting_from_base(&self, log: &YardLog) -> Result<Option<Sighting>, Failure> {
+        self.sighted(log, true)
+    }
+
+    /// What git shows of the merge of the Assembly whose Yard Log is `log`, where Yard Client
+    /// records it (the Feature "Ship an Assembly"): the Assembly awaits its merge and its base
+    /// branch holds Yard Log. The worktree is on the Assembly's own branch, which it may have left
+    /// since a run whose end is recorded now began, or `from_base`, a publish that checked its
+    /// branch itself. Only on the Assembly's own branch does the end of the cycle record the head
+    /// and the commits: the commit a worktree on the base branch checks out is that branch's own.
+    fn sighted(&self, log: &YardLog, from_base: bool) -> Result<Option<Sighting>, Failure> {
+        if !ship::awaits_merge(log) {
+            return Ok(None);
+        }
+        let Some(shown) = self.shown(log, &log.root.base)? else {
+            return Ok(None);
+        };
+        let facts = if from_base {
+            Facts {
+                heard: sessions::agents_heard(log),
+                ..Facts::default()
+            }
+        } else if self.git.branch(self.tree())?.as_deref() != Some(self.store.branch()) {
+            return Ok(None);
+        } else {
+            self.facts(Some(log), None)?
+        };
+        Ok(Some(Sighting { shown, facts }))
+    }
+
+    /// The merge that `base` shows of the Assembly whose Yard Log is `log`, where that branch holds
+    /// Yard Log and the Assembly's was merged into it. The Assembly's head is its branch, named in
+    /// full so that no tag of its name stands for it, or, once that is deleted or a later branch has
+    /// its name, the head the cycle under way recorded at its start. That recorded head also tells a
+    /// merge commit the branch held before the cycle, as from a pull, from one the base branch made.
+    pub fn shown(&self, log: &YardLog, base: &str) -> Result<Option<Shown>, Failure> {
+        let Some(arrival) = self.merge_of(self.store.branch(), base, log.root.key)? else {
+            return Ok(None);
+        };
+        let (tree, root) = (self.tree(), self.store.root_file(log.root.key));
+        let heads = Heads {
+            branch: &format!("refs/heads/{}", self.store.branch()),
+            recorded: log.assembly().and_then(cycle_head),
+        };
+        let took_over = (self.git).took_over(tree, base, &heads, &root, &arrival)?;
+        Ok(Some(((arrival.commit, arrival.at), took_over)))
+    }
+}
+
+/// The head that the current cycle of `assembly` recorded at its start.
+fn cycle_head(assembly: &Assembly) -> Option<&str> {
+    assembly.current()?.head.as_deref()
+}
+
+/// What git shows of an Assembly's merge, read before Yard Log's lock is taken: the merge its base
+/// branch shows, and what the end of the cycle is given, the commit checked out among it.
+pub struct Sighting {
+    shown: Shown,
+    facts: Facts,
+}
+
+impl Sighting {
+    /// Records in `log`, by `actor` at `at`, the merge this shows, dated as git gives it, where
+    /// the Assembly still awaits it under Yard Log's lock.
+    pub fn record(self, log: &mut YardLog, actor: Actor, at: Time) {
+        let merge = ship::merge_from_base(log, self.shown);
+        ship::seen(log, merge, (actor, at), &self.facts);
     }
 }
 
@@ -277,32 +386,39 @@ impl Branch {
         }
     }
 
-    /// Refuses where Yard Log as it is `held` is open and its merge closed it all the same: an
-    /// Assembly's refusal says that it is shipped.
+    /// Refuses where Yard Log as it is `held` is merged though it does not say so: an Assembly's
+    /// refusal says that it is shipped.
     pub fn refuse_if_merged(&self, held: &Held) -> Result<(), Failure> {
         if self.merged(held)? {
-            let message = if log_of(held).is_some_and(|log| log.assembly().is_some()) {
-                SHIPPED
+            let error = if log_of(held).is_some_and(|log| log.assembly().is_some()) {
+                shipped()
             } else {
-                "Yard Log is closed: the base branch holds it, so the merge closed it"
+                let message =
+                    "Yard Log is closed: the base branch holds it, so the merge closed it";
+                failure::error("closed", message)
             };
-            return Err(self.refused(held, vec![failure::error("closed", message)]));
+            return Err(self.refused(held, vec![error]));
         }
         Ok(())
     }
 }
 
-/// What a change refused to a shipped Assembly says (the Feature "Ship an Assembly").
-pub const SHIPPED: &str =
-    "the Assembly is shipped: it takes no record but its merge and its publish";
+/// The error of a change refused to a shipped Assembly (the Feature "Ship an Assembly").
+fn shipped() -> Value {
+    failure::error("closed", &Unshipped::Shipped.to_string())
+}
+
+/// The error of a change to Yard Log `log`, whose recorded merge shipped its Assembly; none where
+/// it records none.
+pub fn shipped_by_record(log: &YardLog) -> Option<Value> {
+    let assembly = log.assembly()?;
+    (assembly.merged.is_some() && assembly.dropped.is_none()).then(shipped)
+}
 
 /// The error of a change refused since Yard Log `log` is closed, which says `message`, or that
 /// the Assembly is shipped where its merge closed it.
 pub fn closed(log: Option<&YardLog>, message: &str) -> Value {
-    let shipped = log
-        .and_then(YardLog::assembly)
-        .is_some_and(|assembly| assembly.merged.is_some() && assembly.dropped.is_none());
-    failure::error("closed", if shipped { SHIPPED } else { message })
+    (log.and_then(shipped_by_record)).unwrap_or_else(|| failure::error("closed", message))
 }
 
 /// The error of a change to a branch that has no Yard Log.
@@ -323,74 +439,5 @@ pub fn log_of(held: &Held) -> Option<&YardLog> {
     match held {
         Held::Log(log) => Some(log),
         Held::Absent | Held::Newer(_) => None,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use std::fs;
-    use std::path::Path;
-
-    use yardlog::{Actor, Agent, Key, Time, YardLog};
-    use yardlog_store::git::YardGit;
-    use yardlog_store::{Held, Place, YardStoreError};
-
-    use super::{Branch, Failure, hold_to};
-    use crate::yard::args::Beyond;
-
-    /// The worktree at `dir`, in which there is no repository, as git once said it is on `feat/x`.
-    fn place(dir: &Path) -> Place {
-        Place {
-            tree: dir.to_owned(),
-            branch: Some("feat/x".to_owned()),
-            checked_out: Some("feat/x".to_owned()),
-            common_dir: dir.join(".git"),
-            git_yard: dir.join(".git").join("yard"),
-        }
-    }
-
-    #[test]
-    fn the_branch_named_is_held_against_the_place_given_as_git_said_it_and_git_is_not_asked_again()
-    {
-        let dir = Path::new("/work/shelf");
-        assert!(hold_to(&place(dir), Some("feat/x")).is_ok());
-        // Taken as on another branch, the worktree is still on the one git said.
-        for place in [place(dir), place(dir).on("feat/y")] {
-            let message = hold_to(&place, Some("feat/y"))
-                .map_err(Failure::message)
-                .expect_err("another branch is refused");
-            assert!(
-                message.contains("on the branch `feat/x`, not on `feat/y`"),
-                "{message}"
-            );
-        }
-    }
-
-    #[test]
-    fn yard_log_removed_while_it_is_settled_is_found_absent() {
-        let dir = std::env::temp_dir().join(format!("loft-branch-{}", Key::mint()));
-        let Ok(branch) = Branch::at(YardGit::default(), place(&dir), Beyond { port: 7411 }) else {
-            panic!("the branch's Yard Log is found");
-        };
-        let at = Time::from_unix_seconds(1_792_670_400).unwrap();
-        let agent = Agent::main("session-a");
-        branch
-            .store
-            .update(|_| {
-                let mut log = YardLog::open("feat/x", "develop", at, agent.clone());
-                log.root.unsettled_since = Some(0);
-                Ok::<_, YardStoreError>((log, ()))
-            })
-            .unwrap();
-        let folder = branch.store.folder();
-        let held = branch.open(at, || {
-            // Between the read and the settling, a checkout or `git clean` removes the folder.
-            fs::remove_dir_all(&folder).unwrap();
-            Ok(Actor::Agent(agent.clone()))
-        });
-        let written = folder.exists();
-        fs::remove_dir_all(&dir).ok();
-        assert!(matches!(held, Ok(Held::Absent)));
-        assert!(!written, "nothing is written");
     }
 }

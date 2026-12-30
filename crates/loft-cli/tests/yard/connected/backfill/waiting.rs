@@ -70,7 +70,7 @@ fn a_flush_is_busy_while_a_backfill_runs() {
     let yard = written();
     put_dead(&yard, ADDRESS, FOREIGN[0], "Elsewhere");
     // Held up at the Yard Log, once it has taken back what was refused.
-    let held = yard.hold(BRANCH);
+    let held = yard.hold_lock(BRANCH);
     let backfill = running(&yard, "backfill", ADDRESS);
     until(|| !keys(&yard).is_empty());
     let (code, flushed) = flush(&yard, &connected(ADDRESS));

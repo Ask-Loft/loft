@@ -157,6 +157,30 @@ fn a_submission_only_moves_forward_and_the_earlier_answer_counts() {
 }
 
 #[test]
+fn a_submission_answered_and_withdrawn_apart_ends_with_the_earlier_and_at_a_tie_as_withdrawn() {
+    let mut base = planned();
+    let context = Context {
+        send: true,
+        ..context(&main_agent(), 2)
+    };
+    let sent = write(&mut base, &json!([question("q1")]), &context);
+    let key = sent.submission.unwrap();
+    let mut withdrawn = base.clone();
+    respond::withdraw(&mut withdrawn, key, main_agent(), at(20)).unwrap();
+    for (second, ended) in [
+        (19, State::Answered),
+        (20, State::Withdrawn),
+        (21, State::Withdrawn),
+    ] {
+        let mut answered = base.clone();
+        answer(&mut answered, "q1", "A", &person(Channel::Page, second));
+        let result = merged(Some(&base), &withdrawn, &answered);
+        let submission = result.submission(key).unwrap();
+        assert_eq!(query::state_of(&result, submission), ended, "at {second}");
+    }
+}
+
+#[test]
 fn yard_log_closed_in_either_copy_is_closed_by_the_earlier_close() {
     let base = planned();
     let (mut ours, mut theirs) = (base.clone(), base.clone());

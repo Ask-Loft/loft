@@ -17,11 +17,11 @@ use loft_ports::journal::Journal;
 use yardlog::codec::connected::batch;
 use yardlog::codec::{FileError, Partial, ROOT, read_partial};
 use yardlog::log::Root;
-use yardlog::record::keys::VersionKey;
+use yardlog::record::keys::{VersionKey, YardLogKey};
 use yardlog::{Format, Lineage, SubmissionKey, YardLog};
 
 use crate::files::{Folder, Read, YARD, file_name};
-use crate::git::YardGit;
+use crate::git::{RootFile, YardGit};
 use crate::home::{Home, HomeFile};
 use crate::outbox::Outbox;
 use crate::{Place, YardStoreError};
@@ -177,6 +177,12 @@ impl YardStore {
     #[must_use]
     pub fn folder_rel(&self) -> &str {
         self.folder.rel()
+    }
+
+    /// The root of the Yard Log with `key` in this folder, as git is asked for it in a revision.
+    #[must_use]
+    pub fn root_file(&self, key: YardLogKey) -> RootFile {
+        RootFile::of(&self.branch, key)
     }
 
     /// The lock under which one write at a time is applied to this Yard Log.

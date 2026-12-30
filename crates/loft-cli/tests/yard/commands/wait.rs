@@ -260,8 +260,7 @@ fn a_wait_ends_closed_soon_after_the_base_branch_comes_to_hold_its_yard_log() {
         "30",
     ]);
     until_leased(&yard, &submission);
-    let root = format!(".yard/{BRANCH}/yardlog.yaml");
-    let merged = yard.git.clone().holding("develop", &root, "2222222");
+    let merged = yard.held_by(yard.git.clone(), "develop", BRANCH);
     // The git simulator reads its scenario at each call: the merge lands while the wait runs.
     drop(yard.scratch.command(Some(&merged), &yard.clock));
     let landed = Instant::now();

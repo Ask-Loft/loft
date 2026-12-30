@@ -109,7 +109,25 @@ the remote's head into the tree three ways, from the state the lock names, and w
 labels and lock. Settle each conflict record it writes, as below, run the loop, commit the tree,
 and only then publish again. `loft pull --sequence <n>` and `loft pull --branch <name>` write a
 published state or a branch's draft over a tree still at its lock; run them only when the user
-asks.
+asks. Over a lock without `stateView` they also refuse a `spec/lint.yaml` that is not the one in
+the state the lock names, or that they cannot compare because the remote does not hold that state.
+Report the refusal, and move the file out of `spec/` to pull all the same only when the user
+agrees.
+
+`spec/lint.yaml`, `spec/berth.yaml` and each copy of another document's Interface are not merged
+by key. Where your tree and the head both added `spec/lint.yaml` and one of them left it empty,
+`loft pull` keeps the other's. Where they otherwise changed one to different contents since the
+lock, `loft pull` names it and writes nothing, and goes on refusing a file you merge by hand:
+
+1. Keep your version of the file outside `spec/`.
+2. Undo each change to the file that no publish holds yet: put it back as it was before them, or
+   remove it if the tree added it. The commit that holds the lock may hold your version too, when
+   an earlier `loft pull` wrote that lock.
+3. Run `loft pull` again.
+4. Make your change again in the pulled file.
+
+Never edit a copy. In step 2 undo the move of its pin, with each reference to a node that only
+your copy holds; in step 4 run `loft interface update` instead, then put those references back.
 
 ## Verify in CI
 
@@ -122,8 +140,16 @@ next publish makes normative, so they run `loft fmt --check` and
 
 Run `loft merge-driver --install` once in each clone. git then merges each file of `spec/` by
 key, and each record of `.yard/`: two branches that edit different nodes, or different fields of
-one node, merge cleanly. `spec/lint.yaml` is not merged by key: where both branches change it,
-merge it by hand.
+one node, merge cleanly. `spec/lint.yaml`, `spec/berth.yaml` and each copy of another document's
+Interface are taken whole, from the branch that changed one. Where both did, git reports the file
+as conflicted, but it holds one branch's text alone, with no conflict record or marker, and
+`loft check` does not report it. `git show :3:./<file>` prints the other branch's text: bring its
+change in by hand before `git add`. Of two branches' copies, take the one with the higher
+`publishSequence` as it is, then run `loft check`, which reports a reference that it cannot
+answer. Where one branch removed such a file and the other changed it, git runs no driver and
+leaves the changed text in the tree: ask the user whether to keep the removal, with `git rm`, or
+the change, with `git add`.
+
 When git runs the driver through something other than a `loft` on its search path, pass the
 command that starts it: `loft merge-driver --install --command "npx --no-install loft"`. When
 the install writes `.gitattributes`, commit it: every clone needs the attribute, while the driver
@@ -147,6 +173,22 @@ or beneath which the merge keeps a record, as the other branch wrote it, with th
 `null`. The driver merges each file alone, so a node moved to another file in one branch and
 changed in the other is written in both files, the old copy with a `record` conflict, and
 `loft check` reports its key carried twice; keep one copy.
+
+A conflict over `recordKind` marks a record that a branch turned into another kind, such as a
+Driver into an Option, where the merged record is not of that kind. Each side names the record's
+kind there. The merged record holds what both branches changed in the fields that the kinds share,
+and lacks the fields that only another kind has. To keep its kind, remove the conflict record. To
+give it a side's kind instead, edit the merged record. Never replace it with that side's copy,
+which lacks what the other branch changed:
+
+1. Read the record as that side wrote it, in the file where that side holds it:
+   `git show :2:./<file>` for `ours`, `:3:` for `theirs`. `loft pull` runs no git merge: after one,
+   read `ours` from your last commit, `git show HEAD:./<file>`, and ask the user for `theirs`.
+2. Move the merged record, under its key, to the list of the new kind. Add each field that only
+   the new kind has, as that side wrote it, and remove each field that the new kind lacks, with
+   the conflict record over it. Never remove a record beneath it that way: where the new kind
+   cannot hold one, ask the user where it goes, and move it there first.
+3. Settle the conflict records that remain on the record, and remove this one.
 
 ## Settle two publishes that meet
 
