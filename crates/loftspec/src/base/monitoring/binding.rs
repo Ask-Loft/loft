@@ -50,13 +50,16 @@ pub enum Reading {
     /// The measure's values, combined as a Quality Attribute's target of the same aggregation
     /// combines them. `P95`, `P99` and `Median` take the smallest value that at least 95%, 99% or
     /// 50% of the values do not exceed, which is always one of them.
+    #[non_exhaustive]
     Combined {
         measure: MeasureName,
         aggregation: QualityAggregation,
     },
     /// The percentage of the events read that `counts` chooses.
+    #[non_exhaustive]
     Share { counts: Vec<Choice> },
     /// The percentage of the events read whose measure is greater than the threshold.
+    #[non_exhaustive]
     ShareOver {
         measure: MeasureName,
         /// In the unit of the measure.

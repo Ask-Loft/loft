@@ -52,7 +52,10 @@ fn a_monitoring_binding_reads_each_of_its_fields() {
     assert_eq!(binding.name.as_str(), "slow_pages");
     assert_eq!(binding.quality_attribute, QualityAttributeId::new(key(8)));
     assert_eq!(binding.event.as_str(), "http_request");
-    let Reading::ShareOver { measure, threshold } = &binding.reading else {
+    let Reading::ShareOver {
+        measure, threshold, ..
+    } = &binding.reading
+    else {
         panic!("{binding:?}");
     };
     assert_eq!((measure.as_str(), *threshold), ("duration_ms", 500));
@@ -81,6 +84,7 @@ fn a_reading_that_combines_a_measures_values_reads_as_the_aggregation_of_its_nam
         let Reading::Combined {
             measure,
             aggregation,
+            ..
         } = &read
         else {
             panic!("{read:?}");
@@ -95,13 +99,16 @@ fn a_reading_that_combines_a_measures_values_reads_as_the_aggregation_of_its_nam
 #[test]
 fn a_share_reads_what_it_counts_and_a_share_over_its_measure_and_threshold() {
     let share = reading(&format!("    reading: share\n{COUNTS}"));
-    let Reading::Share { counts } = share else {
+    let Reading::Share { counts, .. } = share else {
         panic!("{share:?}");
     };
     assert_eq!(counts.len(), 1);
     assert_eq!(counts[0].dimension.as_str(), "outcome");
     let over = reading(&format!("    reading: share_over\n{MEASURE}{THRESHOLD}"));
-    let Reading::ShareOver { measure, threshold } = over else {
+    let Reading::ShareOver {
+        measure, threshold, ..
+    } = over
+    else {
         panic!("{over:?}");
     };
     assert_eq!((measure.as_str(), threshold), ("duration_ms", 500));

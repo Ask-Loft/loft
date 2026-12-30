@@ -13721,31 +13721,31 @@ links:
     tests:
       - file: "crates/loftspec/tests/monitoring/bindings.rs"
         name: "a_monitoring_binding_reads_each_of_its_fields"
-        body: a4caba485097ccfa5baf042b848aa6191e161e6c16029180424cec7fe6dd51d8
+        body: 42e74c65204be163958ebe4a3c780a1d98dd98808a65ef501a4adfa99409c367
   - node: 01a2bbfa-c1d6-73ab-811b-5357b81e502e
     reviewed: 2159e5f9683e7be333ea421b7959e65bb60032fb4547b7460f4303c1334645c7
     tests:
       - file: "crates/loftspec/tests/monitoring/bindings.rs"
         name: "a_monitoring_binding_reads_each_of_its_fields"
-        body: a4caba485097ccfa5baf042b848aa6191e161e6c16029180424cec7fe6dd51d8
+        body: 42e74c65204be163958ebe4a3c780a1d98dd98808a65ef501a4adfa99409c367
   - node: 01a2bbfa-c1d6-73ab-811b-53585c834f96
     reviewed: e6a32f9ba82fe40931ca54732c7baa02f0c3722a989aed974d2f69fd9d35eda0
     tests:
       - file: "crates/loftspec/tests/monitoring/bindings.rs"
         name: "a_monitoring_binding_reads_each_of_its_fields"
-        body: a4caba485097ccfa5baf042b848aa6191e161e6c16029180424cec7fe6dd51d8
+        body: 42e74c65204be163958ebe4a3c780a1d98dd98808a65ef501a4adfa99409c367
   - node: 01a2bbfa-c1d6-73ab-811b-5359ab7a7796
     reviewed: b2d7c23342b15b3726ac4f4c8991ccd0850f556bde737458dfa8971a425fe88b
     tests:
       - file: "crates/loftspec/tests/monitoring/bindings.rs"
         name: "a_monitoring_binding_reads_each_of_its_fields"
-        body: a4caba485097ccfa5baf042b848aa6191e161e6c16029180424cec7fe6dd51d8
+        body: 42e74c65204be163958ebe4a3c780a1d98dd98808a65ef501a4adfa99409c367
   - node: 01a2bbfa-c1d6-73ab-811b-535adbf38fcc
     reviewed: 5818706ae927bb7dc0868619de7636bef9cf8979d81184243340e697fc45eb7b
     tests:
       - file: "crates/loftspec/tests/monitoring/bindings.rs"
         name: "a_monitoring_binding_reads_each_of_its_fields"
-        body: a4caba485097ccfa5baf042b848aa6191e161e6c16029180424cec7fe6dd51d8
+        body: 42e74c65204be163958ebe4a3c780a1d98dd98808a65ef501a4adfa99409c367
       - file: "crates/loftspec/tests/monitoring/bindings.rs"
         name: "a_threshold_is_a_whole_number_that_canonical_json_writes_exactly_in_its_shortest_form"
         body: b5d31593239a50b173cc1675c1014fa805e7d90135385af194c812f21f65e54b
@@ -13763,7 +13763,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/monitoring/bindings.rs"
         name: "a_monitoring_binding_reads_each_of_its_fields"
-        body: a4caba485097ccfa5baf042b848aa6191e161e6c16029180424cec7fe6dd51d8
+        body: 42e74c65204be163958ebe4a3c780a1d98dd98808a65ef501a4adfa99409c367
   - node: 01a2bbfe-dde1-76cf-8d95-9118944e723a
     reviewed: 39e854d5b391e382088bfde85ec6c9fc252740a92e1e335326ce2a11115857d5
     unverified: "Nothing in this repository evaluates events, so no test here can see what a monitoring binding makes of them."
@@ -14162,7 +14162,7 @@ links:
         body: fc6942f2f305e70fded3285351efae042e2b9ce86d40439d308ed43d2313a90a
       - file: "crates/loftspec/tests/monitoring/bindings.rs"
         name: "a_monitoring_binding_reads_each_of_its_fields"
-        body: a4caba485097ccfa5baf042b848aa6191e161e6c16029180424cec7fe6dd51d8
+        body: 42e74c65204be163958ebe4a3c780a1d98dd98808a65ef501a4adfa99409c367
   - node: 01a2bbfa-c1d6-73ab-811b-539a8091dfe2
     reviewed: 7544c0f640783a0fc38ebc3d23a5327e83a1aec7142ff4a53f27d9934ad416a0
     tests:
@@ -22802,16 +22802,16 @@ links:
         body: 030ad6d81743ff8d0ab5e62f023bfa3807e13ae2698304c11db181edeaff7aea
       - file: "crates/loftspec/tests/monitoring/bindings.rs"
         name: "a_monitoring_binding_reads_each_of_its_fields"
-        body: a4caba485097ccfa5baf042b848aa6191e161e6c16029180424cec7fe6dd51d8
+        body: 42e74c65204be163958ebe4a3c780a1d98dd98808a65ef501a4adfa99409c367
       - file: "crates/loftspec/tests/monitoring/bindings.rs"
         name: "a_share_reads_what_it_counts_and_a_share_over_its_measure_and_threshold"
-        body: f7e6dd02537668866c2940b59891cdb28c1887e4c5b88fa7468b0c8abacb6063
+        body: 2c28f16caffc9389219ec7293fcfcadcee944dcd00d67bcc62e5e9f826fcbce2
       - file: "crates/loftspec/tests/monitoring/choices.rs"
         name: "an_entry_reads_its_dimension_and_the_values_it_lists"
         body: 6958ee862e52944958263903950f225bd7538991d0aca48f7c6f9d829e7e0c1b
       - file: "crates/loftspec/tests/monitoring/bindings.rs"
         name: "a_reading_that_combines_a_measures_values_reads_as_the_aggregation_of_its_name"
-        body: a8c002f44ae47e4ebc731d146251c9d56ed988513dd336a0a373e7b6c1ca302b
+        body: ee59eabd390f9ba88bbb475492cbd739faa10d53f77a3fc391e0cdc2d23c3dc6
   - node: 01a2bbfa-c1d4-71c9-bb26-0d2c0ec27106
     reviewed: 2428f5d4b1136ceeb1b8b9ba03fd98d729eb94f22d01725befccd3c0ad43ce9b
     tests:
