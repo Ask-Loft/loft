@@ -3,12 +3,13 @@
 //! main worktree, each of its trees served, and each branch's Yard Log under the tree's `.yard/`,
 //! the tree's current branch's first and those carried from another branch after it, offered
 //! only to read. Above the list come the open submissions of every current branch's Yard Log.
-//! What the list says of a Yard Log is kept while its files stay as they were (`entries`); whether
-//! a session of it runs (`running`), and whether the base branch of an Assembly holds its Yard Log,
-//! are read at each listing.
+//! What the list says of a Yard Log is kept while its files stay as they were (`entries`), and
+//! whether the base branch of an Assembly holds its Yard Log while neither branch moves (`merges`);
+//! whether a session of it runs (`running`) is read at each listing.
 
 mod entries;
 pub mod inherited;
+mod merges;
 mod running;
 
 use std::collections::{BTreeMap, HashSet};
@@ -18,6 +19,7 @@ use yardlog::assembly::standing::standing;
 use yardlog::assembly::titles;
 use yardlog::log::{Block, Root, Submission};
 use yardlog::record::body::Body;
+use yardlog::record::keys::YardLogKey;
 use yardlog::{YardLog, query};
 use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
@@ -33,6 +35,7 @@ use crate::yard::page::{self, served};
 pub use entries::Entries;
 use entries::Summary;
 use inherited::{Inherited, distinct, distinct_count, page};
+use merges::Asked;
 use running::Writers;
 
 /// The repository a worktree belongs to, named by the top of its main worktree.
@@ -89,6 +92,13 @@ struct Holdings {
 /// branches' Yard Logs.
 type Gathered = (BTreeMap<String, Holdings>, Vec<Value>);
 
+/// Whether the base branch `base` holds the Yard Log, whose key is `key`, of the branch `place` is
+/// taken as on, as git tells it now; none where git fails.
+fn told(place: Place, port: u16, base: &str, key: YardLogKey) -> Option<bool> {
+    let on = Branch::at(YardGit::default(), place, Beyond { port }).ok()?;
+    on.base_holds(base, key).ok()
+}
+
 /// What `Gathered` holds, as the trees served give it now.
 fn gather(home: &Home, port: u16, entries: &Entries) -> Result<Gathered, Failure> {
     let git = YardGit::default();
@@ -97,6 +107,7 @@ fn gather(home: &Home, port: u16, entries: &Entries) -> Result<Gathered, Failure
     let mut repositories: BTreeMap<String, Holdings> = BTreeMap::new();
     let mut waits = Vec::new();
     let mut seen = HashSet::new();
+    let mut merges = entries.merges();
     for tree in served::trees(home)? {
         let Ok(place) = Place::locate(&git, &tree) else {
             continue;
@@ -111,9 +122,9 @@ fn gather(home: &Home, port: u16, entries: &Entries) -> Result<Gathered, Failure
                 summary(&place, &branch, inherited, port, &repository)
             });
             let holds = |base: &str, key| {
-                Branch::at(YardGit::default(), place.on(&branch), Beyond { port })
-                    .and_then(|on| on.base_holds(base, key))
-                    .unwrap_or(false)
+                let asked = Asked::of(&place, &branch, base, key);
+                let ask = || told(place.on(&branch), port, base, key);
+                merges.holds(asked, || git.tips(&place.tree).ok(), ask)
             };
             let (summary, added) = kept.at(holds, &heard, now);
             // A Yard Log that could not be read has no key: its tree and branch stand for it.
@@ -149,6 +160,7 @@ fn gather(home: &Home, port: u16, entries: &Entries) -> Result<Gathered, Failure
         }));
     }
     entries.keep_only(&seen);
+    merges.end();
     Ok((repositories, waits))
 }
 

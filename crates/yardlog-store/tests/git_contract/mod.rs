@@ -1,9 +1,10 @@
 //! The git contract of Yard Client's calls: each scenario runs against real git in a scratch
 //! repository and against the Software Plant's git simulator, and the two must answer each call
 //! alike, byte for byte, and give the store the same place, person, branch cut from, branch
-//! tracked and answers.
+//! tracked and answers. So must they the commit at the tip of each branch ([`tips`]).
 
 mod cases;
+mod tips;
 
 use std::path::Path;
 use std::process::Command;

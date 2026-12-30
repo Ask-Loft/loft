@@ -89,6 +89,28 @@ fn an_assembly_its_base_branch_holds_is_listed_as_shipped_waiting_for_nothing_an
 }
 
 #[test]
+fn the_list_asks_git_of_an_assembly_s_merge_again_only_once_its_base_or_its_own_branch_moves() {
+    let mut yard = started();
+    let apart = yard.git.clone();
+    merged_into_base(&mut yard);
+    let merged = yard.git.clone();
+    let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
+    // What the running page server lists once git answers as `git` does, with those tips.
+    let state = |git: &GitScenario, base: &str, own: &str| {
+        let git = git.clone().with_branch("develop");
+        let git = git.at_tip("develop", base).at_tip(BRANCH, own);
+        yard.scratch.command(Some(&git), &yard.clock);
+        let listing = served.get("/api/trees").json();
+        listing["repositories"][0]["trees"][0]["assemblies"][0]["assembly"]["state"].clone()
+    };
+    assert_eq!(state(&apart, "d1d1d1d", "a1a1a1a"), "at work");
+    assert_eq!(state(&merged, "d1d1d1d", "a1a1a1a"), "at work", "no move");
+    assert_eq!(state(&merged, "2e2e2e2", "a1a1a1a"), "shipped");
+    assert_eq!(state(&apart, "2e2e2e2", "a1a1a1a"), "shipped", "no move");
+    assert_eq!(state(&apart, "2e2e2e2", "a2a2a2a"), "at work");
+}
+
+#[test]
 fn an_assembly_its_agent_closed_before_the_merge_is_listed_as_shipped() {
     let mut yard = started();
     assert!(yard.run(&["close", "--session", "s1"]).status.success());

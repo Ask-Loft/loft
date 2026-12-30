@@ -25932,6 +25932,15 @@ links:
       - file: "crates/yardlog-store/tests/ancestry_contract/rewritten.rs"
         name: "the_simulator_answers_which_commits_a_branch_was_at_and_which_of_its_changes_another_lacks"
         body: 0b95f9f1b8cc4930c097dd46ea3cc0c2241f2a8930fef50ad436b9451ce0e47d
+  - node: 01a2c546-167a-77f2-8a56-f05f7585caac
+    reviewed: 15f4c192b8dee532f195bcaea6cb14dc69d511d930e6d8af8fb1d59cbc6267cb
+    tests:
+      - file: "crates/yardlog-store/tests/git_contract/tips.rs"
+        name: "the_simulator_prints_the_tip_of_each_branch_by_its_full_name_as_real_git_does"
+        body: 2c43aa6c89549bd605ba56ea19f47efa0eaa7325b7b106d6a9ffd62745e29f64
+      - file: "crates/yardlog-store/tests/git_contract/tips.rs"
+        name: "the_store_finds_the_tip_a_name_stands_for_as_git_itself_does"
+        body: 53806b35ceafda30ff41643200f30f0c7d8b05ca9b1020bb9dd64369ec356fc7
   - node: 01a2c2ae-a3fc-716d-a322-ccf0693338e0
     reviewed: 761745b230cca0766f2a20f9d9f5b238aaaf652021acdb9dcbc2785eeda471fa
     tests:
@@ -45695,7 +45704,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/serve/trees/entries.rs"
         name: "the_page_server_forgets_what_it_read_of_a_yard_log_no_tree_holds_any_more"
-        body: 871fa85b06b89ac6a9af98d06bd6114353730800eb0277eae09ee9349d81f446
+        body: 6de7ad37f5fd2395a56dafe438c492ff4f15bd89b09d3dec0140812bc692e9d1
   - node: 01a1646f-546d-7042-befd-eb2917150250
     reviewed: f3e644a2dbf7b72aecc7a6f2ff18978289e92aba080dc4ceb275a2bc3210b160
     tests:
@@ -50127,6 +50136,33 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the Assemblies a repository holds are listed with its plain Yard Logs, each by its name, its state and its station"
         body: 349619e9d9fbe3dbf94c576f4cba83f5e61b0c45787cd1dbfdc02b65f5d66b32
+  - node: 01a2c546-167d-7628-a12d-bd68ff94ee78
+    reviewed: c9bfd4ea81cbd085d7f62f02f256937caa9d0af04af5f05dea437fb30d02d045
+    tests:
+      - file: "crates/loft-cli/src/yard/serve/trees/merges.rs"
+        name: "git_is_asked_once_for_every_tree_and_again_only_once_a_tip_it_answered_at_moves"
+        body: 3b29e8366e8eb5f6eafe65cd386afe5155ef5a62aaaf954011959ae6c6970d07
+  - node: 01a2c546-167d-7628-a12d-bd6995c07003
+    reviewed: 3f332272575aca6de4505df1d167f53089df200da2d9953268e77590a69081a3
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/listed.rs"
+        name: "the_list_asks_git_of_an_assembly_s_merge_again_only_once_its_base_or_its_own_branch_moves"
+        body: 1089f9c3f735402a7172f85157a3fae347c36873568777b7ad45df1477c21787
+      - file: "crates/loft-cli/src/yard/serve/trees/merges.rs"
+        name: "git_is_asked_once_for_every_tree_and_again_only_once_a_tip_it_answered_at_moves"
+        body: 3b29e8366e8eb5f6eafe65cd386afe5155ef5a62aaaf954011959ae6c6970d07
+      - file: "crates/loft-cli/src/yard/serve/trees/merges.rs"
+        name: "an_answer_is_not_kept_where_git_failed_or_shows_no_tip_of_the_base_branch"
+        body: c8d8563b984aa89cbed9a1111a7607eecf90855f9521dff44e1e60d691f0ef7e
+  - node: 01a2c546-167d-7628-a12d-bd6a96122b3c
+    reviewed: b0bd818c4395671f66845d3418eea63c1e9cfad84490dc1d7c93a4e820a47881
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/listed.rs"
+        name: "the_list_asks_git_of_an_assembly_s_merge_again_only_once_its_base_or_its_own_branch_moves"
+        body: 1089f9c3f735402a7172f85157a3fae347c36873568777b7ad45df1477c21787
+      - file: "crates/loft-cli/src/yard/serve/trees/merges.rs"
+        name: "git_is_asked_once_for_every_tree_and_again_only_once_a_tip_it_answered_at_moves"
+        body: 3b29e8366e8eb5f6eafe65cd386afe5155ef5a62aaaf954011959ae6c6970d07
   - node: 01a2377e-15f0-72f6-894d-85dd23cb07ac
     reviewed: 93db4daa23b2cf0ca06d1294f94af98fe3e5f2171d17a41a08641f46aa3eff3c
     tests:

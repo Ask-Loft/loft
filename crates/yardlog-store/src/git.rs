@@ -120,6 +120,12 @@ impl YardGit {
         Ok(first_line(&succeeded(call, self.run(dir, call)?)?))
     }
 
+    /// All a call printed, where it succeeded.
+    pub(crate) fn printed(&self, dir: &Path, call: &[&str]) -> Result<String, YardStoreError> {
+        let printed = succeeded(call, self.run(dir, call)?)?;
+        Ok(String::from_utf8_lossy(&printed).into_owned())
+    }
+
     /// What a call that reads revisions printed; none where git's message starts with `unknown`, as
     /// for a revision that names no commit.
     pub(crate) fn told(

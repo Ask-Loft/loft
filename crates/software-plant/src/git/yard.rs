@@ -38,6 +38,8 @@ pub enum YardCall {
     ShowRef,
     /// `git for-each-ref --format=%(upstream:short) refs/heads/<branch>`
     Upstream,
+    /// `git for-each-ref --format=%(refname) %(objectname)`
+    Tips,
     /// `git -c log.diffMerges=separate log -1 --first-parent -m --root --no-follow
     /// --no-show-signature --no-textconv --diff-filter=AM --format=%H %ct %P -S<text> <revision>
     /// -- <path>`
@@ -206,6 +208,7 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
         ["for-each-ref", "--format=%(upstream:short)", reference] => {
             Some((YardCall::Upstream, vec![*reference]))
         }
+        ["for-each-ref", "--format=%(refname) %(objectname)"] => Some((YardCall::Tips, vec![])),
         [
             "-c",
             "log.diffMerges=separate",
@@ -320,6 +323,7 @@ pub(super) fn answer(
             }
             None => Reply::ok(""),
         },
+        YardCall::Tips => Reply::ok(tips(repository)),
         YardCall::Brought => brought(repository, operands[0], operands[1], operands[2]),
         YardCall::Ancestry(call) => {
             let ancestry = &repository.yard.ancestry;
@@ -343,6 +347,27 @@ fn local<'a>(repository: &Repository, reference: &'a str) -> Option<&'a str> {
 fn held(repository: &Repository, branch: &str) -> bool {
     repository.branch.as_deref() == Some(branch)
         || repository.yard.branches.iter().any(|each| each == branch)
+}
+
+/// What `for-each-ref --format=%(refname) %(objectname)` prints: a line for each branch the
+/// scenario gives a tip, a local one or the remote's one tracks, sorted by its full name.
+fn tips(repository: &Repository) -> String {
+    let yard = &repository.yard;
+    let full = |name: &str| {
+        let is_tracked = yard.upstreams.values().any(|upstream| upstream == name);
+        let kind = match held(repository, name) {
+            true => "heads",
+            false if is_tracked => "remotes",
+            false => return None,
+        };
+        Some(format!("refs/{kind}/{name}"))
+    };
+    let tips = yard.ancestry.tips.iter();
+    let mut lines: Vec<String> = tips
+        .filter_map(|(name, tip)| Some(format!("{} {tip}\n", full(name)?)))
+        .collect();
+    lines.sort_unstable();
+    lines.concat()
 }
 
 /// The branch whose commits `revision` names: a local branch, the upstream one tracks, a revision

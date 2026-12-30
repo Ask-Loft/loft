@@ -14,6 +14,7 @@ use yardlog::codec::labels::LABELS;
 use yardlog::record::keys::YardLogKey;
 use yardlog_store::{Place, YARD};
 
+use super::merges::{Listing, Merges};
 use super::running::Writers;
 use crate::yard::page::sessions::Heard;
 use crate::yard::serve::watch::{FileStamp, stamp_of};
@@ -39,7 +40,7 @@ impl Summary {
     /// runs or has stopped, as `heard` says.
     pub fn at(
         mut self,
-        holds: impl Fn(&str, YardLogKey) -> bool,
+        holds: impl FnOnce(&str, YardLogKey) -> bool,
         heard: &Heard,
         now: Time,
     ) -> (Value, Vec<Value>) {
@@ -65,14 +66,24 @@ struct Entry {
     summary: Summary,
 }
 
-/// What the page server last read of each Yard Log for the list, by its tree and its branch.
+/// What the page server last learned for the list.
 #[derive(Default)]
-pub struct Entries(Mutex<HashMap<(PathBuf, String), Entry>>);
+pub struct Entries {
+    /// What it read of each Yard Log, by its tree and its branch.
+    read: Mutex<HashMap<(PathBuf, String), Entry>>,
+    /// Whether each Assembly's base branch holds its Yard Log, as git told it.
+    merges: Merges,
+}
 
 impl Entries {
+    /// One listing's questions of git, before the first.
+    pub fn merges(&self) -> Listing<'_> {
+        self.merges.listing()
+    }
+
     /// What is kept, whichever thread held it last, as a thread that panicked left it.
     fn kept(&self) -> MutexGuard<'_, HashMap<(PathBuf, String), Entry>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.read.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// What the list says of `branch`'s Yard Log in `place`'s tree: what is kept while its root
@@ -140,10 +151,10 @@ mod tests {
                 inherited: false,
                 summary: Summary::default(),
             };
-            entries.0.lock().unwrap().insert(key(tree, branch), entry);
+            entries.kept().insert(key(tree, branch), entry);
         }
         entries.keep_only(&HashSet::from([key("/work/a", "main")]));
-        let kept: Vec<_> = entries.0.lock().unwrap().keys().cloned().collect();
+        let kept: Vec<_> = entries.kept().keys().cloned().collect();
         assert_eq!(kept, [key("/work/a", "main")]);
     }
 }
