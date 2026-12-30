@@ -34,6 +34,7 @@ events:
       - country
     measures:
       - name: results_count
+    text: true
   - name: worker_started
 bindings:
   - name: slow_pages

@@ -373,6 +373,8 @@ requirements:
         name: "Reading gives each event source, each event kind with its dimensions and its measures, and each monitoring binding with every field it holds."
       - key: 01a2bbfa-c1d4-71c9-bb26-0d2c0ec27106
         name: "Reading gives the unit of each measure."
+      - key: 01a2c2cc-de4f-71ef-9825-281fd6db1030
+        name: "Reading tells an event kind whose events may carry a free text from one whose events carry none."
       - key: 01a2bbfa-c1d4-71c9-bb26-0d2d7d8365d9
         name: "Reading tells a listed value that is a pattern from one that stands for itself."
       - key: 01a2bbfa-c1d4-71c9-bb26-0d2e17913f5c

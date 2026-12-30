@@ -8,6 +8,7 @@ use crate::ids::QualityAttributeId;
 
 /// How one Quality Attribute is read from the events of one kind.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct MonitoringBinding {
     pub name: BindingName,
     pub quality_attribute: QualityAttributeId,
@@ -49,13 +50,16 @@ pub enum Reading {
     /// The measure's values, combined as a Quality Attribute's target of the same aggregation
     /// combines them. `P95`, `P99` and `Median` take the smallest value that at least 95%, 99% or
     /// 50% of the values do not exceed, which is always one of them.
+    #[non_exhaustive]
     Combined {
         measure: MeasureName,
         aggregation: QualityAggregation,
     },
     /// The percentage of the events read that `counts` chooses.
+    #[non_exhaustive]
     Share { counts: Vec<Choice> },
     /// The percentage of the events read whose measure is greater than the threshold.
+    #[non_exhaustive]
     ShareOver {
         measure: MeasureName,
         /// In the unit of the measure.
@@ -156,6 +160,7 @@ wire_names!(Window {
 /// An entry of `reads` or of `counts`, which chooses events by their value of one dimension. An
 /// event is chosen when it matches every entry of the list.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Choice {
     pub dimension: DimensionName,
     pub values: Values,
@@ -177,6 +182,7 @@ pub enum Values {
 
 /// One value that an entry lists.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ListedValue {
     /// The value itself, which may be empty.
     Exact(String),
