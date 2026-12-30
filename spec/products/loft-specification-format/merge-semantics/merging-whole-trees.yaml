@@ -187,8 +187,8 @@ requirements:
       - key: 01a2a8e7-ca48-7037-bc55-8e5ee48eba24
         name: "If replacing a reference to a record both sides deleted leaves its holder without a valid variant, the holder's conflicting fields take their values together from the first side of the merged kind, ours before theirs."
       - key: 01a2c579-93dd-715e-aaa3-898001c47ba4
-        name: "If neither side holds a record as the merged kind and its reference to a record both sides deleted cannot be replaced without breaking its variant, the record is of the kind that ours gave it, with the fields that ours holds."
+        name: "If neither side holds a record as the merged kind and no value of a side can replace its reference to a record both sides deleted, the record has the kind and the fields that one side gives it: the first side whose kind can hold each record that the merge keeps beneath it, ours before theirs."
       - key: 01a2c579-93dd-715e-aaa3-8981343bf11d
-        name: "A record that takes ours' kind for that reason gains a conflict record for each field of that kind to which theirs does not give the same value."
+        name: "A record that takes one side's kind for that reason gains a conflict record for each field of that kind to which the other side does not give the same value."
       - key: 01a15fb5-ece7-757a-9d44-fd10c97c68aa
         name: "Merging the same three trees twice gives the conflict record of a record kept for a reference the same identifier."
