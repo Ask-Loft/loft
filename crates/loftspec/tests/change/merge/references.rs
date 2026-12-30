@@ -5,18 +5,18 @@ use loftspec::change::edit;
 use loftspec::change::merge::{merge_file, merge_tree};
 use loftspec::codec;
 use loftspec::ids::{
-    ComponentId, ConsequenceId, ElementId, FeatureGroupId, FeatureId, NodeId, QualityAttributeId,
-    RequirementId,
+    ComponentId, ConsequenceId, ConstraintId, ElementId, FeatureId, NodeId, ProductId,
+    QualityAttributeId, RequirementId,
 };
 use loftspec::model::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
 use loftspec::model::document::Document;
 use loftspec::model::edge::Edge;
-use loftspec::model::tree::Constraint;
+use loftspec::model::tree::{Constraint, RootComponent};
 use loftspec::paths::SpecPath;
 
-use crate::common::merge::tree::{dump, features, merged, read, requirements};
+use crate::common::merge::tree::{dump, features, merged, read};
 use crate::common::text::FEATURE;
-use crate::common::{component, feature, key, requirement, root, slug, small_document};
+use crate::common::{component, feature, key, product, requirement, root, small_document};
 
 /// The root Component keyed 90 and the one keyed 92, which it mentions.
 const STORAGE: u32 = 90;
@@ -36,7 +36,7 @@ fn with_storage() -> Document {
     let mut document = small_document();
     let mut storage = component(key(STORAGE), "Storage");
     let mut limit: Constraint = document.components[0].component.constraints[0].clone();
-    limit.id = Some(loftspec::ids::ConstraintId::new(key(LIMIT)));
+    limit.id = Some(ConstraintId::new(key(LIMIT)));
     storage.constraints = vec![limit];
     document.components.push(root(storage));
     document
@@ -331,43 +331,41 @@ fn a_rediscovered_subject_conflict_uses_current_ours_when_both_deleted_the_base_
 }
 
 #[test]
-fn a_record_that_cannot_keep_its_base_kind_takes_the_side_s_kind_that_holds_what_is_beneath_it() {
-    let without = small_document();
-    let mut base = without.clone();
-    let names = feature(key(SECOND), "Names", Vec::new());
-    features(&mut base).push(names);
-    base.components.push(root(component(key(CACHE), "Cache")));
-    base.edges.push(Edge::Realizes {
-        feature: FeatureId::new(key(SECOND)),
-        component: component_id(CACHE),
+fn a_record_turned_into_two_other_kinds_loses_its_reference_to_one_both_deleted_and_keeps_its_kind()
+{
+    let mut base = small_document();
+    base.products.push(product(key(CACHE), "Cache"));
+    base.components
+        .push(root(component(key(STORAGE), "Storage")));
+    base.edges.push(Edge::ScopedTo {
+        component: component_id(STORAGE),
+        product: ProductId::new(key(CACHE)),
     });
-    let mut plain = without.clone();
-    requirements(&mut plain, 0).push(requirement(key(SECOND), "The writer shall write.", vec![]));
-    // Only a Feature Group, of the two kinds, holds the Quality Attribute beneath it.
-    let mut holding = without;
-    let mut group = holding.products[0].feature_groups[0].clone();
-    let mut quality = group.features[0].quality_attributes[0].clone();
-    quality.id = Some(QualityAttributeId::new(key(LIMIT)));
-    group.id = Some(FeatureGroupId::new(key(SECOND)));
-    group.slug = slug("names");
-    group.features.clear();
-    group.constraints.clear();
-    group.quality_attributes = vec![quality];
-    holding.products[0].feature_groups.push(group.clone());
-    for (ours, theirs) in [(&plain, &holding), (&holding, &plain)] {
+    // A Product holds no Quality Attribute and a Feature no Constraint; a Component holds both.
+    let mut as_product = small_document();
+    let mut limit = as_product.components[0].component.constraints[0].clone();
+    limit.id = Some(ConstraintId::new(key(LIMIT)));
+    let mut storage = product(key(STORAGE), "Storage");
+    storage.constraints = vec![limit.clone()];
+    as_product.products.push(storage);
+    let mut as_feature = small_document();
+    let mut quality = features(&mut as_feature)[0].quality_attributes[0].clone();
+    quality.id = Some(QualityAttributeId::new(key(SECOND)));
+    let mut storage = feature(key(STORAGE), "Storage", Vec::new());
+    storage.quality_attributes = vec![quality.clone()];
+    features(&mut as_feature).push(storage);
+    for (ours, theirs) in [(&as_product, &as_feature), (&as_feature, &as_product)] {
         let merged = merged(&base, ours, theirs);
         let document = read(&merged);
-        let groups = &document.products[0].feature_groups;
-        assert!(groups.contains(&group), "{}", dump(&merged));
-        // The Requirement gives neither field a value.
-        let owner =
-            ConflictOwner::Element(ElementId::Node(FeatureGroupId::new(key(SECOND)).into()));
-        for field in ["slug", "name"] {
-            let over =
-                |each: &&Conflict| each.owner == owner && each.field == FieldPath::new(field);
-            let conflict = document.conflicts.iter().find(over);
-            assert!(conflict.is_some(), "{field} in\n{}", dump(&merged));
-        }
+        let kept = |each: &&RootComponent| each.component.id == Some(component_id(STORAGE));
+        let kept = document.components.iter().find(kept);
+        let kept = kept.unwrap_or_else(|| panic!("no Component in\n{}", dump(&merged)));
+        assert_eq!(kept.component.constraints, [limit.clone()]);
+        assert_eq!(kept.component.quality_attributes, [quality.clone()]);
+        let scoped = |edge: &Edge| matches!(edge, Edge::ScopedTo { .. });
+        let scoped =
+            |document: &Document| document.edges.iter().filter(|each| scoped(each)).count();
+        assert_eq!(scoped(&document), scoped(ours), "{}", dump(&merged));
     }
 }
 

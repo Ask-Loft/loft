@@ -1,7 +1,9 @@
 //! The merge of one record over its fields (F-32): a field one side changed takes the
 //! change, a field both changed alike takes it once, and a field both changed apart keeps its
-//! base value and gains a conflict on the record that holds it (RQ-120..RQ-122). An unkeyed
-//! record inside it merges field by field under a dotted path.
+//! base value and gains a conflict on the record that holds it (RQ-120..RQ-122). Where base
+//! gives no value to a field the record must hold, or its fields form no variant, a side's
+//! stand in, ours before theirs. An unkeyed record inside it merges field by field under a
+//! dotted path.
 
 use super::conflict::{Host, hold};
 use super::list::merge_list;
@@ -31,12 +33,11 @@ pub(super) fn merge_own(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Rec {
     })
 }
 
-/// The fields of `held`, one of the versions, as they are, with a conflict over each field to
-/// which a side gives another value, beside the conflicts already on the versions, merged as
-/// [`merge_own`] merges them.
-pub(super) fn keep_one(held: &Rec, base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Rec {
+/// Ours' fields as they are, with a conflict over each field to which theirs gives another
+/// value, beside the conflicts already on the versions, merged as [`merge_own`] merges them.
+pub(super) fn keep_ours(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Rec {
     own(base, ours, theirs, |host| {
-        keep(held, base, ours, theirs, host)
+        keep(ours, base, ours, theirs, host)
     })
 }
 

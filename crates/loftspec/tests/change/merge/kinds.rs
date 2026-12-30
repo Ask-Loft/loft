@@ -16,9 +16,11 @@ use crate::common::merge::tree::{file, merged_files, read};
 use crate::common::merge::{
     CRITERIA, feature, merged, merged_at, read_back, requirement, shall, three_requirements, with,
 };
-use crate::common::text::{FEATURE, files, replaced};
+use crate::common::text::{FEATURE, files, indented, replaced};
 
 const CHOICE: &str = "decisions/choice.yaml";
+
+const DECISION: &str = "00000000-0000-7000-8000-000000000070";
 
 /// The key of the one record each version of the decision holds.
 const KEY: &str = "00000000-0000-7000-8000-000000000071";
@@ -33,7 +35,7 @@ const DELETED: &str = "00000000-0000-7000-8000-0000000000c2";
 /// The decision holding `record`, a list of one record.
 fn choice(record: &str) -> String {
     format!(
-        "key: 00000000-0000-7000-8000-000000000070
+        "key: {DECISION}
 slug: choice
 title: \"Choice\"
 context: \"Context.\"
@@ -310,31 +312,82 @@ fn a_driver_turned_into_two_other_kinds_takes_the_subject_a_side_gives_for_one_b
     let base = about(DELETED);
     let option = option("O");
     let consequence = consequence("risk", "R.", Some(FEATURE_KEY));
-    for (ours, theirs) in [(&option, &consequence), (&consequence, &option)] {
+    for (ours, theirs, turned, [left, right]) in [
+        (&option, &consequence, "theirs", [DELETED, FEATURE_KEY]),
+        (&consequence, &option, "ours", [FEATURE_KEY, DELETED]),
+    ] {
         let merged = trees_merged(&base, ours, theirs);
-        let text = file(&merged, CHOICE);
-        assert!(text.starts_with(&about(FEATURE_KEY)), "{text}");
+        // A Driver about a subject holds no statement, which the Consequence gives it.
+        let conflicts: [Conflict<'_>; 2] = [
+            ("statement", &[(turned, "\"R.\"")]),
+            (
+                "subject",
+                &[("base", DELETED), ("ours", left), ("theirs", right)],
+            ),
+        ];
+        let expected = conflicted(&about(FEATURE_KEY), &conflicts);
+        assert_eq!(file(&merged, CHOICE), expected);
         read(&merged);
     }
 }
 
 #[test]
+fn a_conflict_an_input_holds_stays_where_a_repair_gives_its_field_the_value_of_both_sides() {
+    let base = about(DELETED);
+    let prior: Conflict<'_> = ("statement", &[("ours", "\"S.\""), ("theirs", "\"S.\"")]);
+    let label: Conflict<'_> = ("label", &[("ours", "\"Time\""), ("theirs", "\"Cost\"")]);
+    let ours = local("Time", "S.");
+    let merged = trees_merged(&base, &conflicted(&ours, &[prior]), &local("Cost", "S."));
+    assert_eq!(file(&merged, CHOICE), conflicted(&ours, &[prior, label]));
+    read(&merged);
+}
+
+#[test]
 fn a_driver_that_a_side_turns_into_a_node_elsewhere_is_ours_where_both_deleted_its_subject() {
+    // No side's kind defines a subject, so none conflicts, and only base's names the deleted node.
     let base = tree(&about(DELETED), true);
-    let option = tree(&option("O"), false);
-    // No side's kind defines a subject, so none conflicts, and base's still names the deleted node.
+    let held = option("O");
+    let option = tree(&held, false);
     let added = format!("{CRITERIA}      - key: {KEY}\n        name: \"C.\"\n");
     let criterion = replaced(&tree(&choice(""), false), FEATURE, CRITERIA, &added);
-    for (ours, theirs, at) in [
-        (&option, &criterion, CHOICE),
-        (&criterion, &option, FEATURE),
-    ] {
-        let merged = merged_files(&base, ours, theirs);
-        read(&merged);
-        let text = file(&merged, at);
-        assert!(text.contains(&format!("- key: {KEY}\n")), "{text}");
-        assert!(merged.conflicts > 0, "{text}");
-    }
+    let as_option = conflicted(
+        &held,
+        &[
+            ("title", &[("ours", "\"O\"")]),
+            ("description", &[("ours", "\"D.\"")]),
+            (
+                "parent",
+                &[
+                    ("base", DECISION),
+                    ("ours", DECISION),
+                    ("theirs", REQUIREMENT),
+                ],
+            ),
+        ],
+    );
+    let merged = merged_files(&base, &option, &criterion);
+    assert_eq!(file(&merged, CHOICE), as_option);
+    read(&merged);
+    let on_criterion: [Conflict<'_>; 2] = [
+        ("name", &[("ours", "\"C.\"")]),
+        (
+            "parent",
+            &[
+                ("base", DECISION),
+                ("ours", REQUIREMENT),
+                ("theirs", DECISION),
+            ],
+        ),
+    ];
+    let merged = merged_files(&base, &criterion, &option);
+    let expected = format!(
+        "{added}{}",
+        indented(&conflicted("", &on_criterion), "    ")
+    );
+    let text = file(&merged, FEATURE);
+    assert!(text.contains(&expected), "{text}");
+    assert_eq!(merged.conflicts, 2, "{text}");
+    read(&merged);
 }
 
 /// Every version of the record that [`sweep`] merges: each kind and variant, with values

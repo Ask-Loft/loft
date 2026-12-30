@@ -69,7 +69,7 @@ pub(super) fn merge_flat(sides: &[Flat; 3], referenced: Referenced) -> Result<By
     let sure = surely_kept(sides);
     let mut records = merge_records(sides, &sure);
     if referenced == Referenced::Kept {
-        repair_references(&mut records, sides, &sure);
+        repair_references(&mut records, sides);
     }
     let kinds = records
         .iter()
