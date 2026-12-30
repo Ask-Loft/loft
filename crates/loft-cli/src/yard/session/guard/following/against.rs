@@ -18,7 +18,8 @@ use yardlog::record::line::{GateId, SPEC_APPROVED};
 use yardlog::{Key, YardLog};
 
 use super::pinned;
-use crate::tree::compare::{moved, part};
+use crate::tree::compare::moved::{self, Uncompared};
+use crate::tree::compare::part;
 use crate::yard::branch::Branch;
 use crate::yard::page::render_spec_diff;
 
@@ -42,7 +43,7 @@ pub type FoundMain = Result<(Branch, YardLog), String>;
 pub struct Measured {
     files: BTreeSet<String>,
     nodes: Vec<MovedNode>,
-    uncompared: Option<String>,
+    uncompared: Option<Uncompared>,
     touches: Touches,
 }
 
@@ -82,7 +83,7 @@ impl Measured {
             })
             .collect();
         if let Some(why) = &self.uncompared {
-            given["uncompared"] = json!(why);
+            given["uncompared"] = json!(why.message());
         }
         given["touches"] = json!(touched.any());
     }
@@ -232,7 +233,8 @@ impl<'a> Against<'a> {
 /// The spec nodes of what the Assembly whose Yard Log on `branch` is `log` agreed that the move of
 /// its base the branch lacks, as git last fetched the base, changes: those its approved spec diff
 /// adds, changes or removes, and those its answer to the intent names or beneath them, measured as
-/// [`Against::measure`] measures a move; none where the base holds no commit the branch lacks.
+/// [`Against::measure`] measures a move; none where the base holds no commit the branch lacks, or
+/// `spec/` at either end of the move does not read, as in a Format this `loft` does not read.
 ///
 /// # Errors
 ///
@@ -255,8 +257,8 @@ pub(super) fn agreed_moved(branch: &Branch, log: &YardLog) -> Result<Vec<Touched
     let held = against.approved_to();
     let measured = against.measure((&behind.merge_base, &behind.tip), &behind.commits, held);
     match measured.uncompared {
-        Some(why) => Err(why),
-        None => Ok(measured.touched().nodes),
+        Some(Uncompared::Git(why)) => Err(why),
+        Some(Uncompared::Unread(_)) | None => Ok(measured.touched().nodes),
     }
 }
 

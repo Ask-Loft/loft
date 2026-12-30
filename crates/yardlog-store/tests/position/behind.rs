@@ -135,33 +135,35 @@ fn the_simulator_answers_the_log_of_a_moved_base_and_whether_a_commit_holds_anot
     ];
     answered_alike(&repo, &scenario, &calls);
     // Whether the second commit holds the first; git names a commit it does not hold, first or
-    // second, as no valid commit name.
+    // second, as no valid commit name, and a branch that does not exist as no valid object name.
     let unknown = format!("fatal: Not a valid commit name {UNFETCHED}\n");
+    let no_branch = "fatal: Not a valid object name nope\n";
     let pairs = [
-        ([fetched.as_str(), "HEAD"], 0),
-        ([tip.as_str(), "HEAD"], 1),
-        ([fetched.as_str(), fetched.as_str()], 0),
-        ([UNFETCHED, "HEAD"], 128),
-        ([fetched.as_str(), UNFETCHED], 128),
+        ([fetched.as_str(), "HEAD"], 0, ""),
+        ([tip.as_str(), "HEAD"], 1, ""),
+        ([fetched.as_str(), fetched.as_str()], 0, ""),
+        ([UNFETCHED, "HEAD"], 128, unknown.as_str()),
+        (["HEAD", UNFETCHED], 128, unknown.as_str()),
+        ([fetched.as_str(), UNFETCHED], 128, unknown.as_str()),
+        (["nope", "HEAD"], 128, no_branch),
     ];
     let calls: Vec<Vec<&str>> = (pairs.iter())
-        .map(|(pair, _)| IS_ANCESTOR.iter().chain(pair).copied().collect())
+        .map(|(pair, ..)| IS_ANCESTOR.iter().chain(pair).copied().collect())
         .collect();
     let replies = answered_alike(&repo, &scenario, &calls).replies;
-    for ((pair, code), (answered, _, message)) in pairs.iter().zip(replies) {
+    for ((pair, code, said), (answered, _, message)) in pairs.iter().zip(replies) {
         assert_eq!(answered, Some(*code), "{pair:?}");
-        let said = if *code == 128 { unknown.as_str() } else { "" };
-        assert_eq!(message, said, "{pair:?}");
+        assert_eq!(message, *said, "{pair:?}");
     }
 }
 
 /// Where a branch stands against three bases, how many commits behind each it is, and whether its
-/// head holds three commits.
-type Learned = ([Option<Behind>; 3], [Option<u64>; 3], [bool; 3]);
+/// head holds four commits.
+type Learned = ([Option<Behind>; 3], [Option<u64>; 3], [bool; 4]);
 
 /// Where the branch stands against `main`, `alone` and a branch that does not exist, each as git
 /// last fetched it, and how many commits behind it each is; and whether its head holds the commit
-/// it left `main` at, `main`'s tip and a commit not fetched.
+/// it left `main` at, `main`'s tip, a commit not fetched and a branch that does not exist.
 fn learned(git: &YardGit, dir: &Path) -> Learned {
     let behind = |base| git.behind(dir, base).unwrap();
     let behind_by = |base| git.behind_by(dir, base).unwrap();
@@ -170,7 +172,12 @@ fn learned(git: &YardGit, dir: &Path) -> Learned {
     (
         [behind("main"), behind("alone"), behind("nope")],
         [behind_by("main"), behind_by("alone"), behind_by("nope")],
-        [holds(&fetched), holds(&tip), holds(UNFETCHED)],
+        [
+            holds(&fetched),
+            holds(&tip),
+            holds(UNFETCHED),
+            holds("nope"),
+        ],
     )
 }
 
@@ -199,7 +206,7 @@ fn the_store_learns_the_same_move_of_a_base_as_last_fetched_from_the_simulator_a
     assert!(alone.commits.is_empty(), "{alone:?}");
     assert_eq!(alone.tip, rev(&repo, "main"));
     assert_eq!(nope, None);
-    assert_eq!(holds, [true, false, false]);
+    assert_eq!(holds, [true, false, false, false]);
 }
 
 #[test]
