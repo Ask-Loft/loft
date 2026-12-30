@@ -7,6 +7,7 @@ mod cases;
 mod tips;
 
 use std::path::Path;
+#[cfg(unix)]
 use std::process::Command;
 
 use crate::common::{OTHER, OURS, Scratch, answer_alike, root_file, simulated};
