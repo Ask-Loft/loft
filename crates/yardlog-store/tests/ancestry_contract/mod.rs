@@ -3,7 +3,9 @@
 //! reach, and those of them that changed the Yard Log. A branch cut from another carries its Yard
 //! Log, and may be merged first. Real git in a scratch repository and the Software Plant's git
 //! simulator must answer them alike, byte for byte, and tell the store alike with which commit each
-//! branch was merged, and which was not.
+//! branch was merged, and which was not, one rewritten since among them ([`rewritten`]).
+
+mod rewritten;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -25,20 +27,14 @@ const MERGED: u64 = 2000;
 
 /// The name of each Yard Log's own branch, below `feat/`, that `main` holds the Yard Log of though
 /// git shows no merge of the branch.
-const UNMERGED: [&str; 6] = [
+const UNMERGED: [&str; 5] = [
     // The branch cut from it was merged first, and it went on.
     "first",
     // Two branches cut from it were merged, the second with more of its Yard Log, and it went on.
-    "twice",
-    // The branch cut from it had taken in what came after the cut.
-    "synced",
-    // It then took `main` in, and the branch cut from it with that.
-    "pulled",
-    // It was then rebased onto `main`.
+    "twice",  // The branch cut from it had taken in what came after the cut.
+    "synced", // It then took `main` in, and the branch cut from it with that.
+    "pulled", // It was then rebased onto `main`.
     "rebased",
-    // It was merged itself, moved onto `main` with that merge, and went on: its first-parent chain
-    // is `main`'s from there on, as where another branch was merged and it was rebased.
-    "forwarded",
 ];
 
 /// The name of each Yard Log's own branch, below `feat/`, that was merged into `main`.
@@ -170,11 +166,6 @@ fn unmerged(built: &Built) {
     built.onto(&next, &["merge", "--quiet", "--no-ff", &synced]);
     built.merged("synced-next");
     built.went_on("synced", "and more");
-    built.opened("forwarded");
-    built.merged("forwarded");
-    let forwarded = branch("forwarded");
-    built.onto(&forwarded, &["merge", "--quiet", "--ff-only", "main"]);
-    built.went_on("forwarded", "more");
 }
 
 /// Makes the Yard Logs of [`OWN`] whose own branch was merged before any cut from it, and gives
@@ -271,9 +262,8 @@ fn changes(repo: &Path, commit: &Arrival) -> Vec<String> {
     printed.lines().map(str::to_owned).collect()
 }
 
-/// The simulator's `merged`, given the commits and the tips of the repository real git made, and
-/// the commit that brought each Yard Log to `main`.
-fn scripted(repo: &Path) -> GitScenario {
+/// The simulator on `main`, given the commits and the tips of the repository `repo` real git made.
+fn graph(repo: &Path) -> GitScenario {
     let scenario = GitScenario::clean_on("main").committed("tip", &[]);
     let mut scenario = descending(scenario, repo);
     for commit in commits(repo) {
@@ -284,14 +274,29 @@ fn scripted(repo: &Path) -> GitScenario {
     for (branch, tip) in tips(repo) {
         scenario = scenario.with_branch(&branch).at_tip(&branch, &tip);
     }
-    let real = YardGit::from_command(real_git);
-    for name in UNMERGED.into_iter().chain(OWN) {
-        let brought = real.reached(repo, "main", &root_file(&root(name), OURS));
-        let brought = brought.unwrap().unwrap();
-        let commit = (brought.commit.as_str(), brought.at.unix_seconds());
-        scenario = scenario.bringing("main", &root(name), OURS, commit);
-    }
     scenario
+}
+
+/// `scenario` with the commit that brought the Yard Log `name` to `branch`, where one did in the
+/// repository `repo` real git made.
+fn bringing(scenario: GitScenario, repo: &Path, branch: &str, name: &str) -> GitScenario {
+    let real = YardGit::from_command(real_git);
+    let brought = real.reached(repo, branch, &root_file(&root(name), OURS));
+    match brought.unwrap() {
+        Some(arrival) => {
+            let commit = (arrival.commit.as_str(), arrival.at.unix_seconds());
+            scenario.bringing(branch, &root(name), OURS, commit)
+        }
+        None => scenario,
+    }
+}
+
+/// The simulator's `merged`, given the commit that brought each Yard Log to `main`.
+fn scripted(repo: &Path) -> GitScenario {
+    let logs = UNMERGED.into_iter().chain(OWN);
+    logs.fold(graph(repo), |scenario, name| {
+        bringing(scenario, repo, "main", name)
+    })
 }
 
 /// Asserts that real git in `dir` and the simulator, as `scenario` scripts it, answer each of

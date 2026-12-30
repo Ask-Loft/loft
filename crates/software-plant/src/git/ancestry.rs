@@ -1,6 +1,7 @@
 //! The calls with which Yard Client learns whose commits came to a branch, as the git simulator
 //! answers them from the commits and the tips a scenario gives: the commits of a revision's
-//! first-parent chain that another does not reach, and those of them that changed a path.
+//! first-parent chain that another does not reach, those of them that changed a path, the commits a
+//! local branch's tip once was, and how many commits of a revision make a change another lacks.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -16,6 +17,10 @@ pub enum AncestryCall {
     Chain,
     /// `git rev-list --first-parent <revision>..<revision> -- <path>`
     Changed,
+    /// `git rev-list -g refs/heads/<branch> --`
+    PastTips,
+    /// `git rev-list --count --cherry-pick --right-only --no-merges <revision>...<revision> --`
+    Unmatched,
 }
 
 /// How the commits of a repository descend from each other, as far as a test gives it.
@@ -34,6 +39,14 @@ pub struct Ancestry {
     /// The commit at the tip of each branch or other revision, by its name.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub tips: BTreeMap<String, String>,
+    /// The commits that were at the tip of each local branch, newest first, by the branch, as its
+    /// reflog tells them.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub past_tips: BTreeMap<String, Vec<String>>,
+    /// The change each commit makes, by the commit: any text, the same for two commits that make the
+    /// same change. One it does not give makes a change of its own.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub patches: BTreeMap<String, String>,
 }
 
 impl Ancestry {
@@ -87,6 +100,32 @@ impl Ancestry {
         }
         reached
     }
+
+    /// How many commits, merges aside, `revision` reaches and `other` does not, less each that makes
+    /// the same change as one that `other` alone reaches; none for a revision whose commit the
+    /// scenario does not give.
+    fn unmatched(&self, other: &str, revision: &str) -> usize {
+        if !self.knows(revision) {
+            return 0;
+        }
+        let [theirs, ours] = [other, revision].map(|each| self.reached(self.commit(each)));
+        let is_merge = |commit: &str| self.parents(commit).len() > 1;
+        let patch = |commit: &str| self.patches.get(commit);
+        let made: BTreeSet<&String> = (theirs.difference(&ours))
+            .filter(|commit| !is_merge(commit))
+            .filter_map(|commit| patch(commit))
+            .collect();
+        let is_matched = |commit: &str| patch(commit).is_some_and(|same| made.contains(same));
+        let own = ours.difference(&theirs);
+        own.filter(|commit| !is_merge(commit) && !is_matched(commit))
+            .count()
+    }
+
+    /// Each commit that was at the tip of the local branch `branch`, newest first, one per line.
+    fn past_tips_of(&self, branch: &str) -> String {
+        let tips = self.past_tips.get(branch).into_iter().flatten();
+        tips.flat_map(|tip| [tip.as_str(), "\n"]).collect()
+    }
 }
 
 /// The path from the top of the worktree that a pathspec opened by `:/` names, as Yard Client gives
@@ -117,6 +156,21 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(AncestryCall, Vec<&'a str>)
                 vec![other, revision, from_top(path)?],
             ))
         }
+        ["rev-list", "-g", reference, "--"] if reference.starts_with("refs/heads/") => {
+            Some((AncestryCall::PastTips, vec![*reference]))
+        }
+        [
+            "rev-list",
+            "--count",
+            "--cherry-pick",
+            "--right-only",
+            "--no-merges",
+            range,
+            "--",
+        ] => {
+            let (other, revision) = range.split_once("...")?;
+            Some((AncestryCall::Unmatched, vec![other, revision]))
+        }
         _ => None,
     }
 }
@@ -129,19 +183,33 @@ pub(super) fn answer<'a>(
     ancestry: &Ancestry,
     named: impl Fn(&'a str) -> Option<&'a str>,
 ) -> Reply {
-    let (other, revision) = (operands[0], operands[1]);
-    let Some((from, to)) = named(other).zip(named(revision)) else {
-        return Reply::fail(128, format!("fatal: bad revision '{other}..{revision}'\n"));
+    let both = |dots: &str| {
+        let (other, revision) = (operands[0], operands[1]);
+        (named(other).zip(named(revision))).ok_or_else(|| format!("{other}{dots}{revision}"))
     };
-    let chain = ancestry.chain(from, to).into_iter();
-    let lines: String = match call {
-        AncestryCall::Chain => chain.map(|commit| dated(ancestry, commit)).collect(),
-        AncestryCall::Changed => chain
-            .filter(|commit| ancestry.changes(commit, operands[2]))
-            .flat_map(|commit| [commit, "\n"])
-            .collect(),
+    let lines: Result<String, String> = match call {
+        AncestryCall::Chain => both("..").map(|(from, to)| {
+            let chain = ancestry.chain(from, to).into_iter();
+            chain.map(|commit| dated(ancestry, commit)).collect()
+        }),
+        AncestryCall::Changed => both("..").map(|(from, to)| {
+            let chain = ancestry.chain(from, to).into_iter();
+            chain
+                .filter(|commit| ancestry.changes(commit, operands[2]))
+                .flat_map(|commit| [commit, "\n"])
+                .collect()
+        }),
+        AncestryCall::Unmatched => {
+            both("...").map(|(from, to)| format!("{}\n", ancestry.unmatched(from, to)))
+        }
+        AncestryCall::PastTips => named(operands[0])
+            .map(|branch| ancestry.past_tips_of(branch))
+            .ok_or_else(|| operands[0].to_owned()),
     };
-    Reply::ok(lines)
+    match lines {
+        Ok(lines) => Reply::ok(lines),
+        Err(unknown) => Reply::fail(128, format!("fatal: bad revision '{unknown}'\n")),
+    }
 }
 
 /// The line `rev-list --parents --timestamp` prints of `commit`: the time it was made at, its id
