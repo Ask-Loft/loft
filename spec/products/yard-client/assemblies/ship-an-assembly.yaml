@@ -85,11 +85,11 @@ requirements:
       - key: 01a2c049-eab2-7572-a70c-a2246bc07492
         name: "`loft yard read` and the page's read of the Assembly record the merge, as does every command with which an agent or the person changes Yard Log, and the adapter's record of the start or the end of a declared check's run."
       - key: 01a2c049-eab2-7572-a70c-a2253f434433
-        name: "The merge commit of a merge, a squash or a forge's rebase is the latest commit of the base branch's first-parent chain that brought in Yard Log with the Assembly's key, unless it merged another branch: neither an earlier Yard Log at the same path nor an earlier merge that was reverted counts."
+        name: "The merge commit of a merge, a squash or a forge's rebase is the latest commit of the base branch's first-parent chain that brought in Yard Log with the Assembly's key, unless it merged another branch without all the work of the Assembly's own: neither an earlier Yard Log at the same path nor an earlier merge that was reverted counts."
       - key: 01a2c333-7e0a-7495-b52a-3638b04cd9d3
-        name: "Where that commit merged another branch, as one cut from the Assembly's and merged first, the merge commit is the first after it on that chain that merged the Assembly's own branch: one that has a commit of the own branch as a parent after its first, or one with one parent that changed Yard Log, as a squash or a rebase makes."
+        name: "Where that commit merged another branch without all the work of the Assembly's own, as one cut from the Assembly's and merged first, the merge commit is the first after it on that chain that merged the Assembly's own branch: one that has a commit of the own branch as a parent after its first, or one with one parent that changed Yard Log, as a squash or a rebase makes."
       - key: 01a2c5e4-9b75-73f0-9757-f3a2f89a8e5e
-        name: "Where the commit that brought in Yard Log holds all the work of the Assembly's own branch, a local one, it is the merge commit, whatever changed Yard Log on that chain since, as where the forge rebased the branch before it merged it."
+        name: "Where the commit that brought in Yard Log holds all the work of the Assembly's own branch, a local one with commits the base branch lacked before, it is the merge commit, whatever changed Yard Log on that chain since, as where the forge rebased the branch before it merged it."
       - key: 01a2c546-167b-7497-9b17-441c2c7ed81a
         name: "The commits of the Assembly's own branch are those of its first-parent chain and each that its tip once was as its reflog tells, as before an amend or before the branch was moved onto the base branch."
       - key: 01a2c333-7e0a-7495-b52a-3639c3c80982
