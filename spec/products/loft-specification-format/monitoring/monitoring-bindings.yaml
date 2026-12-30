@@ -205,6 +205,8 @@ requirements:
         name: "A `measure` that the event kind does not declare raises no read error."
       - key: 01a2bbfa-c1d6-73ab-811b-538c9ac31816
         name: "A `dimension` that the event kind does not declare raises no read error."
+      - key: 01a2c767-4d2b-7354-a977-bb3cd6e96bc3
+        name: "A `dimension` of `text` raises no read error where the event kind holds `text: true`."
       - key: 01a2bbfa-c1d6-73ab-811b-538da2aa771d
         name: "An event source that the declaration does not declare raises no read error."
       - key: 01a2bbfe-dde1-76cf-8d95-9121caf597c9

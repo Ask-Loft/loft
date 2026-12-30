@@ -195,12 +195,24 @@ requirements:
         name: "Two measures of one event kind with one name are an error."
       - key: 01a2bc00-97b1-7405-a263-d6ce89665bc8
         name: "A dimension and a measure of one event kind with one name are an error."
-      - key: 01a2c30e-fea7-75b7-81f7-546ca1030d33
-        name: "A dimension named `text` in an event kind that holds `text: true` is an error."
       - key: 01a2bbfa-c1d6-73ab-811b-53c8cd7bedb6
         name: "Two event kinds that each declare a dimension or a measure of the same name raise no such error."
       - key: 01a2bc0b-01c0-72ee-a68d-a2802a54a27a
         name: "An event source, an event kind and a monitoring binding with one name raise no such error."
+  - key: 01a2c767-4d2c-7339-8f86-b840a7f242c4
+    statement:
+      form: unwanted
+      if: "an event kind that holds `text: true` declares a dimension named `text`"
+      system: "the reader"
+      shall: "report an error naming the file and the line and column of the second of the two."
+    body: "An entry of `reads` or `counts` that names this dimension would read as a choice by the free text, which no monitoring binding makes."
+    criteria:
+      - key: 01a2c30e-fea7-75b7-81f7-546ca1030d33
+        name: "Where `text: true` comes first, the error is at the dimension."
+      - key: 01a2c767-4d2c-7339-8f86-b841d15c1555
+        name: "Where the dimension comes first, the error is at `text: true`."
+      - key: 01a2c767-4d2c-7339-8f86-b842b6599175
+        name: "A dimension named `text` in an event kind without `text: true` raises no such error."
   - key: 01a2bbfa-c1d6-73ab-811b-53c92f34af81
     statement:
       form: unwanted
