@@ -133,14 +133,14 @@ fn a_required_field_that_a_change_of_kind_leaves_out_keeps_its_base_value_with_a
     let driver = about(FEATURE_KEY);
     // The Consequence takes the subject that the Driver gives it, as one side's change.
     let kept = consequence("cost", "S.", Some(FEATURE_KEY));
-    let conflict = |side| {
-        conflicted(
-            &kept,
-            &[("statement", &[("base", "\"S.\""), (side, "\"S.\"")])],
-        )
+    let conflict = |side, [ours, theirs]: [&str; 2]| {
+        let kinds = [("base", "consequence"), ("ours", ours), ("theirs", theirs)];
+        let statement = [("base", "\"S.\""), (side, "\"S.\"")];
+        conflicted(&kept, &[("statement", &statement), ("recordKind", &kinds)])
     };
-    gives(&base, &option, &driver, &conflict("ours"));
-    gives(&base, &driver, &option, &conflict("theirs"));
+    let [as_ours, as_theirs] = [["option", "driver"], ["driver", "option"]];
+    gives(&base, &option, &driver, &conflict("ours", as_ours));
+    gives(&base, &driver, &option, &conflict("theirs", as_theirs));
 }
 
 #[test]
@@ -287,6 +287,7 @@ fn a_driver_turned_into_two_other_kinds_whose_subject_both_sides_deleted_is_ours
         &[
             ("title", &[("ours", "\"O\"")]),
             ("description", &[("ours", "\"D.\"")]),
+            ("recordKind", &kinds("option", "consequence")),
         ],
     );
     let as_consequence = conflicted(
@@ -294,6 +295,7 @@ fn a_driver_turned_into_two_other_kinds_whose_subject_both_sides_deleted_is_ours
         &[
             ("kind", &[("ours", "risk")]),
             ("statement", &[("ours", "\"R.\"")]),
+            ("recordKind", &kinds("consequence", "option")),
         ],
     );
     for (ours, theirs, expected) in [
@@ -303,8 +305,13 @@ fn a_driver_turned_into_two_other_kinds_whose_subject_both_sides_deleted_is_ours
         let merged = trees_merged(&base, ours, theirs);
         assert_eq!(file(&merged, CHOICE), expected);
         assert_eq!(read(&merged), merged.document);
-        assert_eq!(merged.conflicts, 2);
+        assert_eq!(merged.conflicts, 3);
     }
+}
+
+/// The sides of a conflict over the kind of a record that base holds as a Driver.
+fn kinds<'a>(ours: &'a str, theirs: &'a str) -> [(&'a str, &'a str); 3] {
+    [("base", "driver"), ("ours", ours), ("theirs", theirs)]
 }
 
 #[test]
@@ -312,18 +319,20 @@ fn a_driver_turned_into_two_other_kinds_takes_the_subject_a_side_gives_for_one_b
     let base = about(DELETED);
     let option = option("O");
     let consequence = consequence("risk", "R.", Some(FEATURE_KEY));
-    for (ours, theirs, turned, [left, right]) in [
-        (&option, &consequence, "theirs", [DELETED, FEATURE_KEY]),
-        (&consequence, &option, "ours", [FEATURE_KEY, DELETED]),
+    let named = [("option", &option), ("consequence", &consequence)];
+    for ([ours, theirs], turned, [left, right]) in [
+        (named, "theirs", [DELETED, FEATURE_KEY]),
+        ([named[1], named[0]], "ours", [FEATURE_KEY, DELETED]),
     ] {
-        let merged = trees_merged(&base, ours, theirs);
+        let merged = trees_merged(&base, ours.1, theirs.1);
         // A Driver about a subject holds no statement, which the Consequence gives it.
-        let conflicts: [Conflict<'_>; 2] = [
+        let conflicts: [Conflict<'_>; 3] = [
             ("statement", &[(turned, "\"R.\"")]),
             (
                 "subject",
                 &[("base", DELETED), ("ours", left), ("theirs", right)],
             ),
+            ("recordKind", &kinds(ours.0, theirs.0)),
         ];
         let expected = conflicted(&about(FEATURE_KEY), &conflicts);
         assert_eq!(file(&merged, CHOICE), expected);
@@ -360,6 +369,7 @@ fn a_driver_that_a_side_turns_into_a_node_elsewhere_is_ours_where_both_deleted_i
         &[
             ("title", &[("ours", "\"O\"")]),
             ("description", &[("ours", "\"D.\"")]),
+            ("recordKind", &kinds("option", "criterion")),
             (
                 "parent",
                 &[
@@ -373,8 +383,9 @@ fn a_driver_that_a_side_turns_into_a_node_elsewhere_is_ours_where_both_deleted_i
     let merged = merged_files(&base, &option, &criterion);
     assert_eq!(file(&merged, CHOICE), as_option);
     read(&merged);
-    let on_criterion: [Conflict<'_>; 2] = [
+    let on_criterion: [Conflict<'_>; 3] = [
         ("name", &[("ours", "\"C.\"")]),
+        ("recordKind", &kinds("criterion", "option")),
         (
             "parent",
             &[
@@ -424,8 +435,23 @@ fn idle(text: &str) -> Vec<String> {
         .collect()
 }
 
+/// The list that holds the decision's one record, which names the record's kind.
+fn list(text: &str) -> Option<&'static str> {
+    ["\noptions:", "\ndrivers:", "\nconsequences:"]
+        .into_iter()
+        .find(|list| text.contains(list))
+}
+
+/// Whether `merged` holds a conflict over the record's kind exactly where it lacks a side's change
+/// of that kind.
+fn tells_kind(base: &str, sides: [&String; 2], merged: &str) -> bool {
+    let lost = |side: &String| list(side) != list(base) && list(side) != list(merged);
+    merged.contains("- field: recordKind\n") == sides.into_iter().any(lost)
+}
+
 /// Asserts that every pair of versions merges over each of `bases`, with as many conflicts in
-/// either direction and none that is idle. `merge` refuses a result that does not read.
+/// either direction and none that is idle, and with one over the record's kind where the result
+/// lacks a side's change of it. `merge` refuses a result that does not read.
 fn sweep(bases: &[String], merge: impl Fn(&str, &str, &str) -> (String, usize)) {
     let versions = versions();
     let empty = choice("");
@@ -438,6 +464,8 @@ fn sweep(bases: &[String], merge: impl Fn(&str, &str, &str) -> (String, usize)) 
                 // A record that base lacks is of ours' kind, so its conflicts follow the direction.
                 assert!(count == swapped || *base == empty, "{}", shown());
                 assert_eq!([idle(&one), idle(&other)], [[""; 0]; 2], "{}", shown());
+                let told = [&one, &other].map(|merged| tells_kind(base, [ours, theirs], merged));
+                assert_eq!(told, [true; 2], "{}", shown());
             }
         }
     }

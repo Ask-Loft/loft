@@ -354,7 +354,10 @@ fn a_record_turned_into_two_other_kinds_loses_its_reference_to_one_both_deleted_
     let mut storage = feature(key(STORAGE), "Storage", Vec::new());
     storage.quality_attributes = vec![quality.clone()];
     features(&mut as_feature).push(storage);
-    for (ours, theirs) in [(&as_product, &as_feature), (&as_feature, &as_product)] {
+    for (ours, theirs, [left, right]) in [
+        (&as_product, &as_feature, ["product", "feature"]),
+        (&as_feature, &as_product, ["feature", "product"]),
+    ] {
         let merged = merged(&base, ours, theirs);
         let document = read(&merged);
         let kept = |each: &&RootComponent| each.component.id == Some(component_id(STORAGE));
@@ -366,8 +369,16 @@ fn a_record_turned_into_two_other_kinds_loses_its_reference_to_one_both_deleted_
         let scoped =
             |document: &Document| document.edges.iter().filter(|each| scoped(each)).count();
         assert_eq!(scoped(&document), scoped(ours), "{}", dump(&merged));
-        // Neither side gives the reference a value, so none is in dispute.
-        assert_eq!(document.conflicts, [], "{}", dump(&merged));
+        // Neither side gives the reference a value, so only the kind is in dispute.
+        let kind = |name: &str| Some(ConflictValue::Scalar(name.to_owned()));
+        let conflict = Conflict {
+            owner: ConflictOwner::Element(component_id(STORAGE).into()),
+            field: FieldPath::new("recordKind"),
+            base: kind("component"),
+            ours: kind(left),
+            theirs: kind(right),
+        };
+        assert_eq!(document.conflicts, [conflict], "{}", dump(&merged));
     }
 }
 

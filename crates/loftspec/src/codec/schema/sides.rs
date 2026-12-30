@@ -13,12 +13,14 @@ pub enum SideShape {
     Record,
     /// The key of the record's parent on that side.
     Parent,
+    /// The name of the record's kind on that side.
+    RecordKind,
     /// A value in the shape of the field the path names.
     Field(Shape),
 }
 
 /// What each side of a conflict that `host` holds over `path` holds: `position`, `record`,
-/// `parent`, or a field of `host`, dotted through the unkeyed records inside it
+/// `parent`, `recordKind`, or a field of `host`, dotted through the unkeyed records inside it
 /// (`statement.shall`). None for a path that names no such field, or a field whose value holds
 /// keyed records.
 #[must_use]
@@ -27,6 +29,7 @@ pub fn side_shape(host: Kind, path: &str) -> Option<SideShape> {
         field::POSITION => return Some(SideShape::Position),
         field::RECORD => return Some(SideShape::Record),
         field::PARENT => return Some(SideShape::Parent),
+        field::RECORD_KIND => return Some(SideShape::RecordKind),
         _ => {}
     }
     let mut kind = host;
