@@ -116,7 +116,7 @@ fn own_merge(
     root: &RootFile,
 ) -> Result<Option<Time>, YardStoreError> {
     let merge = match git.own_merge(tree, "HEAD", branch, root)? {
-        None if git.holds(tree, base, root)? => git.own_merge(tree, base, branch, root)?,
+        None => git.own_merge(tree, base, branch, root)?,
         merge => merge,
     };
     Ok(merge.map(|merge| merge.at))

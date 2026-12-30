@@ -181,8 +181,7 @@ impl YardGit {
     ///
     /// `dir` is in no repository, or git fails or cannot be run.
     pub fn locate(&self, dir: &Path) -> Result<(PathBuf, PathBuf, PathBuf), YardStoreError> {
-        let printed =
-            String::from_utf8_lossy(&succeeded(&LOCATE, self.run(dir, &LOCATE)?)?).into_owned();
+        let printed = self.printed(dir, &LOCATE)?;
         let mut lines = printed.lines();
         let mut next = || lines.next().unwrap_or_default().to_owned();
         let (top, common, yard) = (next(), next(), next());
@@ -265,7 +264,7 @@ impl YardGit {
         revision: &str,
         root: &RootFile,
     ) -> Result<bool, YardStoreError> {
-        if revision.is_empty() || revision.starts_with('-') {
+        if no_revision(revision) {
             return Ok(false);
         }
         let (key, path) = (root.key.to_string(), root.pathspec());
@@ -301,7 +300,7 @@ impl YardGit {
         dir: &Path,
         from: Option<&str>,
     ) -> Result<Option<Vec<Commit>>, YardStoreError> {
-        if from.is_some_and(|from| from.is_empty() || from.starts_with('-')) {
+        if from.is_some_and(no_revision) {
             return Ok(None);
         }
         let range = from.map_or_else(|| "HEAD".to_owned(), |from| format!("{from}..HEAD"));
@@ -341,7 +340,7 @@ impl YardGit {
             .lines()
             .next_back()
             .and_then(|oldest| oldest.strip_prefix(CREATED_FROM))
-            .filter(|from| !from.is_empty() && !from.starts_with('-') && *from != branch);
+            .filter(|from| !no_revision(from) && *from != branch);
         let Some(from) = from else {
             return Ok(None);
         };
@@ -373,6 +372,11 @@ impl YardGit {
     pub fn is_remote(&self, dir: &Path, name: &str) -> Result<bool, YardStoreError> {
         Ok(self.value(dir, &format!("remote.{name}.url"))?.is_some())
     }
+}
+
+/// Whether `revision` is empty or would read as an option, so that git is never asked of it.
+pub(crate) fn no_revision(revision: &str) -> bool {
+    revision.is_empty() || revision.starts_with('-')
 }
 
 /// Whether a call failed as git does for what it cannot find, exit 128, its message starting with

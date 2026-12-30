@@ -107,12 +107,12 @@ impl Branch {
     /// root, told by its `key`: an earlier branch of the same name may have left another there. A
     /// root that came with another branch, merged before this one, does not count.
     fn merge_into(&self, base: &str, key: YardLogKey) -> Result<Option<Arrival>, Failure> {
-        let (tree, branch) = (self.tree(), self.store.branch());
-        let root = self.store.root_file(key);
-        if branch == base || !self.git.holds(tree, base, &root)? {
+        let branch = self.store.branch();
+        if branch == base {
             return Ok(None);
         }
-        Ok(self.git.own_merge(tree, base, branch, &root)?)
+        let root = self.store.root_file(key);
+        Ok(self.git.own_merge(self.tree(), base, branch, &root)?)
     }
 
     /// What a change to an Assembly's Yard Log `log` is given that only git and the machine know:

@@ -294,15 +294,17 @@ fn graph(repo: &Path) -> GitScenario {
     scenario
 }
 
-/// `scenario` with the commit that brought the Yard Log `name` to `branch`, where one did in the
-/// repository `repo` real git made.
+/// `scenario` with `branch` holding the Yard Log `name`, which the commit that did so in the
+/// repository `repo` real git made brought to it, where one did.
 fn bringing(scenario: GitScenario, repo: &Path, branch: &str, name: &str) -> GitScenario {
     let real = YardGit::from_command(real_git);
     let brought = real.reached(repo, branch, &root_file(&root(name), OURS));
     match brought.unwrap() {
         Some(arrival) => {
             let commit = (arrival.commit.as_str(), arrival.at.unix_seconds());
-            scenario.bringing(branch, &root(name), OURS, commit)
+            scenario
+                .holding(branch, &root(name), &root_text(OURS))
+                .bringing(branch, &root(name), OURS, commit)
         }
         None => scenario,
     }

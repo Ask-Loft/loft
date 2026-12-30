@@ -9,7 +9,7 @@ use std::path::Path;
 use yardlog::Time;
 
 use crate::YardStoreError;
-use crate::git::{BAD_REVISION, RootFile, YardGit};
+use crate::git::{BAD_REVISION, RootFile, YardGit, no_revision};
 
 /// The id, the committer time in seconds and the parents of the latest commit of a revision's
 /// first-parent chain that brought a text into a path, completed by `-S` with the text, the
@@ -130,8 +130,9 @@ impl YardGit {
     }
 
     /// The commit of `base`'s first-parent chain that merged the local branch `branch`, whose Yard
-    /// Log has the root `root`, which `base` holds ([`Self::holds`]); none where `branch` was not
-    /// merged, as where a branch cut from it was merged first and brought Yard Log in.
+    /// Log has the root `root`; none where `base` does not hold that root now ([`Self::holds`]), and
+    /// where `branch` was not merged, as where a branch cut from it was merged first and brought
+    /// Yard Log in.
     ///
     /// It is the first commit, from the one that brought Yard Log in on, that shows it: a merge
     /// commit that merged a commit of `branch`'s own, or a commit with one parent that changed Yard
@@ -152,6 +153,9 @@ impl YardGit {
         branch: &str,
         root: &RootFile,
     ) -> Result<Option<Arrival>, YardStoreError> {
+        if !self.holds(dir, base, root)? {
+            return Ok(None);
+        }
         let Some(brought) = self.reached(dir, base, root)? else {
             return Ok(None);
         };
@@ -354,11 +358,6 @@ impl YardGit {
         let told = self.told(dir, &call, &[BAD_REVISION])?.unwrap_or_default();
         Ok(told.lines().map(str::to_owned).collect())
     }
-}
-
-/// Whether `revision` is empty or would read as an option.
-fn no_revision(revision: &str) -> bool {
-    revision.is_empty() || revision.starts_with('-')
 }
 
 /// The commit a line of [`BROUGHT`] gives; none where it gives no commit and time.
