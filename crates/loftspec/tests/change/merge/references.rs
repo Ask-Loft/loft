@@ -4,16 +4,19 @@
 use loftspec::change::edit;
 use loftspec::change::merge::{merge_file, merge_tree};
 use loftspec::codec;
-use loftspec::ids::{ComponentId, ConsequenceId, ElementId, FeatureId, NodeId, RequirementId};
+use loftspec::ids::{
+    ComponentId, ConsequenceId, ElementId, FeatureGroupId, FeatureId, NodeId, QualityAttributeId,
+    RequirementId,
+};
 use loftspec::model::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
 use loftspec::model::document::Document;
 use loftspec::model::edge::Edge;
 use loftspec::model::tree::Constraint;
 use loftspec::paths::SpecPath;
 
-use crate::common::merge::tree::{dump, merged, read};
+use crate::common::merge::tree::{dump, features, merged, read, requirements};
 use crate::common::text::FEATURE;
-use crate::common::{component, key, requirement, root, small_document};
+use crate::common::{component, feature, key, requirement, root, slug, small_document};
 
 /// The root Component keyed 90 and the one keyed 92, which it mentions.
 const STORAGE: u32 = 90;
@@ -324,6 +327,47 @@ fn a_rediscovered_subject_conflict_uses_current_ours_when_both_deleted_the_base_
             document.conflicts[0].ours.is_some(),
             subject(ours).is_some()
         );
+    }
+}
+
+#[test]
+fn a_record_that_cannot_keep_its_base_kind_takes_the_side_s_kind_that_holds_what_is_beneath_it() {
+    let without = small_document();
+    let mut base = without.clone();
+    let names = feature(key(SECOND), "Names", Vec::new());
+    features(&mut base).push(names);
+    base.components.push(root(component(key(CACHE), "Cache")));
+    base.edges.push(Edge::Realizes {
+        feature: FeatureId::new(key(SECOND)),
+        component: component_id(CACHE),
+    });
+    let mut plain = without.clone();
+    requirements(&mut plain, 0).push(requirement(key(SECOND), "The writer shall write.", vec![]));
+    // Only a Feature Group, of the two kinds, holds the Quality Attribute beneath it.
+    let mut holding = without;
+    let mut group = holding.products[0].feature_groups[0].clone();
+    let mut quality = group.features[0].quality_attributes[0].clone();
+    quality.id = Some(QualityAttributeId::new(key(LIMIT)));
+    group.id = Some(FeatureGroupId::new(key(SECOND)));
+    group.slug = slug("names");
+    group.features.clear();
+    group.constraints.clear();
+    group.quality_attributes = vec![quality];
+    holding.products[0].feature_groups.push(group.clone());
+    for (ours, theirs) in [(&plain, &holding), (&holding, &plain)] {
+        let merged = merged(&base, ours, theirs);
+        let document = read(&merged);
+        let groups = &document.products[0].feature_groups;
+        assert!(groups.contains(&group), "{}", dump(&merged));
+        // The Requirement gives neither field a value.
+        let owner =
+            ConflictOwner::Element(ElementId::Node(FeatureGroupId::new(key(SECOND)).into()));
+        for field in ["slug", "name"] {
+            let over =
+                |each: &&Conflict| each.owner == owner && each.field == FieldPath::new(field);
+            let conflict = document.conflicts.iter().find(over);
+            assert!(conflict.is_some(), "{field} in\n{}", dump(&merged));
+        }
     }
 }
 

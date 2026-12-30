@@ -8,7 +8,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::flat::{Flat, Parent, holds_list};
-use super::record::{keep_ours, merge_own};
+use super::record::{keep_one, merge_own};
 use crate::codec::Rec;
 use crate::codec::schema::{Kind, side_shape};
 use crate::identity::Key;
@@ -38,22 +38,23 @@ pub(super) fn merge_kinds(key: Key, sides: &[Flat; 3], sure: &BTreeSet<Key>) -> 
     merge_own(base.as_ref(), &read(ours), &read(theirs))
 }
 
-/// The record keyed `key` as ours holds it, in kind and fields, with a conflict over each field
-/// to which theirs does not give the same value: for a record that cannot stand as its merged
-/// kind, where neither side is of that kind. Theirs is read without base's values, so that a
+/// The record keyed `key` as one side holds it, in kind and fields, with a conflict over each
+/// field to which the other side does not give the same value: for a record that cannot stand
+/// as its merged kind, where neither side is of that kind. It is ours, or theirs where ours'
+/// kind cannot hold what theirs' can. The other side is read without base's values, so that a
 /// field its kind lacks is a difference.
-pub(super) fn in_ours_kind(key: Key, sides: &[Flat; 3]) -> Rec {
+pub(super) fn as_one_side(key: Key, sides: &[Flat; 3], sure: &BTreeSet<Key>) -> Rec {
     let (base, ours, theirs) = versions(key, sides);
-    let read = |version: &Rec| as_kind(version, ours.kind, None);
-    keep_ours(base.map(read).as_ref(), ours, &read(theirs))
+    let kind = first_holding([ours.kind, theirs.kind], key, sides, sure);
+    let held = if kind == ours.kind { ours } else { theirs };
+    let read = |version: &Rec| as_kind(version, kind, None);
+    keep_one(held, base.map(read).as_ref(), &read(ours), &read(theirs))
 }
 
-/// The record's kind in the result. A kind that lacks a list in which a side holds a record
-/// beneath it that the merge surely keeps gives way to the next version's that has every such
-/// list; a record the merge deletes needs no list.
+/// The record's kind in the result.
 fn merged_kind(key: Key, sides: &[Flat; 3], sure: &BTreeSet<Key>) -> Kind {
     let (base, ours, theirs) = versions(key, sides);
-    let versions = match base {
+    let kinds = match base {
         _ if ours.kind == theirs.kind => [
             ours.kind,
             theirs.kind,
@@ -64,12 +65,24 @@ fn merged_kind(key: Key, sides: &[Flat; 3], sure: &BTreeSet<Key>) -> Kind {
         Some(base) => [base.kind, ours.kind, theirs.kind],
         None => [ours.kind, theirs.kind, ours.kind],
     };
+    first_holding(kinds, key, sides, sure)
+}
+
+/// The first of `kinds` that has every list in which a side holds a record beneath the one
+/// keyed `key` that the merge surely keeps, and the first of all where none has; a record the
+/// merge deletes needs no list.
+fn first_holding<const N: usize>(
+    kinds: [Kind; N],
+    key: Key,
+    sides: &[Flat; 3],
+    sure: &BTreeSet<Key>,
+) -> Kind {
     let beneath: BTreeSet<&str> = children(key, sides)
         .filter(|(_, child)| sure.contains(child))
         .map(|(name, _)| name)
         .collect();
     let holds = |kind: &Kind| beneath.iter().all(|name| holds_list(*kind, name));
-    versions.into_iter().find(holds).unwrap_or(versions[0])
+    kinds.into_iter().find(holds).unwrap_or(kinds[0])
 }
 
 /// Each record a side holds directly beneath the record keyed `key`, with the list it is in.

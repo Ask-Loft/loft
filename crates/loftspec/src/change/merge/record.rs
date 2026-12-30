@@ -31,11 +31,12 @@ pub(super) fn merge_own(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Rec {
     })
 }
 
-/// Ours' fields as they are, with a conflict over each field to which theirs gives another
-/// value, beside the conflicts already on the versions, merged as [`merge_own`] merges them.
-pub(super) fn keep_ours(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Rec {
+/// The fields of `held`, one of the versions, as they are, with a conflict over each field to
+/// which a side gives another value, beside the conflicts already on the versions, merged as
+/// [`merge_own`] merges them.
+pub(super) fn keep_one(held: &Rec, base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Rec {
     own(base, ours, theirs, |host| {
-        keep(ours, base, ours, theirs, host)
+        keep(held, base, ours, theirs, host)
     })
 }
 

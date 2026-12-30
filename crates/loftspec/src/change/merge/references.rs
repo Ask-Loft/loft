@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::conflict::Side;
 use super::exist::{Fate, keep};
 use super::flat::{Flat, Parent};
-use super::kind::{in_ours_kind, shaped_alike};
+use super::kind::{as_one_side, shaped_alike};
 use super::place::Placed;
 use super::same::same;
 use crate::codec::schema::{self, Item, Shape, SideShape, Target, side_shape};
@@ -21,8 +21,13 @@ use crate::identity::Key;
 
 /// Repairs each reference that a merged record holds to a record both sides deleted. Prefer ours
 /// where the field's shape and the holder's variant allow it. A record that then still cannot
-/// stand as its merged kind, which neither side holds it as, takes ours' kind and fields.
-pub(super) fn repair_references(records: &mut BTreeMap<Key, Rec>, sides: &[Flat; 3]) {
+/// stand as its merged kind, which neither side holds it as, takes one side's kind and fields.
+/// `sure` holds the keys of the records the merge surely keeps.
+pub(super) fn repair_references(
+    records: &mut BTreeMap<Key, Rec>,
+    sides: &[Flat; 3],
+    sure: &BTreeSet<Key>,
+) {
     let [base, ours, theirs] = sides;
     let gone = |key: &Key| {
         base.nodes.contains_key(key)
@@ -37,7 +42,7 @@ pub(super) fn repair_references(records: &mut BTreeMap<Key, Rec>, sides: &[Flat;
         take_ours(record, inputs, &gone);
         let stands = || variant_holds(record) && !references(record).iter().any(gone);
         if inputs.iter().all(|side| side.kind != record.kind) && !stands() {
-            *record = in_ours_kind(*key, sides);
+            *record = as_one_side(*key, sides, sure);
         }
     }
 }
