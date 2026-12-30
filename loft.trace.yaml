@@ -35769,6 +35769,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "a_pull_request_recorded_before_the_ship_request_is_approved_is_refused_and_changes_nothing"
         body: 7709d2c6a6baa67fc068590e74054611044d1469cfbc992146d8756df707279a
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "a_pull_request_in_any_state_recorded_in_yard_log_closed_while_ship_approval_had_not_passed_is_refused_once_the_base_branch_s_merge_is_recorded"
+        body: bf22d5acf655b87cc6dbb3a1171d5ae87e5526b7717bde5ef4063c2acdae6083
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_pull_request_in_any_state_recorded_in_yard_log_closed_before_ship_approval_is_refused_once_the_base_holds_it"
+        body: 23c03ea63fe2bd55866491a446700c6c46a75ead5a9454a761178ac9d17e4403
   - node: 01a2c1f6-8497-730c-9e5b-e3f573b31bff
     reviewed: 55f243776e299def59a97fcc983e0bfc0d40f4f379f27c652cd0ce7945c5c1fa
     tests:

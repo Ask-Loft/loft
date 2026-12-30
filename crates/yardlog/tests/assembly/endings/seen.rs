@@ -17,6 +17,7 @@ use yardlog::write::ship::{
 use yardlog::{Time, YardLog};
 
 use super::{approved, merged_pull, pull as forge, tag};
+use crate::assembly::cycles::planned;
 use crate::assembly::{facts, send};
 use crate::common::{ada, at, main_agent, opened, recorded};
 
@@ -196,6 +197,38 @@ fn an_open_pull_request_can_be_closed_once_after_the_merge_the_base_branch_showe
     );
     pull(&mut log, &merged_pull(70, Some(at(35))), &facts()).unwrap();
     assert_eq!(source(log.assembly().unwrap()), MergeSource::Forge);
+}
+
+#[test]
+fn a_pull_request_in_any_state_recorded_in_yard_log_closed_while_ship_approval_had_not_passed_is_refused_once_the_base_branch_s_merge_is_recorded()
+ {
+    let agent_closed = || {
+        let mut log = planned();
+        close(&mut log, main_agent(), at(25)).unwrap();
+        log
+    };
+    for (mut log, closed) in [
+        (agent_closed(), "by its agent"),
+        (planned(), "by the merge"),
+    ] {
+        see(&mut log, "b1", 28, 40).unwrap();
+        assert!(log.is_closed(), "{closed}");
+        let before = log.clone();
+        for recorded in [
+            forge("open", 50),
+            forge("closed", 50),
+            merged_pull(50, Some(at(28))),
+        ] {
+            let state = recorded.state.as_str();
+            let refused = pull(&mut log, &recorded, &facts());
+            assert_eq!(
+                refused,
+                Err(Unshipped::ClosedUnapproved),
+                "closed {closed}: {state}"
+            );
+            assert_eq!(log, before, "closed {closed}: {state}");
+        }
+    }
 }
 
 #[test]

@@ -3,13 +3,14 @@
 //! beside the earlier ones, once the person approved the ship request; a pull request recorded as
 //! merged, with its merge commit, records the merge, ends the cycle as merged and closes Yard Log
 //! as shipped, keeping an agent's earlier close; Yard Log an agent closed takes no other pull
-//! request until its merge is recorded. Where the base branch holds Yard Log and no merge is
-//! recorded, Yard Client records the merge as git gives it, in the same way. Where every agent of
-//! the Assembly had gone unheard by its merge, the record of the merge records the interruption it
-//! ended too, so that the time until the merge is paused and not at work. A drop closes Yard Log as
-//! any close does and records the person's reason and the branch's head, ending the cycle as
-//! dropped; it is final, and the closing of its pull request is the only record a dropped Assembly
-//! takes afterwards.
+//! request until its merge is recorded, and Yard Log closed before the person approved the ship
+//! request takes none at all. Where the base branch holds Yard Log and no merge is recorded, Yard
+//! Client records the merge as git gives it, in the same way. Where every agent of the Assembly had
+//! gone unheard by its merge, the record of the merge records the interruption it ended too, so
+//! that the time until the merge is paused and not at work. A drop closes Yard Log as any close
+//! does and records the person's reason and the branch's head, ending the cycle as dropped; it is
+//! final, and the closing of its pull request is the only record a dropped Assembly takes
+//! afterwards.
 
 use super::Facts;
 use super::pause::interruption;
@@ -120,10 +121,11 @@ pub enum Undropped {
 ///
 /// # Errors
 ///
-/// Yard Log is plain; closed while the gate `ship-approved` had not passed, or closed and `pull`
-/// is not merged, as [`takes_the_merge`] says; the Assembly is shipped; it is dropped and `pull`
-/// does not close its pull request; the person has not approved the ship request; or `pull` leaves
-/// out what its state needs.
+/// Yard Log is plain; closed while the gate `ship-approved` had not passed, whatever `pull` is and
+/// whether or not the merge the base branch showed is recorded; closed and `pull` is not merged, as
+/// [`takes_the_merge`] says; the Assembly is shipped; it is dropped and `pull` does not close its
+/// pull request; the person has not approved the ship request; or `pull` leaves out what its state
+/// needs.
 pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u64), Unshipped> {
     let assembly = log.assembly().ok_or(Unshipped::Plain)?;
     let follows = assembly.merged.is_some()
@@ -132,21 +134,21 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
             PullState::Closed => is_open(log, pull.number),
             PullState::Open => false,
         };
+    let passed = passing(log, &ship_gate()).map(|(block, _)| block.key);
     let request = if assembly.dropped.is_some() {
         if pull.state != PullState::Closed {
             return Err(Unshipped::Dropped);
         }
         request_of(log, pull.number).ok_or(Unshipped::Unapproved)?
+    } else if log.is_closed() && passed.is_none() {
+        // Closed Yard Log takes no answer, so the gate stands as it did at the close, whether the
+        // agent or the merge the base branch showed closed it.
+        return Err(Unshipped::ClosedUnapproved);
     } else if assembly.merged.is_some() && !follows {
         return Err(Unshipped::Shipped);
-    } else if log.is_closed() && !follows {
-        let request = merge_request(log).ok_or(Unshipped::ClosedUnapproved)?;
-        if pull.state != PullState::Merged {
-            return Err(Unshipped::Closed);
-        }
-        request
+    } else if log.is_closed() && !follows && pull.state != PullState::Merged {
+        return Err(Unshipped::Closed);
     } else {
-        let passed = passing(log, &ship_gate()).map(|(block, _)| block.key);
         passed.ok_or(Unshipped::Unapproved)?
     };
     let merge = whole(pull)?;

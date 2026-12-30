@@ -8,8 +8,8 @@ use serde_json::json;
 use software_plant::{Clock, GitScenario};
 
 use super::{
-    approved_to_ship, last_cycle, merged_by, merging, on_its_base, page_read, paths, pr, publish,
-    read_at,
+    approved_to_ship, at_qa, last_cycle, merged_by, merging, on_its_base, page_read, paths, pr,
+    publish, read_at,
 };
 use crate::common::EPOCH;
 use crate::common::snapshot::snapshot;
@@ -271,6 +271,33 @@ fn a_pull_request_recorded_as_merged_once_the_base_holds_yard_log_takes_the_plac
     assert_eq!(merged["source"], "forge");
     assert_eq!(read["yardLog"]["closedBy"], "merge");
     assert_eq!(last_cycle(&read)["atWork"], 3_600);
+}
+
+#[test]
+fn a_pull_request_in_any_state_recorded_in_yard_log_closed_before_ship_approval_is_refused_once_the_base_holds_it()
+ {
+    let mut yard = at_qa();
+    assert!(yard.run(&["close", "--session", "s1"]).status.success());
+    merged_by(&mut yard, "6e6e6e6", EPOCH + 900);
+    let read = read_at(&mut yard, 2_000);
+    let merged = &read["yardLog"]["assembly"]["merged"];
+    assert_eq!(merged["source"], "base", "{read}");
+    let before = snapshot(&yard.scratch.0);
+    let merge = ["--merge-commit", "m5m5m5m"];
+    for (state, extra) in [("open", &[][..]), ("closed", &[]), ("merged", &merge)] {
+        let (output, refused) = pr(&yard, state, extra);
+        assert_eq!(output.status.code(), Some(1), "{state}");
+        assert_eq!(refused["errors"][0]["kind"], "closed", "{state}: {refused}");
+        let message = refused["errors"][0]["message"].as_str().unwrap();
+        assert!(
+            message.contains("takes no pull request"),
+            "{state}: {message}"
+        );
+        assert!(
+            snapshot(&yard.scratch.0) == before,
+            "{state}: a file changed"
+        );
+    }
 }
 
 #[test]
