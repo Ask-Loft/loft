@@ -40,6 +40,8 @@ requirements:
         name: "A keyed record with a `conflicts` list is read without a read error."
       - key: 46270bcd-2914-4e27-961b-1db9ef6e4bf4
         name: "A conflict record outside a `conflicts` list is an error naming the file, line and column."
+      - key: 01a2c619-b0e1-7497-a73a-f9686a4a35bc
+        name: "A conflict over `record`, `parent`, `position` or `recordKind` on the manifest or on the record of `spec/labels.yaml` is an error naming the file, line and column."
   - key: 01a13070-322e-74de-b959-5a9288bfd4f9
     statement:
       form: ubiquitous
