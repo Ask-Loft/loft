@@ -3,15 +3,15 @@
 //! beside the earlier ones, once the person approved the ship request; a pull request recorded as
 //! merged, with its merge commit, records the merge, ends the cycle as merged and closes Yard Log
 //! as shipped, keeping an agent's earlier close; Yard Log an agent closed takes no other pull
-//! request until its merge is recorded, and Yard Log closed before the person approved the ship
-//! request takes none at all. A pull request recorded as open ends as the forge says, even once the
-//! person sent the Assembly back. Where the base branch holds Yard Log and no merge is recorded,
-//! Yard Client records the merge as git gives it, in the same way. Where every agent of the Assembly
-//! had gone unheard by its merge, the record of the merge records the interruption it ended too, so
-//! that the time until the merge is paused and not at work. A drop closes Yard Log as any close
-//! does and records the person's reason and the branch's head, ending the cycle as dropped; it is
-//! final, and the closing of its pull request is the only record a dropped Assembly takes
-//! afterwards.
+//! request until its merge is recorded, and Yard Log closed while the ship request was not approved
+//! takes the merge of a pull request recorded as open alone. A pull request recorded as open ends as
+//! the forge says, even once the person sent the Assembly back. Where the base branch holds Yard Log
+//! and no merge is recorded, Yard Client records the merge as git gives it, in the same way. Where
+//! every agent of the Assembly had gone unheard by its merge, the record of the merge records the
+//! interruption it ended too, so that the time until the merge is paused and not at work. A drop
+//! closes Yard Log as any close does and records the person's reason and the branch's head, ending
+//! the cycle as dropped; it is final, and the closing of its pull request is the only record a
+//! dropped Assembly takes afterwards.
 
 use super::Facts;
 use super::pause::interruption;

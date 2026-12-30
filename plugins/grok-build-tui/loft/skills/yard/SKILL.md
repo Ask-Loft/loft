@@ -70,7 +70,7 @@ when work on the branch begins, before the work's first step: write the stages y
 the first one `active`. Each branch has its own Yard Log, so cut the branch before you write.
 Yard Log, once closed, takes no more writes: more work goes on a branch of its own. An
 Assembly's closed Yard Log still takes the record of its merge, once the person approved its ship
-request.
+request or while one of its pull requests is recorded as open.
 
 ## Read before you write
 
