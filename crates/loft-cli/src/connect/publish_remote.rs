@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 use super::interface;
 use super::remote::head::{self, Head};
 use super::remote::visibility::Visibility;
-use super::remote::{self, Client, RemoteError, files, history, sha256_hex};
+use super::remote::{self, RemoteError, files, history, sha256_hex, states};
 use crate::escaped::{self, Escaped};
 
 /// What a connected document is, as every refusal to publish one names it.
@@ -76,15 +76,15 @@ pub fn publish(
         Some(_) if at_head => pairs(&head["files"], "path", "sha256")
             .map(|(path, digest)| (path.to_owned(), digest.to_owned()))
             .collect(),
-        Some(lock) => match history_digests(root, lock) {
-            Some(digests) => digests,
-            None => state_digests(&client, lock).map_err(|error| match error {
+        Some(lock) => digests(&match history_files(root, lock) {
+            Some(files) => files,
+            None => states::files_of(&client, lock).map_err(|error| match error {
                 RemoteError::StateNotHeld { .. } => {
                     through(format!("{error}: `loft pull` brings the tree to the head"))
                 }
                 error => through(error),
             })?,
-        },
+        }),
     };
     let mut body = delta(&files, &base_files);
     let retry = retry_key(key, base.state_root.as_deref(), &body);
@@ -115,41 +115,22 @@ fn pairs<'a>(
         .filter_map(move |item| Some((item[a].as_str()?, item[b].as_str()?)))
 }
 
-/// The digest of each file of the state `lock` names, as the earliest commit that holds its
-/// publish sequence holds it; none where no commit of the history holds that state, or its files
-/// do not verify against its lock.
-fn history_digests(root: &Path, lock: &Lock) -> Option<BTreeMap<String, String>> {
+/// The files of the state `lock` names, as the earliest commit that holds its publish sequence
+/// holds them; none where no commit of the history holds that state, or its files do not verify
+/// against its lock.
+fn history_files(root: &Path, lock: &Lock) -> Option<Files> {
     let state = history::earliest(root)
         .ok()?
         .remove(&lock.publish_sequence.get())?;
-    (state.lock.state_root == lock.state_root && state.verifies()).then(|| {
-        state
-            .files
-            .iter()
-            .map(|(path, bytes)| (format!("spec/{}", path.as_str()), sha256_hex(bytes)))
-            .collect()
-    })
+    (state.lock.state_root == lock.state_root && state.verifies()).then_some(state.files)
 }
 
-/// The digest of each file of the state `lock` names, as the remote gives it.
-fn state_digests(client: &Client, lock: &Lock) -> Result<BTreeMap<String, String>, RemoteError> {
-    let sequence = lock.publish_sequence.get();
-    let missing = || RemoteError::StateNotHeld {
-        sequence,
-        state_root: lock.state_root.to_string(),
-    };
-    let state = client.get(&format!("states/{sequence}")).map_err(|error| {
-        match error.refusal("not_found") {
-            Some(_) => missing(),
-            None => error,
-        }
-    })?;
-    if state["lock"]["stateRoot"] != lock.state_root.to_string() {
-        return Err(missing());
-    }
-    Ok(pairs(&state["files"], "path", "text")
-        .map(|(path, text)| (path.to_owned(), sha256_hex(text.as_bytes())))
-        .collect())
+/// The digest of each of `files`, by its path from the top of the tree.
+fn digests(files: &Files) -> BTreeMap<String, String> {
+    files
+        .iter()
+        .map(|(path, bytes)| (format!("spec/{}", path.as_str()), sha256_hex(bytes)))
+        .collect()
 }
 
 /// The change from `base` to `files`, `spec/labels.yaml` left out: each file added or changed

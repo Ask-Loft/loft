@@ -328,6 +328,16 @@ fn the_lint_configuration_takes_one_side_s_change_and_refuses_two() {
 }
 
 #[test]
+fn a_lint_configuration_both_sides_added_one_of_them_empty_is_the_other_side_s_file() {
+    let rules = "rules:\n  - rule: SH-002\n    enabled: false\n";
+    // An empty base is an absent one, as git gives where both sides added the file.
+    for (ours, theirs) in [("", rules), (rules, "")] {
+        let merged = merge_at("lint.yaml", "", ours, theirs);
+        assert_eq!(merged.bytes, rules.as_bytes(), "{ours:?}, {theirs:?}");
+    }
+}
+
+#[test]
 fn the_monitoring_declaration_takes_one_side_s_change_and_refuses_two() {
     let declaring = |kind: &str| format!("sources:\n  - name: shelf\nevents:\n  - name: {kind}\n");
     let [base, ours, theirs] = ["search", "checkout", "page_view"].map(declaring);

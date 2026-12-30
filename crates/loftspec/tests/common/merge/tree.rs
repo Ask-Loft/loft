@@ -11,7 +11,6 @@ use loftspec::model::document::Document;
 use loftspec::model::tree::{Feature, Requirement};
 use loftspec::paths::SpecPath;
 
-use crate::common::text::linted;
 use crate::common::{criterion, feature, key, requirement, small_document};
 
 /// The Feature file of the third Feature, `Aliases`.
@@ -138,9 +137,4 @@ pub fn driver(path: &str, base: &Files, ours: &Files, theirs: &Files) -> Vec<u8>
     merge_file(&path, base, ours, theirs)
         .expect("the file merges")
         .bytes
-}
-
-/// The tree of `document` with `spec/lint.yaml` holding `text`.
-pub fn with_lint(document: &Document, text: &str) -> Files {
-    linted(&codec::write(document), Some(text))
 }

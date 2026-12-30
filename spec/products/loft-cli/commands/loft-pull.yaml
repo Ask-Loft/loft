@@ -109,13 +109,32 @@ requirements:
       shall: "refuse and exit 1."
     criteria:
       - key: 01a156ad-1b9f-72a4-9f6c-30598f5aa935
-        name: "A working tree is the state the lock names when its state root is the lock's."
+        name: "A working tree whose state root is not the lock's refuses such a pull."
+      - key: 01a2c0e3-2f88-713d-86fa-5f3a85bcc32a
+        name: "A working tree that holds a `spec/lint.yaml` other than the one in the state the lock names refuses such a pull."
+      - key: 01a2c2fb-8def-778b-8e94-e891312f8130
+        name: "A working tree whose state root is the lock's, and that holds no `spec/lint.yaml` but the one in the state the lock names, refuses no such pull."
+      - key: 01a2bdc8-1d10-72d7-bb66-6b2e10587c74
+        name: "Under a lock of state view 1, the tree's `spec/lint.yaml` is compared with the one in the state the lock names, fetched from the remote by its publish sequence."
+      - key: 01a2c2fb-8def-778b-8e94-e892fbbe16bf
+        name: "A file of the state the lock names that this `loft` does not read refuses no pull of another state or of a draft."
       - key: 01a156ad-1b9f-72a4-9f6c-305aca1dbe66
         name: "A working tree without a lock refuses such a pull."
       - key: 01a156ad-1b9f-72a4-9f6c-305bb99799ac
         name: "The error says that the pull would overwrite changes in the working tree."
       - key: 01a156ad-1b9f-72a4-9f6c-305cee1d6309
         name: "Nothing is written."
+  - key: 01a2c2fb-8def-778b-8e94-e893f637d276
+    statement:
+      form: event_driven
+      when: "an earlier state or a draft is pulled"
+      system: "`loft pull`"
+      shall: "ask the remote for nothing but its head, what is pulled and a state to compare `spec/lint.yaml` with."
+    criteria:
+      - key: 01a2c0e3-2f88-713d-86fa-5f3b12851e69
+        name: "Where the working tree holds no `spec/lint.yaml`, the remote is asked for nothing but its head and what is pulled."
+      - key: 01a2c2fb-8def-778b-8e94-e894fa29f375
+        name: "Under a lock of state view 2, the remote is asked for nothing but its head and what is pulled."
   - key: 01a156ad-1b9f-72a4-9f6c-305df09a6330
     statement:
       form: unwanted
