@@ -107,6 +107,8 @@ requirements:
         name: "Each such file is given by its path and how it changed."
       - key: 01a2bdcb-850b-7653-835e-81720fd85be9
         name: "A spec diff that changes only such a file does not read as no change."
+      - key: 01a2c2df-a5b8-70c2-b278-86ba04c6ddb7
+        name: "A spec diff whose view was recorded without its files gives none."
   - key: 01a280cd-0240-77bd-b875-4b2087d26bec
     statement:
       form: ubiquitous

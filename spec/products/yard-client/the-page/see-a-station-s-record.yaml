@@ -90,6 +90,8 @@ requirements:
     criteria:
       - key: 01a2bdcb-850d-7637-accd-9b7b21506ac7
         name: "The Scope lists each such file by its path, marked new, changed or removed."
+      - key: 01a2c2df-a5b9-7779-901a-0f8aa4a38384
+        name: "The Scope lists each such file outside its folds."
       - key: 01a2bdcb-850d-7637-accd-9b7c6fb5e9c6
         name: "The Impact lists by its path each such file that the spec diff changes or removes, marked changed or removed."
       - key: 01a2bdcb-850d-7637-accd-9b7d746724bf

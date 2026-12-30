@@ -66,7 +66,7 @@ requirements:
       - key: 01a2bdcb-850c-7722-9c5e-7027413a528c
         name: "The files are named above the diagram."
       - key: 01a2bdcb-850c-7722-9c5e-7028c126f6dc
-        name: "A view in which only such a file changed does not say that the specification has not changed."
+        name: "A view in which only such a file changed says that no node or decision has changed, not that the specification has not changed."
       - key: 01a2bdcb-850c-7722-9c5e-7029863a0a8a
         name: "A view recorded without its files is drawn as it was drawn when it was recorded."
   - key: 01a2046e-7c51-7263-ba8e-a7c8656c2277
