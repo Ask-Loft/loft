@@ -56,7 +56,8 @@ fn intent(log: &YardLog) -> String {
 }
 
 /// The spec diff the person approved, as it was pinned, with each file, node and decision it adds,
-/// changes or removes, and with its answer to the intent where it changes no node or decision.
+/// changes or removes, how to read the change of each file, and its answer to the intent where it
+/// changes no node or decision.
 fn spec_diff(log: &YardLog, tree: &Path) -> String {
     let (Some(diff), Some(nodes)) = (render_spec_diff::of(log), render_spec_diff::nodes(log))
     else {
@@ -78,8 +79,9 @@ fn spec_diff(log: &YardLog, tree: &Path) -> String {
             at("commit").unwrap_or_else(|| "unrecorded".to_owned())
         ),
     ];
+    let base = render_spec_diff::base_commit(log);
     let files: Vec<String> = (diff["files"].as_array().into_iter().flatten())
-        .map(file_line)
+        .map(|file| file_line(file, base.as_deref()))
         .collect();
     if !files.is_empty() {
         lines.push(files.join("\n"));
@@ -91,12 +93,7 @@ fn spec_diff(log: &YardLog, tree: &Path) -> String {
         }
     }
     if entries.is_empty() {
-        let what = if diff["unchanged"] == true {
-            "nothing"
-        } else {
-            "no node"
-        };
-        entries.push(builds_on(log, tree, what));
+        entries.push(builds_on(log, tree, diff["unchanged"] == true));
     } else {
         entries.push(
             "`loft find <key>` names where each is written, and `loft status` compares the tree \
@@ -108,26 +105,37 @@ fn spec_diff(log: &YardLog, tree: &Path) -> String {
     lines.join("\n\n")
 }
 
-/// That the spec diff changes `what`, which is "nothing" or "no node", with the answer the person
-/// approved, which names what the work builds on.
-fn builds_on(log: &YardLog, tree: &Path, what: &str) -> String {
+/// That the spec diff changes nothing, where it is `unchanged`, or else no node, with the answer
+/// the person approved, which names what the work builds on.
+fn builds_on(log: &YardLog, tree: &Path, unchanged: bool) -> String {
+    let (what, stands) = if unchanged {
+        ("nothing", "as it stands")
+    } else {
+        ("no node", "as this change leaves it")
+    };
     let approved = approval(gates::spec_approval(log));
     match approved.map(|held| points::answer(log, tree, held)) {
         Some(text) => format!(
-            "It changes {what}: the work builds on the specification as it stands, as the \
-             approval the person approved says.\n\n{text}"
+            "It changes {what}: the work builds on the specification {stands}, as the approval \
+             the person approved says.\n\n{text}"
         ),
         None => format!("It changes {what}."),
     }
 }
 
-/// The line of a file beside the document that the spec diff gives: how it changed, and its path.
-fn file_line(file: &Value) -> String {
-    format!(
-        "- {} file `{}`",
-        file["change"].as_str().unwrap_or_default(),
-        file["path"].as_str().unwrap_or_default()
-    )
+/// The line of a file beside the document that the spec diff gives: how it changed, its path, and
+/// how to read its change since the commit `base`. One that it adds is read whole, as `git diff`
+/// shows nothing of a file that git does not track yet.
+fn file_line(file: &Value, base: Option<&str>) -> String {
+    let change = file["change"].as_str().unwrap_or_default();
+    let path = file["path"].as_str().unwrap_or_default();
+    let read = match base {
+        Some(base) if change != "added" => {
+            format!("`git diff {base} -- {path}` shows its change")
+        }
+        _ => "read the whole file".to_owned(),
+    };
+    format!("- {change} file `{path}`: {read}")
 }
 
 /// The line of a node or decision `entry` the spec diff lists as `list`.

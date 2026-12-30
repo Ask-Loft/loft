@@ -468,6 +468,14 @@ test('a spec change view names each of the lint configuration and the monitoring
   assert.deepEqual(filesOf(filesView([{ ...MONITORING, change: 'removed' }])), ['removed spec/berth.yaml'], 'also where no node changed');
 });
 
+test('a file or a node whose change this page does not know, as a later loft may record, keeps the recorded word, in a plain chip', () => {
+  for (const change of ['renamed', 'constructor']) {
+    const view = filesView([{ ...LINT, change }], [{ ...ONE_NODE[0], change }]);
+    const chips = [view.querySelector('.changed-files .chip'), view.querySelector('.change-tree .chip')];
+    assert.deepEqual(chips.map((each) => [each.textContent, each.className]), [[change, 'chip chip--plain'], [change, 'chip chip--plain']]);
+  }
+});
+
 test('a spec change view names its files above the diagram', () => {
   const parts = filesView([MONITORING], ONE_NODE).querySelectorAll('.changed-files, .spec-diagram');
   assert.deepEqual([...parts].map((part) => part.classList.contains('changed-files')), [true, false]);

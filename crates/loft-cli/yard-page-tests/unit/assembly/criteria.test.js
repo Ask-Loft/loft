@@ -120,12 +120,14 @@ test('how far a criterion is stands as an icon of its own, its word given on hov
   assert.equal(icons[4], 'icon icon--untasked');
 });
 
+/** The list of an Assembly whose tasks stand at `states` and whose spec diff changes `files`. */
+const changing = (states, ...files) => {
+  const made = building(states);
+  made.assembly.specDiff.files = files;
+  return listOf(made);
+};
+
 test('the list names each file the spec diff changes by its path, marked new, changed or removed, and outside any fold', () => {
-  const changing = (states, ...files) => {
-    const made = building(states);
-    made.assembly.specDiff.files = files;
-    return listOf(made);
-  };
   const filesOf = (list) => [...list.querySelectorAll('.changed-files > li')].map((item) => item.textContent);
   const [lint, monitoring] = [{ path: 'spec/lint.yaml', change: 'changed' }, { path: 'spec/berth.yaml', change: 'added' }];
   const both = changing({ store: ['done', [NODES.criterion]] }, lint, monitoring);
@@ -133,6 +135,13 @@ test('the list names each file the spec diff changes by its path, marked new, ch
   assert.ok(!both.querySelector('.changed-files').closest('details'));
   const alone = changing({}, { ...monitoring, change: 'removed' });
   assert.deepEqual([alone.querySelector('header h3').textContent, filesOf(alone)], ['Scope', ['removed spec/berth.yaml']], 'where the list holds no node');
+});
+
+test('the list marks a file whose change this page does not know, as a later loft may record, with the recorded word, in a plain chip', () => {
+  for (const change of ['renamed', 'constructor']) {
+    const mark = changing({}, { path: 'spec/lint.yaml', change }).querySelector('.changed-files .chip');
+    assert.deepEqual([mark.textContent, mark.className], [change, 'chip chip--plain']);
+  }
 });
 
 test('a dropped task builds nothing', () => {

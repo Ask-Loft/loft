@@ -50,7 +50,8 @@ the same assertions with the nodes they are read against, moved ones included. A
 tree, not a patch: read each changed node in full, with its Feature, its criteria and the
 Components it realizes. Where the two commands name `spec/berth.yaml`, read its `git diff` from the
 previous publish's commit too: they do not give its text, and the code has to send each event the
-file declares.
+file declares. A first publish has no publish before it: its whole tree is the change,
+`spec/berth.yaml` included.
 
 Tell apart what the publish changed, what the code already does, and debt the code carried before
 it. Only the first is the change.

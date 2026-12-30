@@ -126,7 +126,8 @@ export function impactPanel(diff, impact, { path, ...context }) {
   const { name } = context;
   const head = h('header', {}, h('h3', {}, 'Impact'));
   const panel = (/** @type {any[]} */ ...parts) => h('section', { class: 'card-panel touched' }, head, ...parts);
-  // A change of no node has no figures to give: what it touches is listed alone.
+  // A change that reaches no Feature and no Component, as that of a Product's Constraint, has no
+  // figures to give: what it touches is listed alone, without the decisions and the tests on it.
   if (!impact?.products.some((product) => product.features) && !impact?.components.length) return panel(touchedList(diff, [], context));
   const features = impact.products.flatMap((product) => product.features ?? []);
   const most = Math.max(...features.map(({ criteria }) => criteria.held + criteria.added), 1);

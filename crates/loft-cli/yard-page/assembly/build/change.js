@@ -4,7 +4,7 @@
 
 import { h } from '../../dom.js';
 import { icon } from '../../drawing/icons.js';
-import { CHANGE_TONES, chip } from '../../loft/index.js';
+import { changeChip } from '../../loft/index.js';
 import { diffWords, pinWords } from '../../loft/spec-change.js';
 import { opened, opener } from './opening.js';
 
@@ -22,7 +22,7 @@ const ROLES = {
  * @param {{ change?: string | null }} node
  */
 export function changeMark({ change }) {
-  return change ? chip(CHANGE_WORDS[change], CHANGE_TONES[change]) : null;
+  return change ? changeChip(change, CHANGE_WORDS) : null;
 }
 
 /** The kinds whose words are read with their name, and not folded away: what was decided, and where another document lies. */

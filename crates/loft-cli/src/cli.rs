@@ -131,8 +131,9 @@ pub enum Command {
         #[command(flatten)]
         output: Output,
     },
-    /// Report the lock and whether the tree matches it, the repository's state, and the nodes
-    /// added, changed and removed since HEAD left a base revision.
+    /// Report the lock and whether the tree matches it, the repository's state, and what was added,
+    /// changed and removed since HEAD left a base revision: the nodes, the decisions,
+    /// `spec/lint.yaml` and `spec/berth.yaml`.
     Status {
         /// The revision whose merge base with HEAD the tree is compared with, such as `develop`.
         #[arg(long, value_name = "REVISION")]

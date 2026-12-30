@@ -320,13 +320,15 @@ function pinned(diff) {
 
 /**
  * What the card says of a spec diff that lists no node: that it changes nothing, or that it changes
- * only the files it names.
+ * no node, with each file that differs. It never says that only those files do, as a spec diff does
+ * not list a change to a term, for one.
  * @param {{ unchanged: boolean, counts: any[], files: import('../loft/index.js').ChangedFile[] }} diff
  */
 function nodeless({ unchanged, counts, files }) {
   if (unchanged) return h('p', { class: 'clean' }, 'It adds, changes and removes nothing.');
   if (counts.length) return null;
-  return h('p', { class: 'clean' }, 'It adds, changes and removes no node, only ', files.map(({ path }, at) => [at ? ' and ' : null, h('code', {}, path)]), '.');
+  const paths = files.map(({ path }, at) => [at ? ' and ' : null, h('code', {}, path)]);
+  return h('p', { class: 'clean' }, 'It adds, changes and removes no node; ', paths, files.length > 1 ? ' differ' : ' differs', ' from the base revision.');
 }
 
 /**

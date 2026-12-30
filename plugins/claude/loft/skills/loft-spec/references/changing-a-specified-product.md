@@ -63,9 +63,10 @@ document.
 
 A branch carries one intent, and each of its commits one coherent step of it. Before committing,
 read `git diff` against the intent, node by node, with `loft status --base <base>`, which lists
-the nodes the branch added, changed and removed: every node it changes is one the intent
-touches, and every node the intent touches is changed as intended. A clean `loft check` shows the
-tree is well formed, not that it means what was intended.
+the nodes and decisions the branch added, changed and removed, and names `spec/lint.yaml` and
+`spec/berth.yaml` where they differ: every node and file it changes is one the intent touches, and
+every one the intent touches is changed as intended. A clean `loft check` shows the tree is well
+formed, not that it means what was intended.
 
 ## Commit the specification, then the code
 

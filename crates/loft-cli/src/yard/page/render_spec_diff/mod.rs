@@ -60,6 +60,15 @@ pub fn nodes(log: &YardLog) -> Option<Value> {
     Some(json!({ "added": added, "changed": changed, "removed": removed }))
 }
 
+/// The commit the view of the spec diff [`of`] gives was compared with (the Feature "Start each
+/// station from its inputs").
+pub fn base_commit(log: &YardLog) -> Option<String> {
+    let (_, version, _) = chosen(log)?;
+    let report = Value::from(&loft(version)?.report);
+    let commit = report["status"]["base"]["commit"].as_str();
+    commit.map(str::to_owned)
+}
+
 /// The view of the spec diff and its version: the one pinned as spec approved passed, while the
 /// gate stands passed; else the latest at Specify, where a return has the person decide it again;
 /// with whether it is pinned.
@@ -153,8 +162,10 @@ fn lists(report: &Value) -> [Vec<Value>; 3] {
 /// added, changed or removed, by its path and its change: none where the `loft` that recorded it
 /// compared nodes and decisions alone.
 fn files(report: &Value) -> Vec<Value> {
-    let files = report["status"]["base"]["files"].as_array();
-    files.cloned().unwrap_or_default()
+    let recorded = report["status"]["base"]["files"].as_array();
+    (recorded.into_iter().flatten())
+        .map(|file| json!({"path": file["path"], "change": file["change"]}))
+        .collect()
 }
 
 /// The report of a `spec-change` view, where the version is one.
@@ -268,6 +279,16 @@ mod tests {
         let base = json!({"added": [], "changed": [], "removed": []});
         let given = files(&json!({"status": {"base": base}}));
         assert!(given.is_empty(), "{given:?}");
+    }
+
+    #[test]
+    fn a_file_is_given_by_its_path_and_its_change_alone_whatever_else_a_later_loft_records_of_it() {
+        let recorded = json!({"path": "spec/lint.yaml", "change": "changed", "digest": "c0ffee"});
+        let given = files(&json!({"status": {"base": {"files": [recorded]}}}));
+        assert_eq!(
+            given,
+            [json!({"path": "spec/lint.yaml", "change": "changed"})]
+        );
     }
 
     #[test]
