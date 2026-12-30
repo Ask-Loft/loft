@@ -79,14 +79,23 @@ requirements:
         name: "At QA, the brief gives each such file by its path and how it changed."
       - key: 01a2c2df-a5b8-70c2-b278-86bb8b290252
         name: "For each such file that the spec diff changes or removes, the brief gives the `git diff` command that shows its change since the base commit."
+      - key: 01a2c66f-3fa2-770c-821b-b153026c7798
+        name: "The brief says to run that command in the directory of the Assembly's worktree that holds `spec/`."
       - key: 01a2c2df-a5b8-70c2-b278-86bcf4700c86
         name: "For each such file that the spec diff adds, the brief says to read the whole file."
+  - key: 01a2c66f-3fa2-770c-821b-b154ff34d7b0
+    statement:
+      form: optional
+      where: "the spec diff the person approved changes nothing but `spec/lint.yaml` or `spec/berth.yaml`"
+      system: "`loft yard assembly brief`"
+      shall: "say what the work builds on, in every brief that gives the spec diff."
+    criteria:
       - key: 01a2bdcb-850b-7653-835e-8176ad3cdbcf
-        name: "Where the spec diff changes only such a file, the brief says that it changes no node, not that it changes nothing."
+        name: "The brief says that the spec diff changes no node, not that it changes nothing."
       - key: 01a2bdcb-850b-7653-835e-81776400d218
-        name: "Where the spec diff changes only such a file, the brief gives the answer the person approved."
+        name: "The brief gives the answer the person approved."
       - key: 01a2c2df-a5b8-70c2-b278-86bd9d97ea3a
-        name: "Where the spec diff changes only such a file and the `approval` has no answer, the brief gives the words of the `approval`."
+        name: "Where the `approval` has no answer, the brief gives its words."
   - key: 01a24043-6b89-71c6-bc34-9e53ddcdbf90
     statement:
       form: event_driven

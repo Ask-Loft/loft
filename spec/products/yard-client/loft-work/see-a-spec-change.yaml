@@ -63,6 +63,8 @@ requirements:
     criteria:
       - key: 01a2bdcb-850c-7722-9c5e-70263bb2fe03
         name: "Each such file is named by its path, with its change in a word."
+      - key: 01a2c66f-3fa2-770c-821b-b155fee0ca2a
+        name: "A change that the page does not know is shown by the word that the view recorded."
       - key: 01a2bdcb-850c-7722-9c5e-7027413a528c
         name: "The files are named above the diagram."
       - key: 01a2bdcb-850c-7722-9c5e-7028c126f6dc

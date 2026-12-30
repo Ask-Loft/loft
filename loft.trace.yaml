@@ -12798,6 +12798,12 @@ links:
       - file: "crates/loft-cli/tests/tree/review.rs"
         name: "without_a_base_every_assertion_is_reviewed_with_no_change"
         body: 2d0ae5d13f69c4bc0ede04fcd6689e334a04055605ca8492070830d108c12d11
+  - node: 01a2c2df-a5b4-7769-86d8-e448141cb4c7
+    reviewed: 8eb1fa234c9656c20a7bbca827ce7ac15c62aea37a6a1c8887c465251b23fb02
+    tests:
+      - file: "crates/loftspec/tests/compare/review/files.rs"
+        name: "without_a_base_no_file_is_named"
+        body: 39a7adad59754d858a61985a349e64727cd2e068c01c2d39093ecc3bb16547a1
   - node: 01a154b0-f757-7647-acce-6bf7a99e2e9e
     reviewed: f641ddbbad4f9ea1e66ab1152d348008cd887c934a18fcb82f8a5bcb83b5e310
     tests:
@@ -12924,12 +12930,6 @@ links:
       - file: "crates/loftspec/tests/compare/review/files.rs"
         name: "each_file_that_differs_is_named_whichever_node_the_packet_is_narrowed_to"
         body: e82842d5db0d8be05afce7874f798ba2e7f1ff2584a8808a43ec2ca2c03522e0
-  - node: 01a2c2df-a5b4-7769-86d8-e448141cb4c7
-    reviewed: 96b9171b1123bfda61082316111e54036aaa9d238dbf201b7adf373989b6b3ec
-    tests:
-      - file: "crates/loftspec/tests/compare/review/files.rs"
-        name: "without_a_base_no_file_is_named"
-        body: 39a7adad59754d858a61985a349e64727cd2e068c01c2d39093ecc3bb16547a1
   - node: 01a156a8-d773-72ae-a006-09d3de22bee8
     reviewed: f74f79e3fd03948b2c1c779c2c7f6008d300134bc9b300a8649e90f8ac639c23
     tests:
@@ -29955,6 +29955,9 @@ links:
   - node: 01a154c3-02c1-74da-a483-d47e8620353b
     reviewed: 3dff73a471ecd98c161aa2314be912e9e0aac1b8e4f8a4ded90586fb395ca22d
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/choosing-the-next-change.md, read it there."
+  - node: 01a2c66f-3fa2-770c-821b-b152ee0b2693
+    reviewed: 225489da57b6628ff863854904d4b76242c43f3ae5c497e63818638bd4ec68d6
+    unverified: "Guidance an agent reads and acts on; the skill text states it in references/choosing-the-next-change.md, read it there."
   - node: 01a2bdf9-4a1c-7193-ad6d-cd125fc2162d
     reviewed: e2aa3ce814bcca1dc8e66a0fb4444e4b57a7516f4ed835d5339fcb203a83d0e2
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/choosing-the-next-change.md, read it there."
@@ -38251,19 +38254,19 @@ links:
         name: "for_a_file_the_spec_diff_adds_the_briefs_say_to_read_the_whole_file_and_give_no_git_diff"
         body: 3bbf991e3291aebf83b068d13e4394c3b815478ee0f25285afddaffcc73287be
   - node: 01a2bdcb-850b-7653-835e-8176ad3cdbcf
-    reviewed: 024878106c9bfc8ae7fe20729dfb99f48b3fe147e0282a930a718e41ac472ade
+    reviewed: a760df6bfed78aff93fd40d015bd29b534de5395abb8f25297f0f42324c0e30c
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
         name: "where_only_a_file_changed_the_briefs_say_that_no_node_changes_and_not_that_nothing_does"
         body: 03f65cc888da635e6712dc6c85dbb98856d56cf34b66386355267f2e1abe88d8
   - node: 01a2bdcb-850b-7653-835e-81776400d218
-    reviewed: 5212c62e7e6f4ce6cee0ded9e0a6691f4bdd6c752d359258ca1744dda59d9e8a
+    reviewed: 465ed237cb572ffdc8992cf18197ffc5d774467045e022b0f2e881bb10c978e6
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
         name: "where_only_a_file_changed_the_briefs_give_the_answer_the_person_approved"
         body: e9de4b84e6ef9c9c1370bd3799b5a0757a8f6e25149949cb7758c8b5dcd263df
   - node: 01a2c2df-a5b8-70c2-b278-86bd9d97ea3a
-    reviewed: d4e920ca41a40b70812f2b9d889d527bfb58c443a6e4d1058ab7c8a2cd46572e
+    reviewed: faedbd276a9218436f364a0f0d0700357d8b084054ed5ea5a3f2301715fd0534
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
         name: "where_only_a_file_changed_the_briefs_give_the_words_of_an_approval_with_no_answer"
@@ -48423,9 +48426,6 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/criteria.test.js"
         name: "the list names each file the spec diff changes by its path, marked new, changed or removed, and outside any fold"
         body: 0750cf5dfd1031e0040d4262191a3ccbb470ed675197a4a4f3918490291d55d0
-      - file: "crates/loft-cli/yard-page-tests/unit/assembly/criteria.test.js"
-        name: "the list marks a file whose change this page does not know, as a later loft may record, with the recorded word, in a plain chip"
-        body: d2fee297a05e3393993b83579dcfb2781b67e654202266ce2ddf1cf8cfefde93
   - node: 01a2c2df-a5b9-7779-901a-0f8aa4a38384
     reviewed: 8a81f83d6f322314278e88ad646ed951998dc29ae799556c1c55b5b0ea582f60
     tests:
@@ -48446,6 +48446,12 @@ links:
         body: 5ba5eab9d6db686dcf5b32926df75ef35f6365687b6aaad7af0bc575b827a85e
   - node: 01a2bdcb-850d-7637-accd-9b7e59f91294
     reviewed: f448f0f3e7d3a1e9700c479adc7c474451699e440bc4009dbb2480ef003a2c20
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the card of a spec diff that changes only a file says that it adds, changes and removes no node, with each file that differs, and not that nothing else does"
+        body: 59e84446f74bb5e21661eda743657f013979f0678634921f057b27071f996404
+  - node: 01a2c66f-3fa2-770c-821b-b15637b1af58
+    reviewed: a090ddd6e859e2daaffadf14a886717bce9efada7e5fd662f35abf02a600336e
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the card of a spec diff that changes only a file says that it adds, changes and removes no node, with each file that differs, and not that nothing else does"
@@ -51132,9 +51138,15 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a spec change view names each of the lint configuration and the monitoring declaration it records by its path, with its change in a word"
         body: 93dc2967049fe27e74cb325391098681fd20e0513b9670a2524862180e51e26e
+  - node: 01a2c66f-3fa2-770c-821b-b155fee0ca2a
+    reviewed: 4f853b0233e06cc06d5c2871bb11dcefbb92f5d23f2238b31b9ab75c4eea0250
+    tests:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a file or a node whose change this page does not know, as a later loft may record, keeps the recorded word, in a plain chip"
         body: 194ea0d6794a806112d8d3edba9220206e8716f660eb757ea7f122f9c5ea5925
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/criteria.test.js"
+        name: "the list marks a file whose change this page does not know, as a later loft may record, with the recorded word, in a plain chip"
+        body: d2fee297a05e3393993b83579dcfb2781b67e654202266ce2ddf1cf8cfefde93
   - node: 01a2bdcb-850c-7722-9c5e-7027413a528c
     reviewed: 705fc1ab7f0d52e11f68f42644486322a1a3f899dea81b2cc836640f8c8d203f
     tests:
@@ -51661,7 +51673,7 @@ links:
         name: "a tree that differs from the lock names each of the lint configuration and the monitoring declaration changed since the publish, with its change in a word and outside any fold"
         body: 43ebf16fa941b3dc54877ddc8e8e708fd5d3b8c245a76deb8c5239fc328d3f64
   - node: 01a2c2df-a5b9-7779-901a-0f89cc34a7d1
-    reviewed: 29af6a4b48691def261619547e645b35d787f957979a3f2f27237246c398a919
+    reviewed: 89301f755f7cede4d542949db1fe0d6ec3175e267ece51261d8b57576a9d5f00
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a tree that differs from the lock names each of the lint configuration and the monitoring declaration changed since the publish, with its change in a word and outside any fold"

@@ -24,6 +24,8 @@ requirements:
         name: "The workflow tells the agent never to choose a state because it is the latest."
       - key: 01a154c3-02c1-74da-a483-d47e8620353b
         name: "The workflow tells the agent to list what a publish changed with `loft status --base` against the commit of the publish before it."
+      - key: 01a2c66f-3fa2-770c-821b-b152ee0b2693
+        name: "The workflow tells the agent that a first publish, which has none before it, changed its whole tree."
       - key: 01a2bdf9-4a1c-7193-ad6d-cd125fc2162d
         name: "The workflow tells the agent to read in git what a publish changed in `spec/berth.yaml`."
       - key: 01a154c3-02c1-74da-a483-d47fe708568e

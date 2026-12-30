@@ -106,6 +106,8 @@ requirements:
         name: "Every assertion of the tree lands in a unit."
       - key: 01a154b0-f757-7647-acce-6bf4571c5c59
         name: "No assertion carries a change."
+      - key: 01a2c2df-a5b4-7769-86d8-e448141cb4c7
+        name: "Neither `spec/lint.yaml` nor `spec/berth.yaml` is named."
   - key: 01a154b0-f757-7647-acce-6bf5ca053fe3
     statement:
       form: optional
@@ -147,8 +149,6 @@ requirements:
         name: "Each page of a packet names every such file."
       - key: 01a2bdcb-8507-7735-8b6c-e7da2bcd318b
         name: "Each such file is named whichever node is given."
-      - key: 01a2c2df-a5b4-7769-86d8-e448141cb4c7
-        name: "Without a base, no file is named."
   - key: 01a154b0-f757-7647-acce-6bfdc47fe57b
     statement:
       form: optional

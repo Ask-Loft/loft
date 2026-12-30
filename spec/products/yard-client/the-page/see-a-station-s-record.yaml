@@ -98,6 +98,8 @@ requirements:
         name: "The Impact of a spec diff that changes or removes such a file does not say that the spec diff changes nothing that is already approved."
       - key: 01a2bdcb-850d-7637-accd-9b7e59f91294
         name: "The card of a spec diff that changes only such a file says that it adds, changes and removes no node, not that it changes nothing."
+      - key: 01a2c66f-3fa2-770c-821b-b15637b1af58
+        name: "The card does not say that only the files it names differ from the base revision."
   - key: 01a280cd-0241-713d-a3ae-cdbfd993cb67
     statement:
       form: ubiquitous
