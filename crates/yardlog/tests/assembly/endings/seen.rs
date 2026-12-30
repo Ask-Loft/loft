@@ -35,30 +35,32 @@ fn see(log: &mut YardLog, commit: &str, merged: u64, seconds: u64) -> Option<u64
 }
 
 #[test]
-fn a_commit_that_added_yard_log_once_the_cycle_under_way_started_is_the_merge_at_its_time() {
+fn a_merge_or_a_squash_is_its_merge_commit_at_its_committer_time_whenever_it_was_made() {
     let log = approved();
-    let head = || Some("h1".to_owned());
     let squash = ("m1".to_owned(), at(30));
-    assert_eq!(merge_from_base(&log, squash.clone(), head()), squash);
-    let start = under_way(&log);
-    let at_start = ("m0".to_owned(), start);
-    assert_eq!(merge_from_base(&log, at_start.clone(), head()), at_start);
+    assert_eq!(merge_from_base(&log, squash.clone(), None), squash);
+    let early = ("m0".to_owned(), at(0));
+    assert!(at(0) < under_way(&log), "made before the cycle under way");
+    assert_eq!(merge_from_base(&log, early.clone(), None), early);
 }
 
 #[test]
-fn a_commit_that_added_yard_log_before_the_cycle_under_way_gives_the_head_at_the_last_change() {
+fn a_branch_the_base_took_over_records_the_commit_both_hold_at_the_last_change() {
     let log = approved();
     let last = last_change(&log);
     assert!(
         under_way(&log) <= last,
         "the last change is in the cycle under way"
     );
+    let took = || Some("h1".to_owned());
     let own = ("c0".to_owned(), at(0));
+    assert_eq!(merge_from_base(&log, own, took()), ("h1".to_owned(), last));
+    // Rebased in the cycle under way, the branch's commit that added Yard Log is newer than it.
+    let rebased = ("c9".to_owned(), under_way(&log));
     assert_eq!(
-        merge_from_base(&log, own.clone(), Some("h1".to_owned())),
+        merge_from_base(&log, rebased, took()),
         ("h1".to_owned(), last)
     );
-    assert_eq!(merge_from_base(&log, own, None), ("c0".to_owned(), last));
 }
 
 #[test]

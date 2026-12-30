@@ -5,13 +5,12 @@
 use serde_json::{Value, json};
 use software_plant::Clock;
 
-use super::{
-    approved_to_ship, at_qa, last_cycle, merged_by, on_its_base, paths, pr, read_at, says_shipped,
-};
+use super::{approved_to_ship, at_qa, last_cycle, on_its_base, paths, pr, read_at, says_shipped};
 use crate::common::EPOCH;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::claude::hook;
 use crate::common::yard::{EPOCH_TEXT, Yard, block};
+use crate::yard::assembly::STARTED;
 use crate::yard::assembly::checks::{ran, shell_call};
 
 /// The check QA declares.
@@ -36,7 +35,7 @@ fn write_stages(yard: &Yard, before: &[Value]) {
 /// Makes the base branch of the Assembly in `yard` take over the branch's own commits, as a
 /// fast-forward does, and the clock stand 2,400 seconds after the last change to its Yard Log.
 fn fast_forwarded(yard: &mut Yard) {
-    merged_by(yard, "0d0d0d0", EPOCH - 100);
+    super::fast_forwarded(yard, ("0d0d0d0", EPOCH - 100), STARTED);
     yard.clock = Clock::fixed(EPOCH + 2_400);
 }
 
@@ -137,6 +136,6 @@ fn a_run_that_ends_once_its_worktree_is_on_the_base_branch_leaves_the_merge_to_i
         "a file changed"
     );
     (yard.git, yard.clock) = (own, clock);
-    merged_by(&mut yard, "0d0d0d0", EPOCH - 100);
+    fast_forwarded(&mut yard);
     merged_at_the_last_change(&read_at(&mut yard, 3_000));
 }

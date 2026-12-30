@@ -9,8 +9,8 @@ use serde_json::json;
 use software_plant::Clock;
 
 use super::{
-    approved_to_ship, at_qa, dropped, last_cycle, merged_by, merged_into_base, pr, read_at,
-    recorded, says_shipped,
+    approved_to_ship, at_qa, dropped, fast_forwarded, last_cycle, merged_by, merged_into_base, pr,
+    read_at, recorded, says_shipped,
 };
 use crate::common::EPOCH;
 use crate::common::snapshot::snapshot;
@@ -326,7 +326,7 @@ fn closing_the_pull_request_of_an_assembly_merged_by_hand_records_the_merge_the_
 #[test]
 fn closing_a_pull_request_after_a_fast_forward_dates_the_merge_by_the_change_before_the_closing() {
     let mut yard = with_its_pull_request_open();
-    merged_by(&mut yard, "c0c0c0c", EPOCH - 100);
+    fast_forwarded(&mut yard, ("a0a0a0a", EPOCH - 100), STARTED);
     yard.clock = Clock::fixed(EPOCH + 5_000);
     let (output, closed) = pr(&yard, "closed", &[]);
     assert!(output.status.success(), "{closed}");

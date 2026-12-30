@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::common::{
-    OTHER, OURS, Scratch, commits, dated, descending, initialized, reply, root_file, root_text,
-    sign_tip, simulated, unborn,
+    ABSENT, OTHER, OURS, Scratch, commits, dated, descending, initialized, reply, root_file,
+    root_text, sign_tip, simulated, unborn,
 };
 use software_plant::GitScenario;
 use software_plant::real_git::{git, git_output, real_git};
@@ -195,7 +195,18 @@ const CASES: [Case; 3] = [
         "merged and committed",
         merged,
         scripted,
-        &["HEAD", "main", "feat/y", "origin/start", "gone"],
+        &[
+            "HEAD",
+            "main",
+            "refs/heads/main",
+            "feat/y",
+            "origin/start",
+            "gone",
+            "refs/heads/gone",
+            ABSENT[0],
+            ABSENT[1],
+            ABSENT[2],
+        ],
     ),
     (
         "settings that change git's log",
@@ -207,7 +218,7 @@ const CASES: [Case; 3] = [
         "no commit yet",
         unborn,
         |_| GitScenario::clean_on("main").orphan(),
-        &["HEAD", "main"],
+        &["HEAD", "main", "refs/heads/main"],
     ),
 ];
 

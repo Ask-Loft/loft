@@ -11,6 +11,7 @@ mod refused;
 mod runs;
 mod seen;
 mod ship;
+mod taken;
 mod under_lock;
 
 use std::process::Output;
@@ -81,6 +82,16 @@ pub fn dropped(yard: &Yard, extra: &[&str]) -> (Output, Value) {
     (output, closed)
 }
 
+/// A note the agent writes at Ship.
+pub const NOTE: &str = r#"[{"id":"pushed","kind":"note","stage":"ship","markdown":"Pushed."}]"#;
+
+/// Records a publish in the Yard Log of `branch` from the tree of `yard`, after asserting that it
+/// was recorded.
+pub fn published(yard: &Yard, branch: &str) {
+    let (output, recorded) = publish(yard, branch);
+    assert_eq!(output.status.code(), Some(0), "{recorded}");
+}
+
 /// The branch `yard` is on.
 pub fn branch_of(yard: &Yard) -> String {
     yard.read("s1", &[])["branch"].as_str().unwrap().to_owned()
@@ -126,6 +137,38 @@ pub fn merging(git: GitScenario, paths: &Paths, commit: &str, at: u64) -> GitSce
 pub fn merged_by(yard: &mut Yard, commit: &str, at: u64) {
     let paths = paths(yard);
     yard.git = merging(yard.git.clone(), &paths, commit, at);
+}
+
+/// The commit that the Assembly's branch was cut from.
+pub const CUT: &str = "d0d0d0d";
+
+/// `git` as it is once the base branch took over, unchanged, the Assembly's own commit `own`, made
+/// at `at` seconds since the epoch, that brought in its Yard Log: Yard Log reached both the base
+/// branch and `head`, the Assembly's head as the command names it, through `own`, and the newest
+/// commit both hold is `took`, at the tip of each. `took` descends from `own`, and that from
+/// [`CUT`].
+pub fn taken_over(
+    git: GitScenario,
+    paths: &Paths,
+    own: (&str, u64),
+    head: &str,
+    took: &str,
+) -> GitScenario {
+    let git = merging(git, paths, own.0, own.1)
+        .bringing(head, &paths.root, &paths.key, own)
+        .descending(took, &[own.0]);
+    git.descending(own.0, &[CUT])
+        .descending(CUT, &[])
+        .at_tip(&paths.base, took)
+        .at_tip(head, took)
+}
+
+/// Makes the base branch of the Assembly in `yard` take over, unchanged, the Assembly's own
+/// commit `own` that brought in its Yard Log, with its time; the newest commit that the base
+/// branch and the Assembly's branch both hold is `took`.
+pub fn fast_forwarded(yard: &mut Yard, own: (&str, u64), took: &str) {
+    let paths = paths(yard);
+    yard.git = taken_over(yard.git.clone(), &paths, own, &paths.branch, took);
 }
 
 /// Moves the tree of `yard` onto the base branch of the Assembly at `paths`, its tip `merge`, the

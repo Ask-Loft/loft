@@ -1,23 +1,25 @@
 //! The git contract of the calls with which Yard Client learns which commit of a base branch merged
 //! a Yard Log's own branch: the commits of a revision's first-parent chain that another does not
-//! reach, and those of them that changed the Yard Log. A branch cut from another carries its Yard
-//! Log, and may be merged first. Real git in a scratch repository and the Software Plant's git
-//! simulator must answer them alike, byte for byte, and tell the store alike with which commit each
-//! branch was merged, and which was not, one rewritten since among them ([`rewritten`]).
+//! reach, those of them that changed the Yard Log, and the newest commit two revisions both hold. A
+//! branch cut from another carries its Yard Log, and may be merged first, or rewritten since
+//! ([`rewritten`]); a base branch may take over its own commits unchanged ([`took_over`]). Real git
+//! and the Software Plant's git simulator must answer them alike, byte for byte, and tell the store
+//! alike with which commit each branch was merged, and which was not.
 
 mod rewritten;
+mod took_over;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::common::{
-    OURS, Scratch, commits, dated, descending, initialized, reply, root_file, root_text, simulated,
-    unborn,
+    ABSENT, OURS, Scratch, commits, dated, descending, initialized, reply, root_file, root_text,
+    simulated, unborn,
 };
 use software_plant::GitScenario;
 use software_plant::real_git::{git, git_output, real_git};
-use yardlog_store::ancestry::{Arrival, CHAIN, CHANGED};
+use yardlog_store::ancestry::{Arrival, CHAIN, CHANGED, COMMON_COMMIT};
 use yardlog_store::git::YardGit;
 
 /// When every commit on a branch is made, in seconds.
@@ -79,6 +81,12 @@ fn root(name: &str) -> String {
     format!(".yard/feat/{name}/yardlog.yaml")
 }
 
+/// The id of the commit `revision` names in `repo`.
+fn id(repo: &Path, revision: &str) -> String {
+    let printed = git_output(repo, &["rev-parse", revision]).stdout;
+    String::from_utf8(printed).unwrap().trim_end().to_owned()
+}
+
 /// The repository being built, on whichever branch the last step left checked out.
 struct Built<'a> {
     dir: &'a Scratch,
@@ -101,10 +109,9 @@ impl Built<'_> {
     fn onto(&self, into: &str, call: &[&str]) -> Arrival {
         self.git(&["switch", "--quiet", into]);
         dated(&self.repo, MERGED, call);
-        let tip = git_output(&self.repo, &["rev-parse", "HEAD"]).stdout;
-        let tip = String::from_utf8(tip).unwrap();
+        let tip = id(&self.repo, "HEAD");
         let mut all = commits(&self.repo).into_iter();
-        all.find(|each| each.commit == tip.trim_end()).unwrap()
+        all.find(|each| each.commit == tip).unwrap()
     }
 
     /// Merges the branch of the Yard Log `name` into `main` by a merge commit.
@@ -231,8 +238,11 @@ fn merged_later(built: &Built) -> BTreeMap<&'static str, Arrival> {
     own
 }
 
-/// A repository on `main` that holds each Yard Log of [`UNMERGED`] and [`OWN`], and the commit that
-/// merged the branch of each of the latter.
+/// A branch that shares no commit with `main`.
+const LONE: &str = "lone";
+
+/// A repository on `main` that holds each Yard Log of [`UNMERGED`] and [`OWN`], beside the branch
+/// [`LONE`], and the commit that merged the branch of each of the latter.
 fn merged(dir: &Scratch) -> (PathBuf, BTreeMap<&'static str, Arrival>) {
     let repo = initialized(dir, "repo");
     let built = Built { dir, repo };
@@ -240,6 +250,10 @@ fn merged(dir: &Scratch) -> (PathBuf, BTreeMap<&'static str, Arrival>) {
     unmerged(&built);
     let mut own = merged_first(&built);
     own.append(&mut merged_later(&built));
+    built.git(&["switch", "--quiet", "--orphan", LONE]);
+    built.commit("lone.txt", "lone");
+    built.commit("lone.txt", "more");
+    built.git(&["switch", "--quiet", "main"]);
     (built.repo, own)
 }
 
@@ -334,27 +348,91 @@ fn changed_call(other: &str, revision: &str, name: &str) -> Vec<String> {
     call.map(str::to_owned).collect()
 }
 
+fn common_commit_call(one: &str, other: &str) -> Vec<String> {
+    let call = COMMON_COMMIT.into_iter().chain([one, other]);
+    call.map(str::to_owned).collect()
+}
+
+/// The revisions of which it is asked which commit they and `main` both hold: each branch of a Yard
+/// Log, by its name and named in full, the branch checked out, one that shares no commit with it,
+/// and those that name no commit, by a name or by a commit id.
+fn compared() -> Vec<String> {
+    let own = UNMERGED.into_iter().chain(OWN).map(branch);
+    let own = own.flat_map(|branch| [format!("refs/heads/{branch}"), branch]);
+    let others = ["main", LONE, "missing", "refs/heads/missing"];
+    own.chain(others.into_iter().chain(ABSENT).map(str::to_owned))
+        .collect()
+}
+
+#[test]
+fn the_simulator_answers_which_commit_two_revisions_both_hold_as_real_git_does() {
+    let repository = Scratch::new();
+    let (dir, _) = merged(&repository);
+    let mut calls = vec![
+        common_commit_call("main", "HEAD"),
+        common_commit_call(LONE, "HEAD"),
+        common_commit_call("missing", "gone"),
+    ];
+    for absent in ABSENT {
+        calls.push(common_commit_call("missing", absent));
+        calls.push(common_commit_call(absent, "missing"));
+    }
+    for revision in compared() {
+        calls.push(common_commit_call("main", &revision));
+        calls.push(common_commit_call(&revision, "main"));
+    }
+    for Arrival { commit, .. } in commits(&dir) {
+        calls.push(common_commit_call(&commit, "main"));
+        calls.push(common_commit_call(&commit, &branch("both")));
+    }
+    answer_alike(&dir, &scripted(&dir), &calls);
+}
+
+#[test]
+fn the_store_learns_the_same_common_commits_from_the_simulator_and_real_git() {
+    let repository = Scratch::new();
+    let (dir, _) = merged(&repository);
+    let plant = Scratch::new();
+    let id = |revision: &str| Some(id(&dir, revision));
+    let own = format!("refs/heads/{}", branch("own"));
+    for git in [
+        YardGit::from_command(real_git),
+        simulated(&scripted(&dir), &plant.0),
+    ] {
+        let shared = |one: &str, other: &str| git.merge_base(&dir, one, other).unwrap();
+        // The commit that `main` merged, neither the merge commit nor what came after it.
+        assert_eq!(shared("main", &own), id("feat/own~1"));
+        assert_eq!(shared(&own, "main"), id("feat/own~1"));
+        assert_eq!(shared("main", "HEAD"), id("main"));
+        let named = [LONE, "missing", "refs/heads/feat/gone", "", "--all"];
+        for none in named.into_iter().chain(ABSENT) {
+            assert_eq!(shared("main", none), None, "{none}");
+            assert_eq!(shared(none, "main"), None, "{none}");
+        }
+    }
+}
+
 #[test]
 fn the_simulator_answers_how_commits_descend_from_each_other_as_real_git_does() {
     let repository = Scratch::new();
     let (dir, _) = merged(&repository);
-    let mut calls = vec![
-        chain_call("missing", "main"),
-        chain_call("main", "missing"),
-        changed_call("missing", "main", "own"),
-        changed_call("main", "missing", "own"),
-    ];
-    let all = commits(&dir);
-    for commit in &all {
+    let mut calls = vec![chain_call(ABSENT[0], ABSENT[1])];
+    for unknown in ["missing"].into_iter().chain(ABSENT) {
+        calls.push(chain_call(unknown, "main"));
+        calls.push(chain_call("main", unknown));
+        calls.push(changed_call(unknown, "main", "own"));
+        calls.push(changed_call("main", unknown, "own"));
+        calls.push(chain_call("missing", unknown));
+        calls.push(chain_call(unknown, "missing"));
+    }
+    for commit in commits(&dir) {
         calls.push(chain_call(&commit.commit, "main"));
     }
-    let start = all.iter().find(|commit| commit.parents.is_empty());
-    let start = &start.unwrap().commit;
     for name in UNMERGED.into_iter().chain(OWN) {
         let own = format!("refs/heads/{}", branch(name));
         calls.push(chain_call("main", &own));
-        calls.push(changed_call(start, "main", name));
-        calls.push(changed_call(start, &own, name));
+        calls.push(changed_call(LONE, "main", name));
+        calls.push(changed_call(LONE, &own, name));
     }
     answer_alike(&dir, &scripted(&dir), &calls);
 }
@@ -366,6 +444,8 @@ fn before_the_first_commit_the_simulator_and_real_git_find_no_commit_to_start_fr
     let calls = [
         chain_call("main", "main"),
         changed_call("main", "main", "own"),
+        common_commit_call("main", "main"),
+        common_commit_call("refs/heads/main", "HEAD"),
     ];
     answer_alike(&unborn(&repository), &scenario, &calls);
 }
@@ -375,6 +455,7 @@ fn outside_a_repository_the_simulator_and_real_git_tell_nothing_of_how_commits_d
     let calls = [
         chain_call("main", "main"),
         changed_call("main", "main", "own"),
+        common_commit_call("main", "main"),
     ];
     answer_alike(
         &Scratch::new().0,

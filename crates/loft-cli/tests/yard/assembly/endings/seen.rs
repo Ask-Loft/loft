@@ -8,16 +8,13 @@ use serde_json::json;
 use software_plant::{Clock, GitScenario};
 
 use super::{
-    approved_to_ship, at_qa, last_cycle, merged_by, merging, on_its_base, page_read, paths, pr,
-    publish, read_at,
+    NOTE, approved_to_ship, at_qa, last_cycle, merged_by, merging, on_its_base, page_read, paths,
+    pr, publish, published, read_at,
 };
 use crate::common::EPOCH;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{BRANCH, Yard, block, closed, cut_and_merged, document, on_head};
 use crate::yard::assembly::{STARTED, commit, start};
-
-/// A note the agent writes at Ship.
-const NOTE: &str = r#"[{"id":"pushed","kind":"note","stage":"ship","markdown":"Pushed."}]"#;
 
 #[test]
 fn a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch() {
@@ -68,20 +65,6 @@ fn the_cycle_a_seen_merge_ends_records_the_head_and_the_commits_made_in_it() {
     assert_eq!(commits.len(), 1, "{end}");
     assert_eq!(commits[0]["hash"], pushed);
     assert_eq!(commits[0]["subject"], "Note the release");
-}
-
-#[test]
-fn a_branch_the_base_took_over_unchanged_records_the_commit_checked_out_at_the_last_change() {
-    let mut yard = approved_to_ship();
-    yard.clock = Clock::fixed(EPOCH + 600);
-    assert_eq!(yard.write("s1", NOTE, &[])["outcome"], "written");
-    merged_by(&mut yard, "c0c0c0c", EPOCH - 100);
-    let read = read_at(&mut yard, 5_000);
-    let merged = &read["yardLog"]["assembly"]["merged"];
-    assert_eq!(merged["commit"], STARTED, "{merged}");
-    assert_eq!(merged["mergedAt"], "2026-01-01T00:10:00Z");
-    assert_eq!(merged["source"], "base");
-    assert_eq!(last_cycle(&read)["atWork"], 600);
 }
 
 #[test]
@@ -317,31 +300,6 @@ fn the_page_s_read_from_the_assembly_s_own_worktree_where_git_names_no_person_le
     // An agent's command names who records it.
     let later = read_at(&mut yard, 5_000);
     assert_eq!(later["yardLog"]["assembly"]["merged"]["commit"], "3e3e3e3");
-}
-
-/// Records a publish in the Yard Log of `branch` from the tree of `yard`, after asserting that it
-/// was recorded.
-fn published(yard: &Yard, branch: &str) {
-    let (output, recorded) = publish(yard, branch);
-    assert_eq!(output.status.code(), Some(0), "{recorded}");
-}
-
-#[test]
-fn a_publish_from_the_base_branch_after_a_fast_forward_records_the_commit_that_added_yard_log() {
-    let mut yard = approved_to_ship();
-    let paths = paths(&yard);
-    yard.clock = Clock::fixed(EPOCH + 600);
-    assert_eq!(yard.write("s1", NOTE, &[])["outcome"], "written");
-    yard.git = merging(on_head(&paths.base), &paths, "c0c0c0c", EPOCH - 100);
-    // Other work lands on the base branch after the fast-forward.
-    let later = "ba5eba5eba5eba5eba5eba5eba5eba5eba5eba5e";
-    commit(&mut yard, later, 1_767_229_000, "later work", "README.md");
-    yard.clock = Clock::fixed(EPOCH + 4_000);
-    published(&yard, &paths.branch);
-    let read = page_read(&yard, &paths.branch);
-    let merged = &read["yardLog"]["assembly"]["merged"];
-    assert_eq!(merged["commit"], "c0c0c0c", "{merged}");
-    assert_eq!(merged["mergedAt"], "2026-01-01T00:10:00Z");
 }
 
 #[test]

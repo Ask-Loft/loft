@@ -1,13 +1,15 @@
 //! The calls with which Yard Client learns whose commits came to a branch, as the git simulator
 //! answers them from the commits and the tips a scenario gives: the commits of a revision's
-//! first-parent chain that another does not reach, those of them that changed a path, the commits a
-//! local branch's tip once was, and how many commits of a revision make a change another lacks.
+//! first-parent chain that another does not reach, those of them that changed a path, the newest
+//! commit that two revisions both reach, the commits a local branch's tip once was, and how many
+//! commits of a revision make a change another lacks.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
 use super::Reply;
+use super::base::not_an_object;
 
 /// The calls that read how commits descend from each other.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -17,6 +19,9 @@ pub enum AncestryCall {
     Chain,
     /// `git rev-list --first-parent <revision>..<revision> -- <path>`
     Changed,
+    /// `git merge-base <revision> <revision>`, the first of them other than `HEAD`, whose call the
+    /// base commit's scenario answers
+    CommonCommit,
     /// `git rev-list -g refs/heads/<branch> --`
     PastTips,
     /// `git rev-list --count --cherry-pick --right-only --no-merges <revision>...<revision> --`
@@ -156,6 +161,11 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(AncestryCall, Vec<&'a str>)
                 vec![other, revision, from_top(path)?],
             ))
         }
+        ["merge-base", one, other]
+            if *one != "HEAD" && !one.starts_with('-') && !other.starts_with('-') =>
+        {
+            Some((AncestryCall::CommonCommit, vec![one, other]))
+        }
         ["rev-list", "-g", reference, "--"] if reference.starts_with("refs/heads/") => {
             Some((AncestryCall::PastTips, vec![*reference]))
         }
@@ -183,33 +193,67 @@ pub(super) fn answer<'a>(
     ancestry: &Ancestry,
     named: impl Fn(&'a str) -> Option<&'a str>,
 ) -> Reply {
-    let both = |dots: &str| {
-        let (other, revision) = (operands[0], operands[1]);
-        (named(other).zip(named(revision))).ok_or_else(|| format!("{other}{dots}{revision}"))
-    };
-    let lines: Result<String, String> = match call {
-        AncestryCall::Chain => both("..").map(|(from, to)| {
-            let chain = ancestry.chain(from, to).into_iter();
-            chain.map(|commit| dated(ancestry, commit)).collect()
-        }),
-        AncestryCall::Changed => both("..").map(|(from, to)| {
-            let chain = ancestry.chain(from, to).into_iter();
-            chain
-                .filter(|commit| ancestry.changes(commit, operands[2]))
-                .flat_map(|commit| [commit, "\n"])
-                .collect()
-        }),
-        AncestryCall::Unmatched => {
-            both("...").map(|(from, to)| format!("{}\n", ancestry.unmatched(from, to)))
-        }
-        AncestryCall::PastTips => named(operands[0])
-            .map(|branch| ancestry.past_tips_of(branch))
-            .ok_or_else(|| operands[0].to_owned()),
-    };
-    match lines {
-        Ok(lines) => Reply::ok(lines),
-        Err(unknown) => Reply::fail(128, format!("fatal: bad revision '{unknown}'\n")),
+    if call == AncestryCall::PastTips {
+        return match named(operands[0]) {
+            Some(branch) => Reply::ok(ancestry.past_tips_of(branch)),
+            None => Reply::fail(128, format!("fatal: bad revision '{}'\n", operands[0])),
+        };
     }
+    let (one, other) = (operands[0], operands[1]);
+    let Some((from, to)) = named(one).zip(named(other)) else {
+        return unknown(call, one, other, named);
+    };
+    let lines: String = match call {
+        AncestryCall::CommonCommit => return common_commit(ancestry, from, to),
+        AncestryCall::Chain => (ancestry.chain(from, to).into_iter())
+            .map(|commit| dated(ancestry, commit))
+            .collect(),
+        AncestryCall::Changed => (ancestry.chain(from, to).into_iter())
+            .filter(|commit| ancestry.changes(commit, operands[2]))
+            .flat_map(|commit| [commit, "\n"])
+            .collect(),
+        AncestryCall::Unmatched => format!("{}\n", ancestry.unmatched(from, to)),
+        AncestryCall::PastTips => ancestry.past_tips_of(from),
+    };
+    Reply::ok(lines)
+}
+
+/// What git answers to a call of two revisions, `one` and `other`, either of which names no commit
+/// the scenario gives, where `named` gives the name a scenario scripts a revision under. A range
+/// whose ends both name a commit or are full commit ids is invalid, and any other names a bad
+/// revision; `merge-base` tells of the first of its revisions that names no commit.
+fn unknown<'a>(
+    call: AncestryCall,
+    one: &'a str,
+    other: &'a str,
+    named: impl Fn(&'a str) -> Option<&'a str>,
+) -> Reply {
+    let ids_alone = [one, other]
+        .into_iter()
+        .all(|end| named(end).is_some() || full_id(end));
+    let message = match call {
+        AncestryCall::CommonCommit => {
+            let unknown = if named(one).is_none() { one } else { other };
+            if !full_id(unknown) {
+                return not_an_object(unknown);
+            }
+            format!("fatal: Not a valid commit name {unknown}\n")
+        }
+        AncestryCall::Unmatched if ids_alone => {
+            format!("fatal: Invalid symmetric difference expression {one}...{other}\n")
+        }
+        AncestryCall::Unmatched => format!("fatal: bad revision '{one}...{other}'\n"),
+        _ if ids_alone => format!("fatal: Invalid revision range {one}..{other}\n"),
+        _ => format!("fatal: bad revision '{one}..{other}'\n"),
+    };
+    Reply::fail(128, message)
+}
+
+/// Whether git reads `revision` as a full commit id, 40 hexadecimal digits in either case, which it
+/// looks up as an object and never as a name; for one it does not hold, it answers with its
+/// messages for an object it lacks rather than for a name that names nothing.
+pub(super) fn full_id(revision: &str) -> bool {
+    revision.len() == 40 && revision.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
 /// The line `rev-list --parents --timestamp` prints of `commit`: the time it was made at, its id
@@ -219,4 +263,20 @@ fn dated(ancestry: &Ancestry, commit: &str) -> String {
     let mut words = vec![at.to_string(), commit.to_owned()];
     words.extend_from_slice(ancestry.parents(commit));
     words.join(" ") + "\n"
+}
+
+/// What `merge-base <one> <other>` prints: the newest commit both reach, the one of those that
+/// reaches every other, on a line; nothing, exiting 1, where they share none, as for a revision
+/// whose commit the scenario does not give. A history that crossed merges, where no common commit
+/// reaches every other, is more than a scenario can ask of it.
+fn common_commit(ancestry: &Ancestry, one: &str, other: &str) -> Reply {
+    if !ancestry.knows(one) || !ancestry.knows(other) {
+        return Reply::fail(1, "");
+    }
+    let [one, other] = [one, other].map(|revision| ancestry.reached(ancestry.commit(revision)));
+    let newest = (one.intersection(&other)).max_by_key(|commit| ancestry.reached(commit).len());
+    match newest {
+        Some(commit) => Reply::ok(format!("{commit}\n")),
+        None => Reply::fail(1, ""),
+    }
 }

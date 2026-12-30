@@ -108,13 +108,13 @@ fn attempt(dir: &Path, args: PrArgs) -> Result<(&'static str, Value), Failure> {
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
         let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
-        let arrival = if by_hand {
-            branch.arrival(&log).map_err(Unapplied::Failed)?
+        let shown = if by_hand {
+            branch.shown(&log, false).map_err(Unapplied::Failed)?
         } else {
             None
         };
         // Dated before the pull request is recorded, which is a change to Yard Log of its own.
-        let merge = arrival.map(|seen| ship::merge_from_base(&log, seen, facts.head.clone()));
+        let merge = shown.map(|(seen, took)| ship::merge_from_base(&log, seen, took));
         let (key, _) = pull(&mut log, &record, &facts)
             .map_err(|unshipped| Unapplied::Refused(refusal(&unshipped)))?;
         if let Some(merge) = merge {

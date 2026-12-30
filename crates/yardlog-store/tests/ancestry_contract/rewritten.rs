@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use super::{Built, answer_alike, branch, bringing, graph, merged, root, tips};
-use crate::common::{OURS, Scratch, commits, initialized, root_file, simulated, unborn};
+use crate::common::{ABSENT, OURS, Scratch, commits, initialized, root_file, simulated, unborn};
 use software_plant::GitScenario;
 use software_plant::real_git::{git_output, real_git};
 use yardlog_store::ancestry::{Arrival, PAST_TIPS, UNMATCHED};
@@ -142,13 +142,20 @@ fn unmatched_call(other: &str, revision: &str) -> Vec<String> {
     call.map(str::to_owned).collect()
 }
 
-/// The calls asked of each branch of `repo`, and of what names no commit there.
+/// The calls asked of each branch of `repo`, and of what names no commit there, by a name or by a
+/// commit id.
 fn calls(repo: &Path) -> Vec<Vec<String>> {
     let mut calls = vec![
         past_tips_call("missing"),
         unmatched_call("main", "missing"),
         unmatched_call("missing", "main"),
+        unmatched_call(ABSENT[0], ABSENT[1]),
     ];
+    for absent in ABSENT {
+        calls.push(past_tips_call(absent));
+        calls.push(unmatched_call("main", absent));
+        calls.push(unmatched_call(absent, "missing"));
+    }
     for (branch, _) in tips(repo) {
         let own = format!("refs/heads/{branch}");
         calls.push(past_tips_call(&branch));

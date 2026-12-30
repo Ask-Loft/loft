@@ -1,7 +1,8 @@
 //! What git tells of how a Yard Log reached a branch and whose commits came with it: the commit
-//! that brought it in, and the commit that merged the branch it is the Yard Log of, which a branch
-//! cut from that one may have come before, and which may have been rewritten since; and the calls it
-//! is asked with, and how their answers read.
+//! that brought it in, the commit that merged the branch it is the Yard Log of, which a branch cut
+//! from that one may have come before and which may have been rewritten since, and whether a branch
+//! took over the commits of that one unchanged, as a fast-forward does; and the calls it is asked
+//! with, and how their answers read.
 
 use std::path::Path;
 
@@ -36,7 +37,7 @@ pub const BROUGHT: [&str; 12] = [
 /// Each commit of a revision's first-parent chain that another does not reach, newest first, one
 /// per line after its committer time in seconds and before its parents, completed by
 /// `<another>..<revision>` and `--`; nothing where the other reaches the revision, and exit 128,
-/// `bad revision`, where either names no commit.
+/// `bad revision`, where either is a name that names no commit.
 pub const CHAIN: [&str; 4] = ["rev-list", "--first-parent", "--parents", "--timestamp"];
 /// The id of each of those commits that changed a path, a merge read against its first parent,
 /// completed by `<another>..<revision>`, `--` and the path; exit 128 as for [`CHAIN`].
@@ -54,6 +55,18 @@ pub const UNMATCHED: [&str; 5] = [
     "--cherry-pick",
     "--right-only",
     "--no-merges",
+];
+/// The newest commit two revisions both hold, completed by both; exit 1, with no message, where
+/// they share no history.
+pub const COMMON_COMMIT: [&str; 1] = ["merge-base"];
+/// The starts of git's messages for a revision of [`BROUGHT`] that names no commit it holds: a
+/// name, and a full commit id, which git looks up as an object, as a clone that never fetched the
+/// commit a cycle recorded does.
+const NO_REVISION: [&str; 2] = [BAD_REVISION, "fatal: bad object"];
+/// The same for [`COMMON_COMMIT`], told of the first of its revisions that names no commit.
+const NOT_AN_OBJECT: [&str; 2] = [
+    "fatal: Not a valid object name",
+    "fatal: Not a valid commit name",
 ];
 
 /// The commit that brought Yard Log to a branch, or that merged the branch it is the Yard Log of:
@@ -78,11 +91,19 @@ impl Arrival {
     }
 }
 
+/// An Assembly's head as git is asked of it: the revisions that may stand for it, the first one
+/// that holds Yard Log deciding, and the head that the cycle under way recorded at its start.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Heads<'a> {
+    pub names: &'a [&'a str],
+    pub recorded: Option<&'a str>,
+}
+
 impl YardGit {
     /// The commit that brought the Yard Log whose root is `root` to `revision`, which holds it
     /// ([`Self::holds`]): the latest of its first-parent chain, so that a merge reverted and made
-    /// again counts as the later one. None where no commit brought it, before the first commit, or
-    /// for a revision that would read as an option.
+    /// again counts as the later one. None where no commit brought it, before the first commit, for
+    /// a revision that names no commit git holds, or for one that would read as an option.
     ///
     /// # Errors
     ///
@@ -94,7 +115,7 @@ impl YardGit {
         revision: &str,
         root: &RootFile,
     ) -> Result<Option<Arrival>, YardStoreError> {
-        if revision.is_empty() || revision.starts_with('-') {
+        if no_revision(revision) {
             return Ok(None);
         }
         let (key, path) = (format!("-S{}", root.key), root.pathspec());
@@ -102,7 +123,7 @@ impl YardGit {
             .into_iter()
             .chain([key.as_str(), revision, "--", path.as_str()])
             .collect();
-        let told = self.told(dir, &call, BAD_REVISION)?.unwrap_or_default();
+        let told = self.told(dir, &call, &NO_REVISION)?.unwrap_or_default();
         (told.lines().next())
             .map(|line| arrival(line).ok_or_else(|| no_arrival(&call, line)))
             .transpose()
@@ -163,6 +184,101 @@ impl YardGit {
         Ok(merge.cloned())
     }
 
+    /// Where the base branch `base` took over unchanged the commits of the branch whose Yard Log
+    /// has the root `root`, as a fast-forward does, the newest commit that both it and the head
+    /// hold: the first of `heads.names` that Yard Log reached stands for the head, and `base` took
+    /// them over where `arrival`, the commit that shows the merge ([`Self::own_merge`]), is one of
+    /// that head's first-parent chain, and is no merge commit or one the recorded head already
+    /// holds. None where it is not of that chain, as where a merge commit or a squash merged the
+    /// branch, even where the head reaches the merge commit through a merge of `base` back into it;
+    /// none where the head took over the merge commit itself after the recorded head; and none
+    /// where Yard Log reached none of the heads.
+    ///
+    /// # Errors
+    ///
+    /// `dir` is in no repository, or git fails, cannot be run or prints what is no commit and
+    /// time, or no commit.
+    pub fn took_over(
+        &self,
+        dir: &Path,
+        base: &str,
+        heads: &Heads,
+        root: &RootFile,
+        arrival: &Arrival,
+    ) -> Result<Option<String>, YardStoreError> {
+        for head in heads.names {
+            let Some(own) = self.reached(dir, head, root)? else {
+                continue;
+            };
+            let of_its_chain = own.commit == arrival.commit || self.leads_to(dir, arrival, head)?;
+            if !of_its_chain || !self.unmerged(dir, arrival, heads.recorded)? {
+                return Ok(None);
+            }
+            let both = self.merge_base(dir, base, head)?;
+            return Ok(Some(both.unwrap_or_else(|| arrival.commit.clone())));
+        }
+        Ok(None)
+    }
+
+    /// Whether `commit`, which has a parent, is one of `head`'s first-parent chain; no for one that
+    /// has none.
+    fn leads_to(&self, dir: &Path, commit: &Arrival, head: &str) -> Result<bool, YardStoreError> {
+        let Some(before) = commit.parents.first() else {
+            return Ok(false);
+        };
+        let since = self.chain(dir, before, head)?;
+        Ok(since.iter().any(|own| own.commit == commit.commit))
+    }
+
+    /// Whether `arrival`, a commit of both a base branch's first-parent chain and a head's, came to
+    /// the base branch with the head's commits: it is no merge commit, or the head `recorded`
+    /// before the base branch took it over already holds it.
+    fn unmerged(
+        &self,
+        dir: &Path,
+        arrival: &Arrival,
+        recorded: Option<&str>,
+    ) -> Result<bool, YardStoreError> {
+        if !arrival.is_merge() {
+            return Ok(true);
+        }
+        let Some(recorded) = recorded else {
+            return Ok(false);
+        };
+        let both = self.merge_base(dir, &arrival.commit, recorded)?;
+        Ok(both.as_ref() == Some(&arrival.commit))
+    }
+
+    /// The newest commit that both `one` and `other` hold, such as the commit of an Assembly's
+    /// branch that its base branch took over; none where they share no history, where either
+    /// names no commit git holds, or where either would read as an option.
+    ///
+    /// # Errors
+    ///
+    /// `dir` is in no repository, or git fails, cannot be run or prints what is no commit.
+    pub fn merge_base(
+        &self,
+        dir: &Path,
+        one: &str,
+        other: &str,
+    ) -> Result<Option<String>, YardStoreError> {
+        if no_revision(one) || no_revision(other) {
+            return Ok(None);
+        }
+        let call: Vec<&str> = COMMON_COMMIT.into_iter().chain([one, other]).collect();
+        let Some(told) = self.told(dir, &call, &NOT_AN_OBJECT)? else {
+            return Ok(None);
+        };
+        let commit = told.trim_end();
+        if !is_commit(commit) {
+            return Err(YardStoreError::Answer {
+                call: call.join(" "),
+                answer: format!("`{commit}` is no commit"),
+            });
+        }
+        Ok(Some(commit.to_owned()))
+    }
+
     /// Whether `base` holds all the work of `branch`, of whose first-parent chain `made` commits
     /// were not in `base` before Yard Log came: `base` holds every commit of it now, or holds none
     /// of those though it holds the same change as each, as where the forge rebased its copy of the
@@ -183,7 +299,7 @@ impl YardGit {
     /// [`PAST_TIPS`] prints them; none where it is no branch.
     fn past_tips(&self, dir: &Path, branch: &str) -> Result<Vec<String>, YardStoreError> {
         let call: Vec<&str> = PAST_TIPS.into_iter().chain([branch, "--"]).collect();
-        let told = self.told(dir, &call, BAD_REVISION)?.unwrap_or_default();
+        let told = self.told(dir, &call, &[BAD_REVISION])?.unwrap_or_default();
         Ok(told.lines().map(str::to_owned).collect())
     }
 
@@ -194,7 +310,7 @@ impl YardGit {
         let call: Vec<&str> = (UNMATCHED.into_iter())
             .chain([range.as_str(), "--"])
             .collect();
-        let Some(told) = self.told(dir, &call, BAD_REVISION)? else {
+        let Some(told) = self.told(dir, &call, &[BAD_REVISION])? else {
             return Ok(0);
         };
         (told.trim_end().parse()).map_err(|_| YardStoreError::Answer {
@@ -204,7 +320,8 @@ impl YardGit {
     }
 
     /// The commits of `revision`'s first-parent chain that `other` does not reach, newest first, as
-    /// [`CHAIN`] prints them; none where either names no commit.
+    /// [`CHAIN`] prints them; none where either is a name that names no commit. It is asked of a
+    /// commit id only where git gave that id, or found Yard Log on that commit.
     fn chain(
         &self,
         dir: &Path,
@@ -213,14 +330,15 @@ impl YardGit {
     ) -> Result<Vec<Arrival>, YardStoreError> {
         let range = format!("{other}..{revision}");
         let call: Vec<&str> = CHAIN.into_iter().chain([range.as_str(), "--"]).collect();
-        let told = self.told(dir, &call, BAD_REVISION)?.unwrap_or_default();
+        let told = self.told(dir, &call, &[BAD_REVISION])?.unwrap_or_default();
         told.lines()
             .map(|line| listed(line).ok_or_else(|| no_arrival(&call, line)))
             .collect()
     }
 
     /// The ids of the commits of `revision`'s first-parent chain that `other` does not reach and
-    /// that changed the root `root`, as [`CHANGED`] prints them; none where either names no commit.
+    /// that changed the root `root`, as [`CHANGED`] prints them; none where either is a name that
+    /// names no commit, as for [`Self::chain`].
     fn changed(
         &self,
         dir: &Path,
@@ -233,9 +351,14 @@ impl YardGit {
             .into_iter()
             .chain([range.as_str(), "--", path.as_str()])
             .collect();
-        let told = self.told(dir, &call, BAD_REVISION)?.unwrap_or_default();
+        let told = self.told(dir, &call, &[BAD_REVISION])?.unwrap_or_default();
         Ok(told.lines().map(str::to_owned).collect())
     }
+}
+
+/// Whether `revision` is empty or would read as an option.
+fn no_revision(revision: &str) -> bool {
+    revision.is_empty() || revision.starts_with('-')
 }
 
 /// The commit a line of [`BROUGHT`] gives; none where it gives no commit and time.
@@ -260,12 +383,16 @@ fn commit_made<'a>(
     parents: impl Iterator<Item = &'a str>,
 ) -> Option<Arrival> {
     let at = Time::from_unix_seconds(seconds.parse().ok()?).ok()?;
-    let is_id = !commit.is_empty() && commit.bytes().all(|byte| byte.is_ascii_hexdigit());
-    is_id.then(|| Arrival {
+    is_commit(commit).then(|| Arrival {
         commit: commit.to_owned(),
         at,
         parents: parents.map(str::to_owned).collect(),
     })
+}
+
+/// Whether git printed `text` as the id of a commit.
+fn is_commit(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
 /// The error of a `line` that git printed for `call` and that gives no commit and time.

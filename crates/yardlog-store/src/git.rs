@@ -107,6 +107,7 @@ impl YardGit {
         }
     }
 
+    /// What git answers to `call` in `dir`, which must be in a repository.
     fn run(&self, dir: &Path, call: &[&str]) -> Result<Output, YardStoreError> {
         let output = self.git.run(dir, call)?;
         if outside_a_repository(&output) {
@@ -126,20 +127,20 @@ impl YardGit {
         Ok(String::from_utf8_lossy(&printed).into_owned())
     }
 
-    /// What a call that reads revisions printed; none where git's message starts with `unknown`, as
-    /// for a revision that names no commit.
+    /// What a call that reads revisions printed; none where git's message starts with one of
+    /// `unknown`, as for a revision that names no commit, or where the call found nothing, exit 1.
     pub(crate) fn told(
         &self,
         dir: &Path,
         call: &[&str],
-        unknown: &str,
+        unknown: &[&str],
     ) -> Result<Option<String>, YardStoreError> {
         let output = self.run(dir, call)?;
-        if said(&output, unknown) {
+        if unknown.iter().any(|start| said(&output, start)) {
             return Ok(None);
         }
-        let printed = succeeded(call, output)?;
-        Ok(Some(String::from_utf8_lossy(&printed).into_owned()))
+        let printed = if_found(call, output)?;
+        Ok(printed.map(|out| String::from_utf8_lossy(&out).into_owned()))
     }
 
     /// Whether a call that answers with its exit code alone says yes (0) or no (1).

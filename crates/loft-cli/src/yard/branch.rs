@@ -8,11 +8,12 @@
 use std::path::Path;
 
 use serde_json::{Value, json};
+use yardlog::record::assembly::Assembly;
 use yardlog::record::keys::YardLogKey;
 use yardlog::write::Facts;
 use yardlog::write::ship::{self, Seen};
 use yardlog::{Actor, Time, YardLog};
-use yardlog_store::ancestry::Arrival;
+use yardlog_store::ancestry::{Arrival, Heads};
 use yardlog_store::git::YardGit;
 use yardlog_store::{Held, Place, YardStore, YardStoreError};
 
@@ -125,12 +126,11 @@ impl Branch {
         let tree = self.tree();
         let person = self.git.person(tree)?;
         let head = self.git.head(tree)?;
-        let since = assembly.current().and_then(|cycle| cycle.head.clone());
+        let since = cycle_head(assembly);
         let commits = match &head {
-            Some(head) if since.as_ref() != Some(head) => self
-                .git
-                .commits(tree, since.as_deref())?
-                .unwrap_or_default(),
+            Some(head) if since != Some(head.as_str()) => {
+                self.git.commits(tree, since)?.unwrap_or_default()
+            }
             _ => Vec::new(),
         };
         Ok(Facts {
@@ -207,13 +207,12 @@ impl Branch {
     /// branch holds Yard Log. The worktree is on the Assembly's own branch, which it may have left
     /// since a run whose end is recorded now began, or `from_base`, a publish that checked its
     /// branch itself. Only on the Assembly's own branch does the end of the cycle record the head
-    /// and the commits, and a fast-forward the commit checked out: the commit a worktree on the
-    /// base branch checks out is that branch's own.
+    /// and the commits: the commit a worktree on the base branch checks out is that branch's own.
     fn sighted(&self, log: &YardLog, from_base: bool) -> Result<Option<Sighting>, Failure> {
         if !ship::awaits_merge(log) {
             return Ok(None);
         }
-        let Some(arrival) = self.arrival(log)? else {
+        let Some(shown) = self.shown(log, from_base)? else {
             return Ok(None);
         };
         let facts = if from_base {
@@ -226,22 +225,48 @@ impl Branch {
         } else {
             self.facts(Some(log), None)?
         };
-        Ok(Some(Sighting { arrival, facts }))
+        Ok(Some(Sighting { shown, facts }))
     }
 
-    /// The commit that merged this branch, whose Yard Log is `log`, into its base branch, at its
-    /// committer time: what [`ship::merge_from_base`] dates the merge by.
-    pub fn arrival(&self, log: &YardLog) -> Result<Option<Seen>, Failure> {
-        let merge = self.merge_into(&log.root.base, log.root.key)?;
-        Ok(merge.map(|merge| (merge.commit, merge.at)))
+    /// The merge that the base branch of the Assembly whose Yard Log is `log` shows, where that
+    /// branch holds Yard Log and the Assembly's branch was merged into it. The Assembly's head is
+    /// its branch, the one checked out unless `from_base`, named in full so that no tag of its name
+    /// stands for it; for `from_base`, the head the cycle under way recorded at its start where Yard
+    /// Log reached no such branch, as once the branch is deleted. That recorded head also tells a
+    /// merge commit the branch held before the cycle, as from a pull, from one the base branch made.
+    pub fn shown(&self, log: &YardLog, from_base: bool) -> Result<Option<Shown>, Failure> {
+        let (tree, base) = (self.tree(), &log.root.base);
+        let Some(arrival) = self.merge_into(base, log.root.key)? else {
+            return Ok(None);
+        };
+        let root = self.store.root_file(log.root.key);
+        let recorded = log.assembly().and_then(cycle_head);
+        let branch = format!("refs/heads/{}", self.store.branch());
+        let mut names = vec![branch.as_str()];
+        names.extend(from_base.then_some(recorded).flatten());
+        let heads = Heads {
+            names: &names,
+            recorded,
+        };
+        let took_over = (self.git).took_over(tree, base, &heads, &root, &arrival)?;
+        Ok(Some(((arrival.commit, arrival.at), took_over)))
     }
 }
 
-/// What git shows of an Assembly's merge, read before Yard Log's lock is taken: the commit of the
-/// base branch that merged its branch ([`Branch::arrival`]), and what the end of the cycle is
-/// given, the commit checked out among it.
+/// The head that the current cycle of `assembly` recorded at its start.
+fn cycle_head(assembly: &Assembly) -> Option<&str> {
+    assembly.current()?.head.as_deref()
+}
+
+/// The merge a base branch shows of an Assembly, as [`ship::merge_from_base`] reads it: the commit
+/// of its first-parent chain that merged the Assembly's branch, at its committer time, and, where it
+/// took over the branch's own commits unchanged, the newest commit both hold.
+pub type Shown = (Seen, Option<String>);
+
+/// What git shows of an Assembly's merge, read before Yard Log's lock is taken: the merge its base
+/// branch shows, and what the end of the cycle is given, the commit checked out among it.
 pub struct Sighting {
-    arrival: Seen,
+    shown: Shown,
     facts: Facts,
 }
 
@@ -249,7 +274,8 @@ impl Sighting {
     /// Records in `log`, by `actor` at `at`, the merge this shows, dated as git gives it, where
     /// the Assembly still awaits it under Yard Log's lock.
     pub fn record(self, log: &mut YardLog, actor: Actor, at: Time) {
-        let merge = ship::merge_from_base(log, self.arrival, self.facts.head.clone());
+        let (arrival, took_over) = self.shown;
+        let merge = ship::merge_from_base(log, arrival, took_over);
         ship::seen(log, merge, (actor, at), &self.facts);
     }
 }
