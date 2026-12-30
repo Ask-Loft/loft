@@ -45,13 +45,13 @@ a question to answer, not proof that the code fails it.
 
 What a publish changed is the difference between it and the publish before it, node by node, by
 key. With the publish checked out, `loft status --base <the previous publish's commit>` lists the
-nodes it added, changed and removed, each with its key, label and file; `loft review --base` gives
-the same assertions with the nodes they are read against, moved ones included. A state is a whole
-tree, not a patch: read each changed node in full, with its Feature, its criteria and the
-Components it realizes. Where the two commands name `spec/berth.yaml`, read its `git diff` from the
-previous publish's commit too: they do not give its text, and the code has to send each event the
-file declares. A first publish has no publish before it: its whole tree is the change,
-`spec/berth.yaml` included.
+nodes and decisions it added, changed and removed, each with its key, label and file;
+`loft review --base` gives the same assertions with the nodes they are read against, moved ones
+included. A state is a whole tree, not a patch: read each changed node in full, with its Feature,
+its criteria and the Components it realizes. Where the two commands name `spec/berth.yaml`, read
+its `git diff` from the previous publish's commit too: they do not give its text, and the code has
+to send each event the file declares. A first publish has no publish before it: its whole tree is
+the change, `spec/berth.yaml` included.
 
 Tell apart what the publish changed, what the code already does, and debt the code carried before
 it. Only the first is the change.
@@ -76,7 +76,8 @@ Report, in this order:
 
 1. the pinned state, from `loft.lock.json`;
 2. the change chosen, and why that one;
-3. the nodes it adds, changes and removes, by label, or by key where there is none yet;
+3. the nodes and decisions it adds, changes and removes, by label, or by key where there is none
+   yet, and `spec/berth.yaml` where it changed;
 4. the code and tests read to judge what is met;
 5. the proposed work: the failing tests to write first, each mapped to its criteria, and the
    commits;

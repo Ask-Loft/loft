@@ -80,12 +80,7 @@ fn spec_diff(log: &YardLog, tree: &Path) -> String {
         ),
     ];
     let base = render_spec_diff::base_commit(log);
-    let files: Vec<String> = (diff["files"].as_array().into_iter().flatten())
-        .map(|file| file_line(file, base.as_deref()))
-        .collect();
-    if !files.is_empty() {
-        lines.push(files.join("\n"));
-    }
+    lines.extend(changed_files(&diff, base.as_deref()));
     let mut entries = Vec::new();
     for list in ["added", "changed", "removed"] {
         for entry in nodes[list].as_array().into_iter().flatten() {
@@ -123,19 +118,33 @@ fn builds_on(log: &YardLog, tree: &Path, unchanged: bool) -> String {
     }
 }
 
-/// The line of a file beside the document that the spec diff gives: how it changed, its path, and
-/// how to read its change since the commit `base`. One that it adds is read whole, as `git diff`
-/// shows nothing of a file that git does not track yet.
-fn file_line(file: &Value, base: Option<&str>) -> String {
-    let change = file["change"].as_str().unwrap_or_default();
-    let path = file["path"].as_str().unwrap_or_default();
-    let read = match base {
-        Some(base) if change != "added" => {
-            format!("`git diff {base} -- {path}` shows its change")
-        }
-        _ => "read the whole file".to_owned(),
+/// The files beside the document that the spec diff `diff` adds, changes or removes, each by how
+/// it changed and its path, with how to read its change since the commit `base`. One that it adds
+/// is read whole, as `git diff` shows nothing of a file that git does not track yet; for the others
+/// it says where to run the command, as git reads the path from the current directory. None where
+/// the spec diff gives no file.
+fn changed_files(diff: &Value, base: Option<&str>) -> Option<String> {
+    let files = diff["files"].as_array().filter(|files| !files.is_empty())?;
+    let line = |file: &Value| {
+        let change = file["change"].as_str().unwrap_or_default();
+        let path = file["path"].as_str().unwrap_or_default();
+        let read = match base {
+            Some(base) if change != "added" => {
+                format!("`git diff {base} -- {path}` shows its change")
+            }
+            _ => "read the whole file".to_owned(),
+        };
+        format!("- {change} file `{path}`: {read}")
     };
-    format!("- {change} file `{path}`: {read}")
+    let mut parts = vec![files.iter().map(line).collect::<Vec<_>>().join("\n")];
+    if base.is_some() && files.iter().any(|file| file["change"] != "added") {
+        parts.push(
+            "Run `git diff` in the directory of the Assembly's worktree that holds `spec/`: \
+             elsewhere it prints nothing, and does not fail."
+                .to_owned(),
+        );
+    }
+    Some(parts.join("\n\n"))
 }
 
 /// The line of a node or decision `entry` the spec diff lists as `list`.

@@ -271,6 +271,18 @@ test('the card of a spec diff that changes only a file says that it adds, change
   assert.equal(says([lint, monitoring]), 'It adds, changes and removes no node; spec/lint.yaml and spec/berth.yaml differ from the base revision.');
 });
 
+test('the card says nothing of the nodes where its view lists a copy of another document’s Interface that moved, which no count holds', () => {
+  const made = delivered();
+  const copy = { key: 'l', kind: 'interface', label: 'shelves:IF-1', name: 'Shelf lookup', change: 'changed', pin: { before: 1, after: 2 } };
+  for (const version of made.blocks.view.versions) version.body.report.graph.diff = [copy];
+  const says = (diff) => {
+    Object.assign(made.assembly.specDiff, { counts: [], ...diff });
+    return view(made).shown.querySelector('.document.spec-diff .document-body > .clean')?.textContent ?? null;
+  };
+  assert.equal(says({ files: [{ path: 'spec/lint.yaml', change: 'changed' }], unchanged: false }), null);
+  assert.equal(says({ files: [], unchanged: true }), null, 'nor that it changes nothing');
+});
+
 test('the spec diff gives the note the agent wrote on its view beneath what it is compared with', () => {
   const made = delivered();
   const note = () => view(made).shown.querySelector('.document.spec-diff .document-compared + .document-note');

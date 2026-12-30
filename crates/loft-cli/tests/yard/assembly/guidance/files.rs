@@ -6,19 +6,25 @@
 use std::fs;
 
 use serde_json::{Value, json};
+use software_plant::GitScenario;
 
 use super::super::specify::SHARE;
 use super::super::station_briefs::text_at;
 use super::super::{SERVED, answering, approve, gated, moving, specified, specifying};
 use crate::common::base::{COMMIT, COMPANIONS};
+use crate::common::tree;
 use crate::common::yard::{Yard, block, files};
 
-/// How the line of a brief begins for each file that [`files::change`] leaves apart from the base:
-/// with how it changed, and its path.
-const NAMED: [&str; 2] = [
-    "- changed file `spec/lint.yaml`: ",
-    "- added file `spec/berth.yaml`: ",
-];
+/// The commit another base revision gives.
+const OTHER: &str = "0ddba11c0ddba11c0ddba11c0ddba11c0ddba11c";
+
+/// What a brief says of a file at `path` that the spec diff changes or removes, as `change` says.
+fn read_in_git(change: &str, path: &str) -> String {
+    format!("- {change} file `{path}`: `git diff {COMMIT} -- {path}` shows its change")
+}
+
+/// What a brief says of the declaration where the spec diff adds it.
+const READ_WHOLE: &str = "- added file `spec/berth.yaml`: read the whole file";
 
 /// The brief at Build of the Assembly in `yard`, whose agent is at Specify, once the person
 /// approved the spec diff that `batch` records and sends as `spec`.
@@ -59,12 +65,32 @@ fn changing_one_and_removing_the_other() -> Yard {
     yard
 }
 
-/// Asserts that `brief` gives each file on a line of its own.
-fn gives_each_file(brief: &str) {
-    for start in NAMED {
-        let given = brief.lines().any(|line| line.starts_with(start));
-        assert!(given, "{start}: {brief}");
+/// The repository of `yard` with one more base revision, `main`, whose commit is [`OTHER`] and
+/// holds the tree as it now is.
+fn with_another_base(yard: &Yard) -> GitScenario {
+    let held = tree(&yard.scratch.0);
+    let main = yard.git.clone().base("main", OTHER);
+    (held.iter().enumerate()).fold(main, |git, (number, (path, bytes))| {
+        let object = format!("{:040x}", held.len() + number);
+        let text = String::from_utf8(bytes.clone()).unwrap();
+        git.file_at("main", &path.to_string(), &object, &text)
+    })
+}
+
+/// Asserts that `brief` holds each of `lines`.
+fn holds(brief: &str, lines: &[&str]) {
+    for line in lines {
+        assert!(brief.lines().any(|each| each == *line), "{line}: {brief}");
     }
+}
+
+/// Asserts that `brief` gives each file that [`files::change`] leaves apart from the base on a line
+/// of its own, with how to read its change.
+fn gives_each_file(brief: &str) {
+    holds(
+        brief,
+        &[&read_in_git("changed", "spec/lint.yaml"), READ_WHOLE],
+    );
 }
 
 #[test]
@@ -82,26 +108,49 @@ fn at_qa_the_brief_gives_each_changed_file_by_its_path_and_how_it_changed() {
 #[test]
 fn for_a_file_the_spec_diff_changes_or_removes_the_briefs_give_the_git_diff_since_the_base_commit()
 {
+    let changed = read_in_git("changed", "spec/lint.yaml");
+    let removed = read_in_git("removed", "spec/berth.yaml");
     for brief in briefs(
         &changing_one_and_removing_the_other(),
         &specified("view", "spec"),
     ) {
-        for (change, path) in [
-            ("changed", "spec/lint.yaml"),
-            ("removed", "spec/berth.yaml"),
-        ] {
-            let command = format!("`git diff {COMMIT} -- {path}`");
-            let line = format!("- {change} file `{path}`: {command} shows its change");
-            assert!(brief.lines().any(|each| each == line), "{line}: {brief}");
-        }
+        holds(&brief, &[&changed, &removed]);
     }
+}
+
+#[test]
+fn the_briefs_say_to_run_the_git_diff_they_give_in_the_directory_that_holds_the_specification() {
+    let sentence = "Run `git diff` in the directory of the Assembly's worktree that holds \
+                    `spec/`: elsewhere it prints nothing, and does not fail.";
+    for brief in briefs(&changing_the_files(), &specified("view", "spec")) {
+        holds(&brief, &[sentence]);
+    }
+    let added = specifying(Yard::with_spec());
+    files::declare(&added);
+    for brief in briefs(&added, &specified("view", "spec")) {
+        holds(&brief, &[READ_WHOLE]);
+        assert!(!brief.contains("git diff"), "{brief}");
+    }
+}
+
+#[test]
+fn the_git_diff_of_a_brief_starts_at_the_base_of_the_approved_view_and_not_of_one_recorded_later() {
+    let mut yard = changing_the_files();
+    at_build(&yard, &specified("view", "spec"));
+    yard.git = with_another_base(&yard);
+    let later = json!([{"id": "later", "kind": "loft", "stage": "build", "view": "spec-change",
+                        "base": "main"}]);
+    yard.write("s1", &later.to_string(), &[]);
+    let read = yard.read("s1", &["--reports"]);
+    let report = &block(&read, "later")["version"]["body"]["report"];
+    assert_eq!(report["status"]["base"]["commit"], OTHER, "{report}");
+    gives_each_file(&text_at(&yard, "build"));
 }
 
 #[test]
 fn for_a_file_the_spec_diff_adds_the_briefs_say_to_read_the_whole_file_and_give_no_git_diff() {
     for brief in briefs(&changing_the_files(), &specified("view", "spec")) {
-        let line = "- added file `spec/berth.yaml`: read the whole file";
-        assert!(brief.lines().any(|each| each == line), "{brief}");
+        holds(&brief, &[READ_WHOLE]);
         assert!(!brief.contains("-- spec/berth.yaml"), "{brief}");
     }
 }

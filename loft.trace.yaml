@@ -38120,7 +38120,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "at_build_and_qa_a_spec_diff_that_changes_nothing_gives_the_approval_naming_what_the_work_builds_on"
-        body: 4659ba37693a63e322c7d179ee27c110ff88da5936426379c48564f92093f41e
+        body: c02786332c30620faafe7e6ad02b01b9ca62966652e8b1284f64b4bd72dd73c1
       - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "a_spec_diff_that_changes_something_gives_no_approval_text_in_the_brief"
         body: 38ac2a9107ee1d77bf5b2e50fdd484d907f829d9cddf9217ca47ee3a32254996
@@ -38246,13 +38246,22 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
         name: "for_a_file_the_spec_diff_changes_or_removes_the_briefs_give_the_git_diff_since_the_base_commit"
-        body: af710ec0f705f6460a791b0ed76e180da27f0d4a8df408e95859c2b340bbd0ba
+        body: f92cf5307585e14c84519a72f2d7476ab29b0d87e00b0ee39e9b46703261ccf7
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "the_git_diff_of_a_brief_starts_at_the_base_of_the_approved_view_and_not_of_one_recorded_later"
+        body: 4c686948edc8d652a18eac06b0770689539cb106108946bf37dae3a463ae528e
+  - node: 01a2c66f-3fa2-770c-821b-b153026c7798
+    reviewed: 8dbf9452843745c2298f74a87240fe31d0a679c37b15fa521f55315a291a935c
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "the_briefs_say_to_run_the_git_diff_they_give_in_the_directory_that_holds_the_specification"
+        body: 7aaa1b415e19b9d2d1a0ab02ed1393a962f5e5c5302eecfa39ea1b392879b742
   - node: 01a2c2df-a5b8-70c2-b278-86bcf4700c86
     reviewed: c01dd289097d28303268d6f08d29a5d5bdcb1040f9eb55346a96ba903593e95c
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
         name: "for_a_file_the_spec_diff_adds_the_briefs_say_to_read_the_whole_file_and_give_no_git_diff"
-        body: 3bbf991e3291aebf83b068d13e4394c3b815478ee0f25285afddaffcc73287be
+        body: 0a8490184d429fa6dde3922506942b51b73c0e57e30035ca38ab26606bc5e09e
   - node: 01a2bdcb-850b-7653-835e-8176ad3cdbcf
     reviewed: a760df6bfed78aff93fd40d015bd29b534de5395abb8f25297f0f42324c0e30c
     tests:
@@ -48393,6 +48402,9 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, and no count of its changes"
         body: 50c4a06f48b58daa39f5df6b76da3068aafa0e544590894c34ac57c54c7a9085
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the card says nothing of the nodes where its view lists a copy of another document’s Interface that moved, which no count holds"
+        body: 3add3d2f9272d6f2ee15dbc772bfb63f1db81c7914cb60b769ecfe3d5943625e
   - node: 01a2377e-15f0-72f6-894d-85c3e9837a8c
     reviewed: e306cf13186ed396a062fe6ff85d9a23611882afa2a268729fc7762da1d064ea
     tests:

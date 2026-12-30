@@ -28,7 +28,13 @@ pub fn with_a_lint_configuration() -> Yard {
 /// Changes `spec/lint.yaml` and adds `spec/berth.yaml` in the tree of `yard`, made by
 /// [`with_a_lint_configuration`].
 pub fn change(yard: &Yard) {
-    let [(lint, _, other), (monitoring, declared, _)] = COMPANIONS;
+    let (lint, _, other) = COMPANIONS[0];
     fs::write(yard.scratch.file(lint), other).unwrap();
+    declare(yard);
+}
+
+/// Adds `spec/berth.yaml` to the tree of `yard`.
+pub fn declare(yard: &Yard) {
+    let (monitoring, declared, _) = COMPANIONS[1];
     fs::write(yard.scratch.file(monitoring), declared).unwrap();
 }

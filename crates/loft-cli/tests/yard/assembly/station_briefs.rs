@@ -225,7 +225,8 @@ fn at_build_and_qa_a_spec_diff_that_changes_nothing_gives_the_approval_naming_wh
     approve(&yard, "plan");
     yard.write("s1", &moving("build", "qa"), &[]);
     for text in [at_build, text_at(&yard, "qa")] {
-        assert!(text.contains("It changes nothing"), "{text}");
+        let sentence = "It changes nothing: the work builds on the specification as it stands,";
+        assert!(text.contains(sentence), "{text}");
         assert!(text.contains("### Spec held already"), "{text}");
         assert!(text.contains("1. A reader keeps a shelf."), "{text}");
         let met = (text.lines()).find(|line| line.contains(CRITERION));

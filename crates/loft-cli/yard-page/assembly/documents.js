@@ -321,10 +321,13 @@ function pinned(diff) {
 /**
  * What the card says of a spec diff that lists no node: that it changes nothing, or that it changes
  * no node, with each file that differs. It never says that only those files do, as a spec diff does
- * not list a change to a term, for one.
+ * not list a change to a term, for one. None where a node changed, by its counts or by `listed`,
+ * what its view lists as changed, which alone holds a copy of another document's Interface.
  * @param {{ unchanged: boolean, counts: any[], files: import('../loft/index.js').ChangedFile[] }} diff
+ * @param {any[]} [listed]
  */
-function nodeless({ unchanged, counts, files }) {
+function nodeless({ unchanged, counts, files }, listed = []) {
+  if (listed.length) return null;
   if (unchanged) return h('p', { class: 'clean' }, 'It adds, changes and removes nothing.');
   if (counts.length) return null;
   const paths = files.map(({ path }, at) => [at ? ' and ' : null, h('code', {}, path)]);
@@ -397,7 +400,7 @@ export function specDiffPanel(log, assembly, context) {
     standing,
     state: decided ? decidedState(decided, 'Approved') : waitingState(log, approval),
     decided,
-    words: [rejectedFor(decided), ...sentWith(approval.version.body, version?.body), standing === 'approved' && diff.pinned ? pinned(diff) : null, nodeless(diff)],
+    words: [rejectedFor(decided), ...sentWith(approval.version.body, version?.body), standing === 'approved' && diff.pinned ? pinned(diff) : null, nodeless(diff, version?.body.report?.graph?.diff)],
     whole: [
       links.answered(),
       // Once tasks build it, how far they are comes first; before the plan, the change itself.
