@@ -142,7 +142,7 @@ requirements:
       - key: 01a182b6-3c59-766a-a80e-37e807efebd5
         name: "The briefing says whether Yard Log is closed and whether git ignores `.yard/`."
       - key: 01a2c16d-97b4-7547-874f-bb225810d973
-        name: "The briefing of closed Yard Log whose Assembly is neither shipped nor dropped, its ship request approved, tells the agent to record the pull request once it is merged."
+        name: "The briefing of closed Yard Log whose Assembly is neither shipped nor dropped, its ship request approved or its pull request recorded as `open`, tells the agent to record the pull request once it is merged."
       - key: 01a182b6-3c59-766a-a80e-37e925896ef9
         name: "`--context` given without `--session` exits 2 and names `--session`."
       - key: 01a182b6-3c59-766a-a80e-37ead56f7f2d
