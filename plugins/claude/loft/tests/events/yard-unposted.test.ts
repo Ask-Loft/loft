@@ -264,6 +264,13 @@ test('the first beat of a new process tells of what the last one lost, until a p
   expect(w.state.beats.at(-1)).not.toHaveProperty('unposted')
 })
 
+test('a reason cut to 300 characters ends in no part of a character', () => {
+  // Two units of UTF-16 each: a cut by units keeps the first half of one, which no JSON reader takes.
+  const reason = reasonOf(`x${'📕'.repeat(400)}`)
+  expect(reason).toBe(`x${'📕'.repeat(298)}…`)
+  expect(reasonOf('📕'.repeat(300))).toBe('📕'.repeat(300))
+})
+
 test('a reason told is one line of at most 300 characters without its final period', () => {
   expect(reasonOf('\n  first line. \nsecond')).toBe('first line')
   expect(reasonOf('x'.repeat(400))).toHaveLength(300)

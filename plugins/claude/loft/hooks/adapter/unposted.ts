@@ -46,8 +46,8 @@ const keyOf = (session: string) => `unposted:${session}`
 /** `text` as a reason is told: its first line that says anything, without its final period, cut to its most characters. */
 export function reasonOf(text: string): string {
   const said = text.split('\n').map(each => each.trim()).find(each => each !== '') ?? 'no reason was given'
-  const line = said.replace(/\.$/, '')
-  return line.length > REASON_LENGTH ? `${line.slice(0, REASON_LENGTH - 1)}…` : line
+  const line = [...said.replace(/\.$/, '')]
+  return line.length > REASON_LENGTH ? `${line.slice(0, REASON_LENGTH - 1).join('')}…` : line.join('')
 }
 
 /** The numbers of a session's events as a notice tells them. */

@@ -59031,6 +59031,12 @@ links:
       - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
         name: "a beat whose reason names a settings file is sent with the path left out"
         body: 56a3efa10473a90f8f7dfaae998b64685d5ffcaa7450dfce173c4696b83faf3a
+  - node: 01a2cc24-0eb0-77cd-81d7-155872e29d7c
+    reviewed: 02cf72c075480b95273c0abc49282b260e70b976d950a9aeb6a10629f492ce79
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a reason cut to 300 characters ends in no part of a character"
+        body: 2c1cb559e8849b5c44fa884f144cfbd23c31e078f3857c65378ee4347c6065e8
   - node: 01a2cbb6-69d7-74ff-b99f-735a7010aa97
     reviewed: 3c79608f24e6f44068693049fb3ccb270bdcd0137b330c709dda54f4cfcd0332
     tests:
