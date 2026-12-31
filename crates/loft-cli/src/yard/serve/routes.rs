@@ -206,7 +206,9 @@ fn assembly(server: &Server, asked: Asked, body: &[u8]) -> Response {
 }
 
 /// Records that the session a mod names is live, and what the mod tells of its events that are not
-/// recorded: its beat, every 5 seconds.
+/// recorded: its beat, every 5 seconds. The session is heard where what it tells cannot be kept, as
+/// the next beat tells it again. One the mod names as `ended`, whose events it takes back once, is not
+/// heard.
 fn heard(server: &Server, body: &[u8]) -> Response {
     let sent: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
     let Some(session) = sent["session"]
@@ -220,14 +222,18 @@ fn heard(server: &Server, body: &[u8]) -> Response {
         Err(message) => return Response::refused(400, "host", message),
     };
     let key = yardlog::actor::identity::session_key(host, session);
-    let heard = crate::yard::now().and_then(|at| {
+    let has_ended = sent["ended"] == Value::Bool(true);
+    let answer = crate::yard::now().and_then(|at| {
+        let keep = || sessions::unposted::note(&server.home, &key, &sent["unposted"], at);
+        if has_ended {
+            return keep().map(|()| json!({ "session": session }));
+        }
         sessions::heard(&server.home, &key, at, None)?;
-        sessions::unposted::note(&server.home, &key, &sent["unposted"], at)?;
-        Ok(at)
+        let _ = keep();
+        Ok(json!({ "session": session, "heard": at.to_string() }))
     });
-    match heard {
-        Ok(at) => {
-            let mut answer = json!({ "session": session, "heard": at.to_string() });
+    match answer {
+        Ok(mut answer) => {
             with_served(server, &mut answer);
             Response::json(200, &answer)
         }

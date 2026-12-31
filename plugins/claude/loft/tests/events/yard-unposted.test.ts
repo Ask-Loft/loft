@@ -230,7 +230,7 @@ test("a beat that the session's end overtakes tells the page server nothing", as
   expect(runs).toEqual([])
 })
 
-test('events that wait as the session goes on under a new id after /clear are told under that id, and once under the old one as none', async ($, on) => {
+test('events that wait as the session goes on under a new id after /clear are told under that id, and once under the old one, as ended, as none', async ($, on) => {
   const w = world(on, { protocol: 4 })
   w.state.answersBeat = true
   await start($)
@@ -243,7 +243,7 @@ test('events that wait as the session goes on under a new id after /clear are to
   w.state.beats.length = 0
   await w.clock.advance(15_000)
   const beatsOf = (session: string) => w.state.beats.filter(beat => beat.session === session)
-  expect(beatsOf(SESSION)).toEqual([{ session: SESSION, host: 'claude-code' }])
+  expect(beatsOf(SESSION)).toEqual([{ session: SESSION, host: 'claude-code', ended: true }])
   expect(beatsOf('session-2').length).toBeGreaterThan(1)
   for (const beat of beatsOf('session-2')) expect(beat.unposted).toMatchObject({ events: 1 })
 })

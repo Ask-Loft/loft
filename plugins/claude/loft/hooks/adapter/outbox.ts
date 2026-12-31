@@ -252,13 +252,16 @@ function identify(box: Outbox, sent: Event[]) {
 
 /**
  * Tells the page server of none for each session it was last told events of: for `session`, the one the
- * mod goes by, once none is left, and in any case for one it went by before, as after `/clear`.
+ * mod goes by, once none is left, and in any case for one it went by before, as after `/clear`, which
+ * has ended, and so is not to be heard by it.
  */
 export async function takeBack($: EngineInterface, box: Outbox, session: string): Promise<void> {
   const { toldAs } = box.unposted
   for (const [each, none] of [...toldAs]) {
-    if (each === session && box.unposted.left !== undefined) continue
-    if ((await answerOf($, box, '/api/heard', none)) !== undefined) toldAs.delete(each)
+    const hasEnded = each !== session
+    if (!hasEnded && box.unposted.left !== undefined) continue
+    const answer = await answerOf($, box, '/api/heard', hasEnded ? { ...none, ended: true } : none)
+    if (answer !== undefined) toldAs.delete(each)
   }
 }
 

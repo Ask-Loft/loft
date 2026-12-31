@@ -88,6 +88,34 @@ fn a_beat_whose_account_does_not_read_is_heard_and_tells_of_none() {
 }
 
 #[test]
+fn a_beat_is_heard_where_what_it_tells_cannot_be_kept() {
+    let (yard, served) = open();
+    // No file can be read or written where a directory has its name.
+    fs::create_dir_all(yard.scratch.home().join(".yard/unposted.json")).unwrap();
+    for told in [told(), json!(null)] {
+        yard.heard(&[]);
+        beat(&served, "s1", &told);
+        assert!(yard.home_file("sessions.json")["s1"].is_string(), "{told}");
+    }
+    let ended = json!({"session": "s1", "ended": true});
+    assert_eq!(served.post_as_mod("/api/heard", &ended).status, 409);
+}
+
+#[test]
+fn telling_of_none_for_a_session_that_has_ended_removes_what_is_kept_and_does_not_hear_it() {
+    let (yard, served) = open();
+    beat(&served, "s1", &told());
+    let before = "2025-12-31T23:58:00Z";
+    yard.heard(&[("s1", before)]);
+    let ended = json!({"session": "s1", "host": "claude-code", "ended": true});
+    let answer = served.post_as_mod("/api/heard", &ended);
+    assert_eq!(answer.status, 200);
+    assert!(answer.json().get("heard").is_none());
+    assert_eq!(kept(&yard), [] as [String; 0]);
+    assert_eq!(yard.home_file("sessions.json"), json!({"s1": before}));
+}
+
+#[test]
 fn a_reason_is_kept_as_one_line_of_at_most_300_characters() {
     let (yard, served) = open();
     let mut long = told();

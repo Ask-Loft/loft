@@ -59056,8 +59056,8 @@ links:
     reviewed: 8d0f577cf8142d2efa5f6d36c6f4cb2b8e902aaa26cb0b0b6e00ce727a92e283
     tests:
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
-        name: "events that wait as the session goes on under a new id after /clear are told under that id, and once under the old one as none"
-        body: 73cbf1ac148f2db812297383dbad83b0a861adc76a349207832c1dcfb7d4b853
+        name: "events that wait as the session goes on under a new id after /clear are told under that id, and once under the old one, as ended, as none"
+        body: 182100685c9d2bd0823a44df8d7f1cdb81f97291b0ec537b0ad86d601f52915d
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
         name: "what waits as the session goes on under a new id after /clear is left to that id alone"
         body: 50cd1e22c9ed63ccf50234e212c9906fef93559d3a7e1dc1ac04e1779fcb38bf
@@ -59088,6 +59088,21 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
         name: "a_beat_whose_account_does_not_read_is_heard_and_tells_of_none"
         body: afcc0805732ff82ccf082bb78a669d24b728ee2b634c5f162371a8b1c5463ee1
+  - node: 01a2cc24-0eb0-77cd-81d7-155b9f87dcf2
+    reviewed: 1de92840b32596da678b31005124eaff2c138517a4567160ba130ebdd3b44e76
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "a_beat_is_heard_where_what_it_tells_cannot_be_kept"
+        body: 19d21d285088cfab32640562c38f18250aab9968b6d5eab10cfaf978275e2dac
+  - node: 01a2cc24-0eb0-77cd-81d7-155c6fcee57d
+    reviewed: 7140cb24758f097fe3c17c636958fb3e0dcaab4e3c774d7b531b99a34a5d593a
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "telling_of_none_for_a_session_that_has_ended_removes_what_is_kept_and_does_not_hear_it"
+        body: f3719b5d6512d833369e554444c35663d509df47db61e748eff951a2a8d7bb91
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "events that wait as the session goes on under a new id after /clear are told under that id, and once under the old one, as ended, as none"
+        body: 182100685c9d2bd0823a44df8d7f1cdb81f97291b0ec537b0ad86d601f52915d
   - node: 01a2cbb6-69d7-74ff-b99f-736116d8aa6a
     reviewed: d76ab125e1f1740d67adcd01c4a89685d722a5966756ea797405281fbcf03a6a
     tests:
