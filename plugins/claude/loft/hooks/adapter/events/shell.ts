@@ -133,8 +133,43 @@ export function assignments(words: Word[]): number {
 
 const isLoft = (word: string) => word === 'loft' || /[\\/]loft(\.exe)?$/.test(word)
 
-/** The words the shell command gives each `loft` it runs, those after the program, in the order they run. */
-export function loftRuns(command: string): Word[][] {
+/** The words of the shell's own grammar that a command follows. */
+const CONTROL = new Set(['!', '{', 'if', 'then', 'elif', 'else', 'while', 'until', 'do'])
+
+/** The programs that run the command their words end in: the options of each that take a word as value, and how many words of its own it takes. */
+const WRAPPERS = new Map<string, { valued: string[]; own: number }>([
+  ['command', { valued: [], own: 0 }],
+  ['env', { valued: ['-u', '-C'], own: 0 }],
+  ['exec', { valued: ['-a'], own: 0 }],
+  ['gtimeout', { valued: ['-k', '-s'], own: 1 }],
+  ['nice', { valued: ['-n'], own: 0 }],
+  ['nohup', { valued: [], own: 0 }],
+  ['time', { valued: [], own: 0 }],
+  ['timeout', { valued: ['-k', '-s'], own: 1 }],
+])
+
+/** The command that `words` run in the end: past the shell's control words, its assignments and the programs that run another. */
+export function commandWithin(words: Word[]): Word[] {
+  let at = assignments(words)
+  while (at < words.length && !words[at]!.quoted) {
+    const { text } = words[at]!
+    const wrapper = WRAPPERS.get(text.replace(/^.*\//, ''))
+    if (wrapper === undefined && !CONTROL.has(text)) break
+    at++
+    if (wrapper !== undefined) {
+      while (words[at]?.text.startsWith('-')) at += wrapper.valued.includes(words[at]!.text) ? 2 : 1
+      at += wrapper.own
+    }
+    at += assignments(words.slice(at))
+  }
+  return words.slice(at)
+}
+
+/**
+ * The words the shell command gives each `loft` it runs, those after the program, in the order they
+ * run; where `within` finds the command another runs, as {@link commandWithin} does, those it runs so too.
+ */
+export function loftRuns(command: string, within: (words: Word[]) => Word[] = words => words): Word[][] {
   const variables = new Map<string, string>()
   const runs: Word[][] = []
   for (const words of commandsOf(command)) {
@@ -146,10 +181,11 @@ export function loftRuns(command: string): Word[][] {
       }
       continue
     }
-    const first = words[n]!
+    const [first, ...rest] = within(words.slice(n))
+    if (first === undefined) continue
     const variable = VARIABLE.exec(first.text)
     const program = variable ? variables.get((variable[1] ?? variable[2])!) : first.quoted ? undefined : first.text
-    if (program !== undefined && isLoft(program)) runs.push(words.slice(n + 1))
+    if (program !== undefined && isLoft(program)) runs.push(rest)
   }
   return runs
 }

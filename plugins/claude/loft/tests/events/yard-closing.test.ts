@@ -52,6 +52,31 @@ test('a call closes a Yard Log by Yard’s tools or by the same commands of loft
   for (const call of OTHER) expect([call, closesLog(call)]).toEqual([call, false])
 })
 
+test('a shell command that another program runs loft by, or that a control word of the shell comes before, closes a Yard Log as the bare one does', () => {
+  const closing = [
+    'timeout 60 loft yard close --session s1',
+    'timeout -k 5 --signal=TERM 1m target/release/loft yard assembly ship --session s1',
+    'env LOFT_TELEMETRY=off loft yard close --session s1',
+    'LOFT_TELEMETRY=off env -u LOFT_YARD_HOME loft yard close --session s1',
+    '/usr/bin/time -p nice -n 5 loft yard close --session s1',
+    'L=/opt/loft/bin/loft; command $L yard close --session s1',
+    'if git diff --quiet; then loft yard close --session s1; fi',
+    'for tree in a b; do LOFT_TELEMETRY=off timeout 60 loft yard close --session s1 --tree $tree; done',
+    '! loft yard close --session s1',
+  ]
+  const other = [
+    'timeout 60 loft yard read --session s1',
+    'if loft check; then loft yard assembly pause --session s1; fi',
+    'command -v loft',
+    'env LOFT_TELEMETRY=off',
+    'echo then loft yard close',
+    'timeout 60 echo loft yard close',
+    "timeout 60 'loft yard close'",
+  ]
+  for (const command of closing) expect([command, closesLog({ tool: 'Bash', command })]).toEqual([command, true])
+  for (const command of other) expect([command, closesLog({ tool: 'Bash', command })]).toEqual([command, false])
+})
+
 /** Starts a session whose mod sends observations through `loft`. */
 async function observing($: Engine, on: Parameters<typeof world>[0]) {
   const w = world(on, { protocol: 7, observations: 1 })
