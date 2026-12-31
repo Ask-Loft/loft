@@ -1,6 +1,7 @@
 //! The JSON forms of sites, errors and findings shared by the commands' results (RQ-155,
-//! RQ-158): a site is `{path, line, column}`, or `{path, byte}` for bytes that are not UTF-8, and
-//! an error or finding carries its first site's fields beside the list of all of them.
+//! RQ-158): a site is `{path, line, column}`, or `{path, byte}` for bytes that are not UTF-8. An
+//! error carries its first site's fields beside the list of all of them, and a finding those of
+//! the place it stands at beside its subjects, each with its own.
 
 use loftspec::codec::{ReadError, Site};
 use loftspec::inspect::check::Placed;

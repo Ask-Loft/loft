@@ -132,8 +132,8 @@ impl Report {
         }
     }
 
-    /// The keys of the nodes and decisions the findings, and the findings resolved since the
-    /// base, name.
+    /// The keys that the findings, and the findings resolved since the base, name: those of nodes
+    /// and decisions, and whichever key a monitoring binding gives, which may be no node's.
     pub fn subjects(&self) -> BTreeSet<Key> {
         let resolved = self
             .compared

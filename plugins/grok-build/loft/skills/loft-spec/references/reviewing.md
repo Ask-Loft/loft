@@ -50,14 +50,16 @@ cannot tell one that applies and measures something else. In a review of a whole
 a change to `spec/berth.yaml` or to a Quality Attribute it reads, read every binding of the file,
 changed or not, and compare what it reads with what its Quality Attribute promises:
 
-- the events that `event`, `reads` and `counts` choose, with the `scenario` and `environment` of
-  the target;
+- the events that `event`, `sources`, `reads` and `counts` choose, with the `scenario` and
+  `environment` of the target;
+- the `measure`, with the `metric` of the target: another one in the same unit, such as `queue_ms`
+  beside `duration_ms`, fits it as well and measures something else;
 - a `threshold`, with the one that the name or the `metric` of the Quality Attribute gives, in the
   measure's unit;
 - each listed value, with the values that the system sends, where you can see them: a misspelled
   one matches no event, and under `not` it leaves none out;
 - two bindings that give the largest and the smallest value, with each other: they read the same
-  events.
+  measure of the same events.
 
 `loft review --node <label>` narrows either kind of review to one node and what lies beneath it.
 
