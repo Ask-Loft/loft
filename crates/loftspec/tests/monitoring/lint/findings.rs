@@ -30,28 +30,53 @@ fn of_the_rules(findings: &[Finding]) -> Vec<&Finding> {
     found
 }
 
-/// A declaration with a fault for each of these rules, in their order.
-fn faulty() -> String {
-    let edits = [
-        (LATENCY, NOWHERE),
-        ("dimension: outcome", "dimension: outcom"),
-    ];
-    with(APPLIES, &edits)
-}
+/// A monitoring binding for each of these rules, in their order, that the rule alone reports
+/// beside those of [`APPLIES`].
+const FAULTS: &str = "  - name: of_no_quality_attribute
+    qualityAttribute: 00000000-0000-7000-8000-0000000003e7
+    event: http_request
+    reading: p95
+    measure: duration_ms
+    window: 6h
+  - name: of_no_event_kind
+    qualityAttribute: 00000000-0000-7000-8000-000000000008
+    event: page_view
+    reading: p95
+    measure: duration_ms
+    window: 6h
+  - name: with_a_reading_it_does_not_take
+    qualityAttribute: 00000000-0000-7000-8000-000000000008
+    event: http_request
+    reading: mean
+    measure: duration_ms
+    window: 6h
+  - name: in_a_unit_that_does_not_agree
+    qualityAttribute: 00000000-0000-7000-8000-000000000008
+    event: http_request
+    reading: p95
+    measure: response_bytes
+    window: 6h
+";
 
 #[test]
 fn a_finding_carries_the_name_of_its_binding_and_the_key_that_the_binding_gives() {
-    let found = found(&document(), &faulty());
+    let found = found(&document(), &format!("{APPLIES}{FAULTS}"));
     let carried: Vec<_> = found
         .iter()
         .map(|finding| {
             let keys: Vec<_> = finding.subjects.iter().map(|named| named.key).collect();
-            (finding.rule, finding.term.as_deref(), keys)
+            (finding.rule, finding.term.as_deref().unwrap(), keys)
         })
         .collect();
     let expected = [
-        (RuleId::V2015, Some("page_latency"), vec![key(0x3e7)]),
-        (RuleId::V2016, Some("failed_searches"), vec![key(10)]),
+        (RuleId::V2015, "of_no_quality_attribute", vec![key(0x3e7)]),
+        (RuleId::V2016, "of_no_event_kind", vec![key(8)]),
+        (
+            RuleId::V2017,
+            "with_a_reading_it_does_not_take",
+            vec![key(8)],
+        ),
+        (RuleId::V2018, "in_a_unit_that_does_not_agree", vec![key(8)]),
     ];
     assert_eq!(carried, expected);
     assert_eq!(expected.map(|(rule, ..)| rule), RULES);
@@ -68,7 +93,7 @@ fn a_finding_stands_in_a_report_at_its_own_line_before_the_place_of_its_quality_
     let [finding] = of_the_rules(&findings)[..] else {
         panic!("one finding of these rules: {findings:#?}");
     };
-    let shown = "spec/berth.yaml:20:23: spec/components/document-model.yaml:17:10: warning \
+    let shown = "spec/berth.yaml:21:23: spec/components/document-model.yaml:17:10: warning \
                  V2-015: The Quality Attribute takes no monitoring binding: its \
                  `verificationFate` is left out, not `monitored`. `page_latency`";
     assert_eq!(finding.to_string(), shown);
@@ -169,7 +194,7 @@ fn a_document_held_in_memory_is_linted_with_the_bytes_of_its_declaration() {
 
 #[test]
 fn a_tree_whose_bindings_raise_findings_is_valid_and_is_published() {
-    let files = tree(&faulty());
+    let files = tree(&format!("{APPLIES}{FAULTS}"));
     let raised: Vec<RuleId> = of_the_rules(check(&files).findings())
         .iter()
         .map(|finding| finding.rule)

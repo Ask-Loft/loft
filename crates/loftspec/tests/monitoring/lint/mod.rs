@@ -5,10 +5,13 @@
 mod attributes;
 mod findings;
 mod names;
+mod readings;
+mod units;
 
 use loftspec::base::content::attributes::{
     QualityAggregation, QualityBand, QualityTarget, VerificationFate,
 };
+use loftspec::base::monitoring::ReadingName;
 use loftspec::codec::{SitedDeclaration, Sites, read_declaration_sited};
 use loftspec::inspect::lint::{Finding, LintConfig, RuleId, Version, lint};
 use loftspec::model::document::Document;
@@ -18,7 +21,7 @@ use crate::common::merge::with;
 use crate::common::small_document;
 
 /// The rules that read the declaration.
-const RULES: [RuleId; 2] = [RuleId::V2015, RuleId::V2016];
+const RULES: [RuleId; 4] = [RuleId::V2015, RuleId::V2016, RuleId::V2017, RuleId::V2018];
 
 /// A declaration whose every monitoring binding applies over [`document`].
 const APPLIES: &str = "\
@@ -32,12 +35,13 @@ events:
     measures:
       - name: duration_ms
       - name: response_bytes
+      - name: price_cents
+      - name: rows_count
   - name: search
     dimensions:
       - outcome
     measures:
       - name: results_count
-      - name: price_cents
     text: true
 bindings:
   - name: page_latency
@@ -176,6 +180,24 @@ fn reported(document: &Document, marked: &str, expected: &[(RuleId, &str)]) {
 #[track_caller]
 fn applies_with(from: &str, to: &str) -> String {
     with(APPLIES, &[(from, to)])
+}
+
+/// [`APPLIES`] whose `page_latency` has the reading `name` with the fields it needs, `measure` the
+/// one it reads.
+fn reading(name: ReadingName, measure: &str) -> String {
+    let field = |field: &&str| match *field {
+        "measure" => format!("    measure: {measure}\n"),
+        "threshold" => "    threshold: 500\n".to_owned(),
+        "counts" => {
+            "    counts:\n      - dimension: status\n        is:\n          - 5xx\n".to_owned()
+        }
+        other => panic!("say here what a reading's `{other}` is"),
+    };
+    let fields: String = name.fields().iter().map(field).collect();
+    applies_with(
+        "    reading: p95\n    measure: duration_ms\n",
+        &format!("    reading: {}\n{fields}", name.as_str()),
+    )
 }
 
 #[test]

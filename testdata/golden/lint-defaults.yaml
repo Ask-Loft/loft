@@ -179,6 +179,12 @@ rules:
   - rule: V2-016
     enabled: true
     severity: warning
+  - rule: V2-017
+    enabled: true
+    severity: warning
+  - rule: V2-018
+    enabled: true
+    severity: warning
   - rule: TD-001
     enabled: true
     severity: hint

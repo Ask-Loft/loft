@@ -4,6 +4,7 @@
 mod bindings;
 mod choices;
 mod declaration;
+mod fit;
 mod lint;
 mod names;
 mod publish;

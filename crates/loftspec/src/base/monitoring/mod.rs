@@ -4,10 +4,12 @@
 //! binding names may be declared nowhere: the shape alone is held here.
 
 mod binding;
+mod fit;
 mod names;
 
 pub(crate) use binding::Basis;
 pub use binding::{Choice, ListedValue, MonitoringBinding, Reading, ReadingName, Values, Window};
+pub(crate) use fit::PERCENT;
 pub use names::{BindingName, DimensionName, EventKindName, MeasureName, SourceName, Unit};
 
 /// What `spec/berth.yaml` holds, each list in the order written.

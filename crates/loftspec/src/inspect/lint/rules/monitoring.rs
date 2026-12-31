@@ -1,11 +1,13 @@
 //! The rules of monitoring bindings, which judge each binding of `spec/berth.yaml` against the
 //! declaration and the document beside it: whether the Quality Attribute it names takes one
-//! (`V2-015`), and whether the declaration declares each name it gives (`V2-016`). A binding that
-//! they report does not apply, and reads no events.
+//! (`V2-015`), whether the declaration declares each name it gives (`V2-016`), and whether its
+//! reading and its unit fit the target (`V2-017`, `V2-018`). A binding that they report does not
+//! apply, and reads no events.
 
+mod fit;
 mod names;
 
-use crate::base::content::attributes::{QualityAggregation, VerificationFate};
+use crate::base::content::attributes::{QualityAggregation, QualityTarget, VerificationFate};
 use crate::base::monitoring::{Choice, Declaration, MonitoringBinding, Reading};
 use crate::base::yaml::{Location, Position};
 use crate::codec::{BindingPlaces, ChoicePlaces, Site, SitedDeclaration};
@@ -37,6 +39,13 @@ impl Judged<'_> {
             .term(self.binding.name.as_str())
     }
 
+    /// The target that the binding's number is held against: none where the document holds no such
+    /// Quality Attribute, or one aggregated as `single`, which no reading gives.
+    fn target(&self) -> Option<&QualityTarget> {
+        let target = &self.attribute?.target;
+        (target.aggregation != QualityAggregation::Single).then_some(target)
+    }
+
     /// Each entry of the binding's `reads`, then of its `counts`, with the places of its parts.
     fn choices(&self) -> impl Iterator<Item = (&Choice, &ChoicePlaces)> {
         let counts: &[Choice] = match &self.binding.reading {
@@ -62,6 +71,7 @@ pub(super) fn check(context: &Context<'_>, declaration: &SitedDeclaration, out: 
         };
         out.extend(takes_none(context, &judged));
         names::check(&judged, out);
+        fit::check(&judged, out);
     }
 }
 

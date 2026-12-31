@@ -638,6 +638,29 @@ binding names: compare each key and each name in it with what declares it yourse
 | `share` | `counts` | the percentage of the events read that `counts` chooses |
 | `share_over` | `measure`, `threshold` | the percentage of the events read whose measure is greater than `threshold` |
 
+The `aggregation` of the Quality Attribute's target takes these readings and no other, for `each`
+by the `kind` of its band:
+
+| `aggregation` | `band.kind` | Takes the `reading` |
+|---|---|---|
+| `p95`, `p99`, `median`, `maximum`, `minimum`, `total` | any | the one of its own name |
+| `mean` | any | `mean`, `share` or `share_over` |
+| `each` | `at_most` | `maximum` |
+| `each` | `at_least` | `minimum` |
+| `each` | `exactly`, `between` | `maximum` and `minimum`, each in a binding of its own |
+| `single` | any | none, so it takes no binding |
+
+The `unit` of the target, compared as it is written, agrees with the number that the reading
+gives:
+
+| Number | Agrees with the target's `unit` |
+|---|---|
+| of a measure in `_ms` | `ms`, `s`, `min` or `h` |
+| of a measure in `_bytes` | `bytes`, `KiB`, `MiB` or `GiB` |
+| of a measure in `_cents` | `cents` |
+| of a measure in `_count` | the name of what it counts, such as `rows`: any unit but `%` and those above |
+| of `share` or `share_over` | `%` |
+
 | `reads` and `counts` entry field | |
 |---|---|
 | `dimension` | required: the name of the dimension it looks at |

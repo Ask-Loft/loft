@@ -1,9 +1,11 @@
 //! The format reference's section on `spec/berth.yaml` against the reader of that file: each
 //! record's fields in order, marked as the reader takes them; each reading with the fields it
-//! takes, each window and each unit; and a declaration the reader accepts.
+//! takes, each window and each unit; the readings each aggregation takes and the units that agree
+//! with each number; and a declaration the reader accepts.
 
 use std::collections::BTreeMap;
 
+use loftspec::base::content::attributes::{BandKind, QualityAggregation};
 use loftspec::base::monitoring::{
     Choice, Declaration, EventKind, EventSource, Measure, MonitoringBinding, Reading, ReadingName,
     Unit, Window,
@@ -146,6 +148,95 @@ fn each_reading_is_listed_with_the_fields_it_takes() {
     let readings = ReadingName::ALL.iter();
     let taken = readings.map(|reading| (reading.as_str(), reading.fields().to_vec()));
     assert_eq!(listed, taken.collect());
+}
+
+/// The kinds of band that a cell of the table of aggregations names; every one where it says
+/// `any`.
+fn bands(cell: &str) -> Vec<BandKind> {
+    if cell == "any" {
+        return BandKind::ALL.to_vec();
+    }
+    let named = spans(cell).into_iter().map(BandKind::parse);
+    named.collect::<Option<_>>().expect("each names a kind")
+}
+
+#[test]
+fn each_aggregation_is_listed_with_the_readings_it_takes_under_each_kind_of_band() {
+    let markdown = format();
+    let table = table(section(&markdown, DECLARATION), "`aggregation`");
+    let mut listed = BTreeMap::new();
+    for row in &table.rows {
+        let readings = spans(&row[2]);
+        for aggregation in spans(&row[0]) {
+            // A row that lists no reading says that its aggregations take that of their name.
+            let own = readings.is_empty() && aggregation != "single";
+            let taken = if own {
+                vec![aggregation]
+            } else {
+                readings.clone()
+            };
+            for band in bands(&row[1]) {
+                let place = (aggregation, band.as_str());
+                let twice = listed.insert(place, taken.clone());
+                assert_eq!(twice, None, "{place:?} twice");
+            }
+        }
+    }
+    let expected = QualityAggregation::ALL.iter().flat_map(|aggregation| {
+        BandKind::ALL.iter().map(|band| {
+            let taken = ReadingName::taken_by(*aggregation, *band).iter();
+            let taken = taken.map(|reading| reading.as_str()).collect();
+            ((aggregation.as_str(), band.as_str()), taken)
+        })
+    });
+    assert_eq!(listed, expected.collect());
+}
+
+/// Whether a target in `unit` agrees with what `giver` gives: a measure whose name ends in it, or
+/// a reading by its name.
+fn agrees(giver: &str, unit: &str) -> bool {
+    if let Some(measure) = giver.strip_prefix('_') {
+        return Unit::parse(measure).expect(giver).agrees_with(unit);
+    }
+    let text = declared(ReadingName::parse(giver).expect(giver), "is", ("", ""));
+    let declaration = read_declaration(text.as_bytes()).unwrap();
+    declaration.bindings[0].reading.agrees_with(unit)
+}
+
+#[test]
+fn each_number_is_listed_with_the_units_of_a_target_that_agree_with_it() {
+    let markdown = format();
+    let table = table(section(&markdown, DECLARATION), "Number");
+    let row = |giver: &str| {
+        let mut rows = table.rows.iter();
+        let row = rows.find(|row| spans(&row[0]).contains(&giver));
+        spans(&row.unwrap_or_else(|| panic!("no row for {giver}"))[1])
+    };
+    let measures: Vec<String> = Unit::NAMES.iter().map(|unit| format!("_{unit}")).collect();
+    let listed: Vec<&str> = table.rows.iter().flat_map(|row| spans(&row[1])).collect();
+    for giver in measures
+        .iter()
+        .map(String::as_str)
+        .chain(["share", "share_over"])
+    {
+        // A number of things has no list: the row names one unit that agrees and one that does not.
+        let units = match giver {
+            "_count" => vec!["rows"],
+            _ => row(giver),
+        };
+        assert!(
+            units.iter().all(|unit| row(giver).contains(unit)),
+            "{giver}"
+        );
+        for unit in &listed {
+            assert_eq!(
+                agrees(giver, unit),
+                units.contains(unit),
+                "{giver} and `{unit}`"
+            );
+        }
+    }
+    assert_eq!(table.rows.len(), Unit::NAMES.len() + 1);
 }
 
 /// What the row of `field` in the field table of `record` lists as code.
