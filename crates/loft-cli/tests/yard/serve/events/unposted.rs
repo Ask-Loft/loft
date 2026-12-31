@@ -123,7 +123,7 @@ fn a_beat_that_does_not_say_plainly_whether_its_session_has_ended_is_refused() {
     let (yard, served) = open();
     beat(&served, "s1", &told());
     yard.heard(&[]);
-    for ended in [json!("true"), json!(1), json!([])] {
+    for ended in [json!("true"), json!(1), json!([]), json!(null)] {
         let beat = json!({"session": "s1", "ended": ended});
         let answer = served.post_as_mod("/api/heard", &beat);
         assert_eq!(answer.status, 400, "{ended}");

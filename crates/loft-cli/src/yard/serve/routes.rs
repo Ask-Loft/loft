@@ -15,9 +15,10 @@
 //!   of an Assembly, `{ tree, branch, reason }`, a return with `to`, the station it goes back to.
 //! - `POST /api/register`: a tree to serve, `{ tree }`, answered with the top of its worktree by
 //!   its real path and as the request spelled it, and the real path of each tree served.
-//! - `POST /api/heard`: a session live, `{ session, host, unposted }`, answered with the real path
-//!   of each tree served; `unposted` tells of the session's events that are not recorded, `{ events,
-//!   requests, since, reason }`, where it has any.
+//! - `POST /api/heard`: a session live, `{ session, host, unposted, ended }`, answered with the real
+//!   path of each tree served; `unposted` tells of the session's events that are not recorded,
+//!   `{ events, requests, since, reason }`, where it has any. Where `ended` is true, the session goes
+//!   by that id no longer: it is not heard, and nothing is kept of its events.
 //! - `POST /api/events`: one of the mod's events, or a list of them.
 //!
 //! Each `POST` changes something, so it is taken only from the page or with the control token.
@@ -221,10 +222,10 @@ fn heard(server: &Server, body: &[u8]) -> Response {
         Ok(host) => host,
         Err(message) => return Response::refused(400, "host", message),
     };
-    let has_ended = match &sent["ended"] {
-        Value::Null => false,
-        Value::Bool(ended) => *ended,
-        _ => return Response::refused(400, "ended", "`ended` is neither true nor false"),
+    let has_ended = match sent.get("ended") {
+        None => false,
+        Some(Value::Bool(ended)) => *ended,
+        Some(_) => return Response::refused(400, "ended", "`ended` is neither true nor false"),
     };
     let key = yardlog::actor::identity::session_key(host, session);
     let answer = crate::yard::now().and_then(|at| {
