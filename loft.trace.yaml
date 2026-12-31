@@ -8362,8 +8362,14 @@ links:
         name: "the_units_of_a_target_are_compared_as_they_are_written"
         body: bc91918f96cc9356a362b52efc4b923a7ca3e15737d1a09516d6a7b7fb157b5f
       - file: "crates/loftspec/tests/monitoring/lint/units.rs"
-        name: "a_target_in_percent_is_told_that_no_measure_gives_one"
-        body: 75083fd1bae27a21847c56a06eb7a59c9fa940c3f95e0bf4163cc95518eac2b1
+        name: "the_finding_says_what_a_measure_of_money_or_of_things_agrees_with"
+        body: 1099c21ce975b8a3c0a988f6b501d64a8dbccbc1d14e6899786969e9dc06d8ba
+      - file: "crates/loftspec/tests/monitoring/lint/units.rs"
+        name: "a_character_of_the_unit_that_does_not_show_is_written_as_its_code_point"
+        body: c2b65ada2644fccadae334ad9d93212c9eb18296f58fcb7772fbab654bde2190
+      - file: "crates/loftspec/tests/monitoring/lint/units.rs"
+        name: "a_target_in_percent_is_told_what_gives_one_and_where_its_aggregation_does_not_take_that"
+        body: 31dd3f8eed4ee256a2713918a8d6c1bfba504fb7b317ac64f25f4c0ee3971108
   - node: 01a2c7e7-03d4-7624-b1fc-d2968ab82a92
     reviewed: c4fa310afa4525a8782e23e61e0762418ebb5e6e1ae1862c40bc52b21124b83c
     tests:

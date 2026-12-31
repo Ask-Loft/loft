@@ -50,10 +50,33 @@ fn the_finding_says_what_a_measure_of_money_or_of_things_agrees_with() {
 }
 
 #[test]
-fn a_target_in_percent_is_told_that_no_measure_gives_one() {
+fn a_character_of_the_unit_that_does_not_show_is_written_as_its_code_point() {
     let marked = applies_with("measure: duration_ms", "measure: ^duration_ms");
-    let message = "The target is in `%`, which the readings `share` and `share_over` alone give.";
-    reported(&in_unit("%"), &marked, &[(RuleId::V2018, message)]);
+    let units = [
+        ("ms\u{200b}", "ms\\u{200b}"),
+        ("ms\u{fe0f}", "ms\\u{fe0f}"),
+        ("ms\n", "ms\\n"),
+        ("\u{b5}s", "\u{b5}s"),
+    ];
+    for (unit, shown) in units {
+        let message = format!(
+            "The target is in `{shown}`, and a measure in `_ms` agrees with `ms`, `s`, `min` and \
+             `h` alone."
+        );
+        reported(&in_unit(unit), &marked, &[(RuleId::V2018, &message)]);
+    }
+}
+
+#[test]
+fn a_target_in_percent_is_told_what_gives_one_and_where_its_aggregation_does_not_take_that() {
+    let gives = "The target is in `%`, which the readings `share` and `share_over` alone give";
+    let marked = applies_with("measure: duration_ms", "measure: ^duration_ms");
+    let mean = marked.replacen("reading: p95", "reading: mean", 1);
+    let averaged =
+        latency(|attribute| target(attribute, QualityAggregation::Mean, at_most("2"), "%"));
+    reported(&averaged, &mean, &[(RuleId::V2018, &format!("{gives}."))]);
+    let message = format!("{gives}, and the aggregation `p95` takes neither.");
+    reported(&in_unit("%"), &marked, &[(RuleId::V2018, &message)]);
 }
 
 #[test]

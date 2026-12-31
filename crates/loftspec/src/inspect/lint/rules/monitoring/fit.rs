@@ -3,7 +3,7 @@
 
 use super::{Judged, taken};
 use crate::base::content::attributes::{QualityAggregation, QualityTarget};
-use crate::base::monitoring::{PERCENT, Reading, Unit};
+use crate::base::monitoring::{PERCENT, Reading, ReadingName, Unit};
 use crate::inspect::lint::{Raw, RuleId};
 
 /// The faults of the binding against the target that its number is held against, where there is
@@ -42,13 +42,13 @@ fn reading(judged: &Judged<'_>, target: &QualityTarget) -> Option<Raw> {
 
 /// `V2-018`: the number that the binding's reading gives does not agree with the unit of `target`.
 fn unit(judged: &Judged<'_>, target: &QualityTarget) -> Option<Raw> {
-    let (reading, unit) = (&judged.binding.reading, target.unit.as_str());
-    if reading.agrees_with(unit) {
+    let reading = &judged.binding.reading;
+    if reading.agrees_with(&target.unit) {
         return None;
     }
     let (field, position, given) = match reading {
         Reading::Combined { measure, .. } => {
-            let given = measured(measure.unit(), unit);
+            let given = measured(measure.unit(), target);
             ("measure", judged.places.measure, given)
         }
         Reading::Share { .. } | Reading::ShareOver { .. } => {
@@ -57,14 +57,23 @@ fn unit(judged: &Judged<'_>, target: &QualityTarget) -> Option<Raw> {
             ("reading", judged.places.reading, given)
         }
     };
+    // One character that does not show would leave two units that read alike.
+    let unit = target.unit.escape_debug();
     let message = format!("The target is in `{unit}`, {given}.");
     Some(judged.raw(RuleId::V2018, field, position, message))
 }
 
-/// What a finding says of a measure in `measure`, which does not agree with a target in `unit`.
-fn measured(measure: Unit, unit: &str) -> String {
-    if unit == PERCENT {
-        return "which the readings `share` and `share_over` alone give".to_owned();
+/// What a finding says of a measure in `measure`, which does not agree with the unit of `target`.
+/// No measure gives a percentage, and where the aggregation takes no reading that does, it is the
+/// target that has to change.
+fn measured(measure: Unit, target: &QualityTarget) -> String {
+    if target.unit == PERCENT {
+        let gives = "which the readings `share` and `share_over` alone give";
+        if taken(target).contains(&ReadingName::Share) {
+            return gives.to_owned();
+        }
+        let aggregation = target.aggregation.as_str();
+        return format!("{gives}, and the aggregation `{aggregation}` takes neither");
     }
     let end = measure.as_str();
     let agreeing = match measure.target_units() {
