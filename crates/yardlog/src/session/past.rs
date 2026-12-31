@@ -1,5 +1,5 @@
-//! Yard Log as it stood at an earlier moment, by the time each of its records was made: where an agent stood as
-//! its turn ended is told by it, however late that turn is told of.
+//! Yard Log as it stood at an earlier moment, by the time each of its records was made: where an agent stood when
+//! an event was made is told by it, however late that event is told of.
 
 use crate::log::Block;
 use crate::{Act, Time, YardLog};
@@ -15,15 +15,14 @@ pub fn last_change(log: &YardLog, at: Time) -> Option<Time> {
 }
 
 /// `log` as it stood at the end of the second `at`, for what places an agent's work alone: its stages and their
-/// blocks, its submissions and an Assembly's cycles and returns; the rest is as it is now. None where that
-/// cannot be told: `log` was opened later, or a merge that was settled later, or is not yet, brought records of
-/// an earlier time into it.
+/// blocks, its submissions and an Assembly's cycles and returns; the rest is as it is now. Before `log` was
+/// opened it held none of them. None where that cannot be told: a merge that was settled later, or is not yet,
+/// brought records of an earlier time into it.
 #[must_use]
 pub fn as_of(log: &YardLog, at: Time) -> Option<YardLog> {
     let later = |act: &Act| act.at > at;
     let root = &log.root;
-    let merged = root.unsettled_since.is_some() || root.settlings.iter().any(|it| later(&it.act));
-    if merged || later(&root.opened) {
+    if root.unsettled_since.is_some() || root.settlings.iter().any(|it| later(&it.act)) {
         return None;
     }
     let mut then = log.clone();

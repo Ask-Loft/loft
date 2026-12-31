@@ -194,11 +194,6 @@ impl Event {
         self.posted.get("group").is_some()
     }
 
-    /// Whether it describes the group it tells of, as an adapter does that tells of a whole turn.
-    pub fn describes_group(&self) -> bool {
-        self.posted["group"].is_object()
-    }
-
     /// How many model requests a request's event tells of: none where a group's host does not say.
     pub fn requests(&self) -> Option<u64> {
         match self.posted.get("group") {

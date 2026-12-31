@@ -6,7 +6,7 @@ use yardlog::assembly::standing::placement;
 use yardlog::session::past::{as_of, last_change};
 use yardlog::write::back::{Back, back};
 use yardlog::write::settle;
-use yardlog::{Channel, YardLog, query, stages};
+use yardlog::{Channel, SubmissionKey, YardLog, query, stages};
 
 use crate::assembly::{facts, gated, move_to, pass, send, started};
 use crate::common::{at, context, main_agent, opened, write};
@@ -121,13 +121,25 @@ fn the_moments_between_two_changes_are_one_and_after_the_last_there_is_none() {
 }
 
 #[test]
-fn there_is_no_telling_before_yard_log_was_opened_or_across_a_merge() {
+fn before_yard_log_was_opened_no_agent_stood_anywhere() {
     let mut log = opened();
-    log.root.opened.at = at(1);
+    log.root.opened.at = at(5);
+    let agent = main_agent();
+    let batch = json!([stage("one", "active"), task("a", "active")]);
+    write(&mut log, &batch, &context(&agent, 5));
+    assert!(stages::working_stage(&log, &agent, None).is_some());
+    let past = as_of(&log, at(4)).unwrap();
+    assert_eq!(stages::working_stage(&past, &agent, None), None);
+    assert_eq!(placement::place(&past, &agent, None), None);
+    assert_eq!(query::open_submissions(&past), [] as [SubmissionKey; 0]);
+}
+
+#[test]
+fn there_is_no_telling_across_a_merge() {
+    let mut log = opened();
     let batch = json!([stage("one", "active")]);
     write(&mut log, &batch, &context(&main_agent(), 2));
     assert!(as_of(&log, at(1)).is_some());
-    assert!(as_of(&log, at(0)).is_none(), "before it was opened");
     // What a merge brings has times of its own, earlier than when it came.
     log.root.unsettled_since = Some(1);
     assert!(as_of(&log, at(4)).is_none(), "a merge that is not settled");

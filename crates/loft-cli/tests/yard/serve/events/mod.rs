@@ -1,10 +1,12 @@
 //! The mod's events, as the page server keeps them: each, where its agent's branch has its Yard
 //! Log open, in the session's event log in `~/.yard/events/`, with the tree, the branch, the
 //! stage active for its agent and the submissions open; and what they add to the session's token
-//! totals and activity in that Yard Log's folder, which changes no revision; and, in `ids`, an
-//! identified event delivered again within its host and session recorded once.
+//! totals and activity in that Yard Log's folder, which changes no revision; in `ids`, an
+//! identified event delivered again within its host and session recorded once; and, in `late`, an
+//! event that arrives long after it was made counted where its agent stood then.
 
 mod ids;
+mod late;
 
 use std::fs;
 use std::path::Path;

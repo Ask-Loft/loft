@@ -1,7 +1,8 @@
 //! Where each event of a batch is kept: its agent's working tree, that tree's open Yard Log, else
 //! the open Yard Log that kept its agent's last event, else its session's main agent's, else, for
-//! a T3 delegate, its launcher's (the Feature "Record a session's events"); the stage the event counts toward, the submissions open
-//! as it arrives and where it lies on an Assembly's line, each worked out once for the batch.
+//! a T3 delegate, its launcher's (the Feature "Record a session's events"); and the stage the event counts
+//! toward, the submissions open and where it lies on an Assembly's line, each as it stood when the event was
+//! made, however late it arrives, and worked out once for the batch.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -22,8 +23,7 @@ use crate::yard::session::event::{Event, Who, agent_of};
 use crate::yard::working_tree;
 
 /// Where an event is kept: its agent's tree and branch, the stage it counts toward, the
-/// submissions open as it arrives, or as the turn it tells of ended, and where it lies on an
-/// Assembly's line.
+/// submissions open when it was made, and where it lies on an Assembly's line.
 pub(super) struct Arrival {
     pub(super) store: YardStore,
     /// Found through the working directory, without falling back to an earlier event.
@@ -104,17 +104,16 @@ impl<'a> StageQuery<'a> {
                 Some(Some(id)) => Named::Task(id),
                 Some(None) => Named::Unusable,
             },
-            then: ended_turn(event)
-                .then(|| last_change(log, event.at))
-                .flatten(),
+            then: last_change(log, event.at),
         }
     }
 
     /// The stage counted, by its key: the agent's working stage, or, as a subagent's run
     /// starts, the stage that run starts in. A posted task that is not text counts toward none.
-    /// Where the stage lies in an Assembly's Yard Log, also where the event lies on its line. Only Yard
-    /// Log's own records say where the agent stood earlier: an event says no more than when it happened,
-    /// and one whose moment they cannot tell of counts as it arrives, by `log` and what is `open` in it.
+    /// Where the stage lies in an Assembly's Yard Log, also where the event lies on its line. An event
+    /// can arrive long after it was made, and counts where its agent stood then. Only Yard Log's own
+    /// records say where that was: an event says no more than when it was made, and one whose moment
+    /// they cannot tell of counts as it arrives, by `log` and what is `open` in it.
     fn place(&self, log: &YardLog, open: &[String]) -> Stands {
         let past = self.then.and_then(|then| as_of(log, then));
         let open = past.as_ref().map_or_else(|| open.to_vec(), open_in);
@@ -142,14 +141,6 @@ impl<'a> StageQuery<'a> {
             open,
         }
     }
-}
-
-/// Whether `event` tells what a whole turn of its session's main agent took, as a group of requests does: it
-/// is made as the turn ends, may come long after, and is the turn's all the same. One that names a task
-/// says itself what it counts toward.
-fn ended_turn(event: &Event) -> bool {
-    let turn = event.kind == "request" && event.describes_group();
-    turn && event.who == Who::Main && event.posted.get("task").is_none()
 }
 
 /// The store and open Yard Log of the branch the directory `dir` is on, where it has one.
