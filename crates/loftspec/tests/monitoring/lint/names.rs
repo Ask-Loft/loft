@@ -4,7 +4,7 @@
 
 use loftspec::inspect::lint::{RuleId, Severity};
 
-use super::{APPLIES, applies_with, document, reported};
+use super::{APPLIES, TWO_SOURCES, applies_with, document, reported};
 use crate::common::check::lint::severity;
 use crate::common::merge::with;
 
@@ -111,18 +111,13 @@ fn each_source_that_the_declaration_does_not_declare_is_reported_beside_a_declar
     );
 }
 
-/// The second event source, declared beside the one of [`APPLIES`].
-const TWO: (&str, &str) = (
-    "  - name: shelf-server\n",
-    "  - name: shelf-server\n  - name: shelf-worker\n",
-);
 const NAMES_NONE: &str = "The declaration declares more than one event source, and the monitoring \
                           binding names none of them in `sources`.";
 
 #[test]
 fn a_binding_that_names_no_source_is_reported_where_it_begins_once_two_are_declared() {
     let edits = [
-        TWO,
+        TWO_SOURCES,
         ("  - name: page_latency\n", "  - ^name: page_latency\n"),
         (
             "  - name: failed_searches\n",
@@ -136,7 +131,7 @@ fn a_binding_that_names_no_source_is_reported_where_it_begins_once_two_are_decla
 fn a_binding_that_names_one_of_two_sources_is_not_reported() {
     let named = "    window: 6h\n    sources:\n      - shelf-worker\n";
     let edits = [
-        TWO,
+        TWO_SOURCES,
         ("    window: 6h\n", named),
         (
             "  - name: failed_searches\n",

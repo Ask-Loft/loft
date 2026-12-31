@@ -623,9 +623,10 @@ requirements:
 A monitoring binding of `spec/berth.yaml` says how events become one number for a Quality
 Attribute, as `format.md` says. One that `V2-015` to `V2-019` report does not apply: it reads no
 events, so the promise it was written for goes unmeasured. A finding stands at the line of that
-file to put right. Its `term` is the name of the binding and its subject the key that
-`qualityAttribute` gives, so a suppression with that key silences the rule for every binding of
-the Quality Attribute. None refuses a publish, and a monitored Quality Attribute that no binding
+file to put right. Its `term` is the path to the fault: the name of the binding, the field and,
+where the field is a list, the entry, such as `time_to_save.reads.outcom`. Its subject is the key
+that `qualityAttribute` gives, so a suppression with that key silences the rule for every binding
+of the Quality Attribute. None refuses a publish, and a monitored Quality Attribute that no binding
 reads is no finding.
 
 | Rule | Default | Reports | Usual fix |

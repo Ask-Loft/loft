@@ -1,13 +1,18 @@
 //! What a finding about a monitoring binding carries: its own place in the declaration, by which
-//! a report orders it, the binding's name as its term and the key the binding gives, so that it is
-//! told from a finding of another binding and suppressed for one Quality Attribute.
+//! a report orders it, the path from the binding's name to the fault as its term, so that it is
+//! told from every other fault, and the key the binding gives, for which it is suppressed.
 
+use loftspec::base::content::attributes::{BandKind, QualityAggregation};
+use loftspec::base::monitoring::ReadingName;
 use loftspec::codec::{self, Files, read_sited};
 use loftspec::inspect::check::{Change, check, check_against, linted, validated};
 use loftspec::inspect::lint::{Finding, LintConfig, RuleId};
-use loftspec::model::document::Companions;
+use loftspec::model::document::{Companions, Document};
 
-use super::{APPLIES, LATENCY, RULES, applies_with, configured, document, found, latency};
+use super::{
+    APPLIES, LATENCY, RULES, TWO_SOURCES, aggregated, applies_with, at_most, band, configured,
+    document, found, latency, reading,
+};
 use crate::common::check::lint::keys;
 use crate::common::key;
 use crate::common::merge::with;
@@ -84,7 +89,7 @@ const FAULTS: &str = "  - name: of_no_quality_attribute
 ";
 
 #[test]
-fn a_finding_carries_the_name_of_its_binding_and_the_key_that_the_binding_gives() {
+fn a_finding_carries_the_path_to_its_fault_and_the_key_that_the_binding_gives() {
     let found = found(&document(), &format!("{APPLIES}{FAULTS}"));
     let carried: Vec<_> = found
         .iter()
@@ -94,23 +99,81 @@ fn a_finding_carries_the_name_of_its_binding_and_the_key_that_the_binding_gives(
         })
         .collect();
     let expected = [
-        (RuleId::V2015, "of_no_quality_attribute", vec![key(0x3e7)]),
-        (RuleId::V2016, "of_no_event_kind", vec![key(8)]),
+        (
+            RuleId::V2015,
+            "of_no_quality_attribute.qualityAttribute",
+            vec![key(0x3e7)],
+        ),
+        (RuleId::V2016, "of_no_event_kind.event", vec![key(8)]),
         (
             RuleId::V2017,
-            "with_a_reading_it_does_not_take",
+            "with_a_reading_it_does_not_take.reading",
             vec![key(8)],
         ),
-        (RuleId::V2018, "in_a_unit_that_does_not_agree", vec![key(8)]),
-        (RuleId::V2019, "over_another_window", vec![key(8)]),
+        (
+            RuleId::V2018,
+            "in_a_unit_that_does_not_agree.measure",
+            vec![key(8)],
+        ),
+        (RuleId::V2019, "over_another_window.window", vec![key(8)]),
         (
             RuleId::V2020,
-            "with_a_value_that_looks_like_a_pattern",
+            "with_a_value_that_looks_like_a_pattern.reads.status.5XX",
             vec![key(8)],
         ),
     ];
     assert_eq!(carried, expected);
     assert_eq!(expected.map(|(rule, ..)| rule), RULES);
+}
+
+/// The term of each finding that the declaration `text` raises over `document`.
+#[track_caller]
+fn terms(document: &Document, text: &str) -> Vec<String> {
+    let found = found(document, text).into_iter();
+    found.map(|finding| finding.term.unwrap()).collect()
+}
+
+#[test]
+fn a_finding_names_the_field_at_fault_also_where_the_binding_leaves_it_out() {
+    let misspelled = applies_with("measure: duration_ms", "measure: load_ms");
+    assert_eq!(terms(&document(), &misspelled), ["page_latency.measure"]);
+    let none_named = with(APPLIES, &[TWO_SOURCES]);
+    assert_eq!(
+        terms(&document(), &none_named),
+        ["page_latency.sources", "failed_searches.sources"]
+    );
+    // A share is at fault in its reading, both for its unit and where the other reading is missing.
+    let mean = aggregated(QualityAggregation::Mean, at_most("2"));
+    let share = reading(ReadingName::Share, "duration_ms");
+    assert_eq!(terms(&mean, &share), ["page_latency.reading"]);
+    let between = aggregated(QualityAggregation::Each, band(BandKind::Between));
+    let largest = reading(ReadingName::Maximum, "duration_ms");
+    assert_eq!(terms(&between, &largest), ["page_latency.reading"]);
+}
+
+#[test]
+fn a_finding_about_an_entry_of_a_list_names_the_entry_last() {
+    let sources = "    window: 6h\n    sources:\n      - shelf\n      - shelf-worker.eu_1\n";
+    let values = "          - 2XX\n          - \"5xx\u{200b}\"\n";
+    let edits = [
+        ("    window: 6h\n", sources),
+        ("dimension: route", "dimension: rout"),
+        ("          - 2xx\n", values),
+        ("dimension: outcome", "dimension: outcom"),
+        ("          - failed\n", "          - 5XX\n"),
+    ];
+    assert_eq!(
+        terms(&document(), &with(APPLIES, &edits)),
+        [
+            "page_latency.sources.shelf",
+            "page_latency.sources.shelf-worker.eu_1",
+            "page_latency.reads.rout",
+            "page_latency.reads.status.2XX",
+            "page_latency.reads.status.5xx\\u{200b}",
+            "failed_searches.counts.outcom",
+            "failed_searches.counts.outcom.5XX",
+        ]
+    );
 }
 
 #[test]
@@ -122,7 +185,8 @@ fn a_finding_stands_in_a_report_at_its_own_line_before_the_place_of_its_quality_
     };
     let shown = "spec/berth.yaml:21:23: spec/components/document-model.yaml:17:10: warning \
                  V2-015: The Quality Attribute takes no monitoring binding: its \
-                 `verificationFate` is left out, not `monitored`. `page_latency`";
+                 `verificationFate` is left out, not `monitored`. \
+                 `page_latency.qualityAttribute`";
     assert_eq!(finding.to_string(), shown);
     let lines: Vec<String> = findings.iter().map(ToString::to_string).collect();
     let mut sorted = lines.clone();
@@ -150,7 +214,7 @@ fn findings_of_one_declaration_are_ordered_by_line_and_not_by_what_they_name() {
     let undeclared = checked.findings().iter();
     let undeclared = undeclared.filter(|finding| finding.rule == RuleId::V2016);
     let named: Vec<_> = undeclared.filter_map(|found| found.term.clone()).collect();
-    let written: Vec<_> = (0..12).map(|n| format!("binding_{n}")).collect();
+    let written: Vec<_> = (0..12).map(|n| format!("binding_{n}.event")).collect();
     assert_eq!(named, written);
 }
 
@@ -168,45 +232,77 @@ fn a_suppression_for_the_key_that_a_binding_gives_drops_its_finding() {
     assert_eq!(suppressing(key(8)), 1);
 }
 
-/// The change of each finding of these rules in the tree of `after` against that of `before`.
-fn changes(before: &Files, after: &Files) -> Vec<(Option<String>, Change)> {
+/// The term and the change of each finding of these rules in the tree `after` against the tree
+/// `before`, then the term of each that it resolved.
+fn compared(before: &Files, after: &Files) -> (Vec<(String, Change)>, Vec<String>) {
     let baselined = check_against(after, before).unwrap();
-    let findings = baselined.checked.findings();
-    let marked = baselined.split.marked(findings);
+    let term = |finding: &Finding| finding.term.clone().unwrap();
+    let marked = baselined.split.marked(baselined.checked.findings());
     let marked = marked.filter(|(finding, _)| RULES.contains(&finding.rule));
-    marked
-        .map(|(finding, change)| (finding.term.clone(), change))
-        .collect()
+    let changes = marked.map(|(finding, change)| (term(finding), change));
+    let resolved = of_the_rules(&baselined.split.resolved).into_iter();
+    (changes.collect(), resolved.map(term).collect())
+}
+
+/// Asserts that against the declaration `before`, over [`document`], the declaration `after`
+/// introduces, keeps and resolves the findings with these terms, each list in the file's order.
+#[track_caller]
+fn compares(before: &str, after: &str, [introduced, kept, resolved]: [&[&str]; 3]) {
+    let (changes, gone) = compared(&tree(before), &tree(after));
+    let of = |wanted| {
+        let changes = changes.iter().filter(move |(_, change)| *change == wanted);
+        changes.map(|(term, _)| &**term).collect::<Vec<_>>()
+    };
+    assert_eq!(of(Change::Introduced), introduced, "introduced");
+    assert_eq!(of(Change::Preexisting), kept, "preexisting");
+    assert_eq!(gone, resolved, "resolved");
 }
 
 #[test]
 fn a_fault_of_one_binding_is_introduced_beside_the_same_fault_of_another() {
-    let nowhere = |edits: &[(&str, &str)]| tree(&with(APPLIES, edits));
-    let one = nowhere(&[(LATENCY, NOWHERE)]);
-    let both = nowhere(&[(LATENCY, NOWHERE), (FAILURES, NOWHERE)]);
-    let named = |name: &str| Some(name.to_owned());
-    assert_eq!(
-        changes(&one, &both),
-        [
-            (named("page_latency"), Change::Preexisting),
-            (named("failed_searches"), Change::Introduced),
-        ]
+    let one = with(APPLIES, &[(LATENCY, NOWHERE)]);
+    let both = with(APPLIES, &[(LATENCY, NOWHERE), (FAILURES, NOWHERE)]);
+    let (first, second) = (
+        "page_latency.qualityAttribute",
+        "failed_searches.qualityAttribute",
+    );
+    compares(&one, &both, [&[second], &[first], &[]]);
+}
+
+#[test]
+fn a_second_fault_of_a_binding_is_introduced_whether_or_not_the_first_is_put_right() {
+    let status = ("dimension: status", "dimension: stauts");
+    let route = ("dimension: route", "dimension: rout");
+    let [old, new, both] = [&[status][..], &[route], &[route, status]].map(|at| with(APPLIES, at));
+    let (stauts, rout) = ("page_latency.reads.stauts", "page_latency.reads.rout");
+    compares(&old, &new, [&[rout], &[], &[stauts]]);
+    compares(&old, &both, [&[rout], &[stauts], &[]]);
+    compares(&both, &old, [&[], &[stauts], &[rout]]);
+}
+
+#[test]
+fn a_fault_whose_line_alone_moved_is_preexisting() {
+    let fault = applies_with(LATENCY, NOWHERE);
+    let moved = with(&fault, &[("events:\n", "events:\n  - name: page_view\n")]);
+    let line = |text: &str| found(&document(), text)[0].place().cloned();
+    assert_ne!(line(&fault), line(&moved));
+    compares(
+        &fault,
+        &moved,
+        [&[], &["page_latency.qualityAttribute"], &[]],
     );
 }
 
 #[test]
 fn each_side_of_a_comparison_judges_its_declaration_by_its_own_document() {
     let (monitored, unmonitored) = (tree(APPLIES), unmonitored());
-    let named = || Some("page_latency".to_owned());
+    let fault = || "page_latency.qualityAttribute".to_owned();
     assert_eq!(
-        changes(&monitored, &unmonitored),
-        [(named(), Change::Introduced)]
+        compared(&monitored, &unmonitored),
+        (vec![(fault(), Change::Introduced)], vec![])
     );
-    assert_eq!(changes(&monitored, &monitored), []);
-    let back = check_against(&monitored, &unmonitored).unwrap();
-    let resolved = of_the_rules(&back.split.resolved);
-    assert_eq!(resolved.len(), 1);
-    assert_eq!(resolved[0].term, named());
+    assert_eq!(compared(&monitored, &monitored), (vec![], vec![]));
+    assert_eq!(compared(&unmonitored, &monitored), (vec![], vec![fault()]));
 }
 
 #[test]

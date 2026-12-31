@@ -68,7 +68,10 @@ fn a_fault_of_a_binding_is_printed_at_its_line_of_the_declaration() {
     let first = printed.lines().next().unwrap();
     assert!(first.starts_with("spec/berth.yaml:9:23: "), "{printed}");
     assert!(first.contains(": warning V2-015: "), "{printed}");
-    assert!(first.ends_with(" `time_to_add_a_book`"), "{printed}");
+    assert!(
+        first.ends_with(" `time_to_add_a_book.qualityAttribute`"),
+        "{printed}"
+    );
 }
 
 #[test]
@@ -82,7 +85,7 @@ fn a_fault_of_a_binding_stands_in_json_at_its_own_line_beside_that_of_its_qualit
         (&json!(9), &json!(23))
     );
     assert_eq!(finding["rule"], "V2-015");
-    assert_eq!(finding["term"], "time_to_add_a_book");
+    assert_eq!(finding["term"], "time_to_add_a_book.qualityAttribute");
     let attribute = json!([{
         "key": "00000000-0000-4000-8000-00000000002d",
         "path": format!("spec/{FEATURE}"),

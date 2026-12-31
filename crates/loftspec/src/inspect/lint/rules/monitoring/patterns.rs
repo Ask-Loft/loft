@@ -10,19 +10,21 @@ use crate::inspect::lint::{Raw, RuleId};
 
 /// Each value listed in the binding's `reads` and `counts` that looks like a pattern and is none.
 pub(super) fn check(judged: &Judged<'_>, out: &mut Vec<Raw>) {
-    for (choice, places) in judged.choices() {
-        for (value, position) in choice.values.listed().iter().zip(&places.values) {
+    for entry in judged.entries() {
+        let values = entry.choice.values.listed();
+        for (value, position) in values.iter().zip(&entry.places.values) {
             let ListedValue::Exact(text) = value else {
                 continue;
             };
             if let Some(pattern) = likeness(text) {
                 // What tells the two apart may not show, so it is written as its code point.
+                let shown = text.escape_default();
                 let message = format!(
-                    "The value `{}` looks like the pattern `{pattern}` and is none, so it stands \
-                     for itself alone.",
-                    text.escape_default()
+                    "The value `{shown}` looks like the pattern `{pattern}` and is none, so it \
+                     stands for itself alone."
                 );
-                out.push(judged.raw(RuleId::V2020, *position, message));
+                let path = format!("{}.{shown}", entry.path());
+                out.push(judged.raw(RuleId::V2020, &path, *position, message));
             }
         }
     }

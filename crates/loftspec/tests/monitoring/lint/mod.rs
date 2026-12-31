@@ -80,6 +80,13 @@ bindings:
 /// The Quality Attribute keyed 8, which `page_latency` reads, as [`APPLIES`] names it.
 const LATENCY: &str = "qualityAttribute: 00000000-0000-7000-8000-000000000008";
 
+/// The edit that declares a second event source beside the one of [`APPLIES`], whose bindings name
+/// none.
+const TWO_SOURCES: (&str, &str) = (
+    "  - name: shelf-server\n",
+    "  - name: shelf-server\n  - name: shelf-worker\n",
+);
+
 /// The small document whose two Quality Attributes, keyed 8 and 10, take the monitoring bindings
 /// of [`APPLIES`]: a latency at the 95th percentile in seconds and a share of failures.
 fn document() -> Document {

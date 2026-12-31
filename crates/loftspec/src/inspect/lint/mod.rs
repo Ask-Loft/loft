@@ -176,8 +176,8 @@ pub struct Finding {
     pub site: Option<Site>,
     /// The elements the finding names, in the order the rule names them.
     pub subjects: Vec<Subject>,
-    /// The term, tag, clause, reference or monitoring binding the finding is about, where it has
-    /// one.
+    /// The term, tag, clause, reference or part of a monitoring binding the finding is about,
+    /// where it has one.
     pub term: Option<String>,
     /// The line of the body the finding is in, counted from 1, where it is in a body (AC-371).
     pub body_line: Option<usize>,

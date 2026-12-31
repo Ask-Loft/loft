@@ -249,6 +249,7 @@
           "type": "string"
         },
         "term": {
+          "description": "What the finding is about, where it has one. For a rule of monitoring bindings it is the path to the fault: the name of the binding, the field and, where the field is a list, the entry, such as `page_latency.reads.status`.",
           "type": "string"
         },
         "bodyLine": {

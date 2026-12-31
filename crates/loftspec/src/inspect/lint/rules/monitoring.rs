@@ -45,15 +45,17 @@ impl<'a> Judged<'a> {
         }
     }
 
-    /// A finding of `rule` about the binding, at `position` of the declaration's file.
-    fn raw(&self, rule: RuleId, position: Position, message: String) -> Raw {
+    /// A finding of `rule` about the part of the binding at `path`, which stands at `position` of
+    /// the declaration's file. The path leads from the binding to the field at fault and, where
+    /// the field is a list, to the entry, so that no two faults of one rule share a term.
+    fn raw(&self, rule: RuleId, path: &str, position: Position, message: String) -> Raw {
         let site = Site {
             path: SpecPath::new(MONITORING),
             location: Some(Location::At(position)),
         };
         Raw::new(rule, vec![self.binding.quality_attribute.key()], message)
             .at(site)
-            .term(self.binding.name.as_str())
+            .term(format!("{}.{path}", self.binding.name.as_str()))
     }
 
     /// The target that the binding's number is held against: none where the document holds no such
@@ -63,14 +65,37 @@ impl<'a> Judged<'a> {
         (target.aggregation != QualityAggregation::Single).then_some(target)
     }
 
-    /// Each entry of the binding's `reads`, then of its `counts`, with the places of its parts.
-    fn choices(&self) -> impl Iterator<Item = (&Choice, &ChoicePlaces)> {
+    /// Each entry of the binding's `reads`, then of its `counts`.
+    fn entries(&self) -> impl Iterator<Item = Entry<'_>> {
         let counts: &[Choice] = match &self.binding.reading {
             Reading::Share { counts } => counts,
             Reading::Combined { .. } | Reading::ShareOver { .. } => &[],
         };
+        let of = |field| {
+            move |(choice, places)| Entry {
+                field,
+                choice,
+                places,
+            }
+        };
         let reads = self.binding.reads.iter().zip(&self.places.reads);
-        reads.chain(counts.iter().zip(&self.places.counts))
+        let counts = counts.iter().zip(&self.places.counts);
+        reads.map(of("reads")).chain(counts.map(of("counts")))
+    }
+}
+
+/// One entry of a binding's `reads` or `counts`, with the places of its parts.
+struct Entry<'a> {
+    /// The field that holds the entry.
+    field: &'static str,
+    choice: &'a Choice,
+    places: &'a ChoicePlaces,
+}
+
+impl Entry<'_> {
+    /// The path from the binding to the entry.
+    fn path(&self) -> String {
+        format!("{}.{}", self.field, self.choice.dimension.as_str())
     }
 }
 
@@ -92,7 +117,8 @@ fn takes_none(context: &Context<'_>, judged: &Judged<'_>) -> Option<Raw> {
         Some(attribute) => refusal(attribute)?,
         None => stranger(context, judged.binding.quality_attribute.key()),
     };
-    Some(judged.raw(RuleId::V2015, judged.places.quality_attribute, message))
+    let position = judged.places.quality_attribute;
+    Some(judged.raw(RuleId::V2015, "qualityAttribute", position, message))
 }
 
 /// Each reason why `attribute` takes no monitoring binding; none where it takes one.

@@ -35,7 +35,7 @@ fn reading(judged: &Judged<'_>, target: &QualityTarget) -> Option<Raw> {
         listed(&taken, "or"),
         reading.as_str()
     );
-    Some(judged.raw(RuleId::V2017, judged.places.reading, message))
+    Some(judged.raw(RuleId::V2017, "reading", judged.places.reading, message))
 }
 
 /// `V2-018`: the number that the binding's reading gives does not agree with the unit of `target`.
@@ -44,18 +44,19 @@ fn unit(judged: &Judged<'_>, target: &QualityTarget) -> Option<Raw> {
     if reading.agrees_with(unit) {
         return None;
     }
-    let (position, given) = match reading {
+    let (field, position, given) = match reading {
         Reading::Combined { measure, .. } => {
-            (judged.places.measure, measured(measure.unit(), unit))
+            let given = measured(measure.unit(), unit);
+            ("measure", judged.places.measure, given)
         }
         Reading::Share { .. } | Reading::ShareOver { .. } => {
             let share = reading.name().as_str();
             let given = format!("and the reading `{share}` gives `{PERCENT}`");
-            (judged.places.reading, given)
+            ("reading", judged.places.reading, given)
         }
     };
     let message = format!("The target is in `{unit}`, {given}.");
-    Some(judged.raw(RuleId::V2018, position, message))
+    Some(judged.raw(RuleId::V2018, field, position, message))
 }
 
 /// What a finding says of a measure in `measure`, which does not agree with a target in `unit`.

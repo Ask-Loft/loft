@@ -1,6 +1,6 @@
 //! A listed value that looks like a pattern and is none (`V2-020`): each character that looks like
-//! `x` is taken for one, and a space at either end or a character without a width for nothing. The
-//! binding applies, and the value stands for itself.
+//! `x` is taken for one, and whitespace at either end or a character without a width for nothing.
+//! The binding applies, and the value stands for itself.
 
 use loftspec::inspect::lint::{RuleId, Severity};
 
@@ -65,7 +65,7 @@ fn each_value_of_a_list_is_judged_in_reads_and_in_counts_alike() {
 }
 
 #[test]
-fn a_space_at_either_end_is_left_out_of_the_comparison_and_one_within_is_not() {
+fn whitespace_at_either_end_is_left_out_of_the_comparison_and_a_space_within_is_not() {
     looks_like("5xx ", "5xx", "5xx ");
     looks_like(" 5xx", "5xx", " 5xx");
     looks_like("5XX\\t", "5xx", "5XX\\t");
@@ -80,6 +80,9 @@ fn a_character_without_a_width_is_left_out_wherever_it_stands() {
     looks_like("\u{200e}5xx", "5xx", "\\u{200e}5xx");
     looks_like("5x\u{ad}x", "5xx", "5x\\u{ad}x");
     looks_like("5xx\u{2060}", "5xx", "5xx\\u{2060}");
+    // A mark takes no width either: the variation selector of an emoji, an accent.
+    looks_like("5xx\u{fe0f}", "5xx", "5xx\\u{fe0f}");
+    looks_like("5x\u{301}x", "5xx", "5x\\u{301}x");
     // Out of sight at the end, it also hides the space before it.
     looks_like("5xx \u{200b}", "5xx", "5xx \\u{200b}");
 }

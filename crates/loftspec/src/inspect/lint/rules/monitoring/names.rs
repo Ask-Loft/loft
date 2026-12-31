@@ -16,7 +16,7 @@ pub(super) fn check(judged: &Judged<'_>, out: &mut Vec<Raw>) {
     } else {
         let event = event.as_str();
         let message = format!("The declaration declares no event kind `{event}`.");
-        out.push(judged.raw(RuleId::V2016, judged.places.event, message));
+        out.push(judged.raw(RuleId::V2016, "event", judged.places.event, message));
     }
     sources(judged, out);
 }
@@ -29,12 +29,14 @@ fn of_the_event(judged: &Judged<'_>, kind: &EventKind, out: &mut Vec<Raw>) {
     {
         let (kind, measure) = (kind.name.as_str(), measure.as_str());
         let message = format!("The event kind `{kind}` declares no measure `{measure}`.");
-        out.push(judged.raw(RuleId::V2016, judged.places.measure, message));
+        out.push(judged.raw(RuleId::V2016, "measure", judged.places.measure, message));
     }
-    for (choice, places) in judged.choices() {
-        if !kind.dimensions.contains(&choice.dimension) {
-            let message = no_dimension(kind, &choice.dimension);
-            out.push(judged.raw(RuleId::V2016, places.dimension, message));
+    for entry in judged.entries() {
+        let dimension = &entry.choice.dimension;
+        if !kind.dimensions.contains(dimension) {
+            let (path, position) = (entry.path(), entry.places.dimension);
+            let message = no_dimension(kind, dimension);
+            out.push(judged.raw(RuleId::V2016, &path, position, message));
         }
     }
 }
@@ -46,17 +48,17 @@ fn sources(judged: &Judged<'_>, out: &mut Vec<Raw>) {
     let named = &judged.binding.sources;
     for (name, position) in named.iter().zip(&judged.places.sources) {
         if !declared.iter().any(|source| source.name == *name) {
-            let message = format!(
-                "The declaration declares no event source `{}`.",
-                name.as_str()
-            );
-            out.push(judged.raw(RuleId::V2016, *position, message));
+            let name = name.as_str();
+            let message = format!("The declaration declares no event source `{name}`.");
+            let path = format!("sources.{name}");
+            out.push(judged.raw(RuleId::V2016, &path, *position, message));
         }
     }
     if named.is_empty() && declared.len() > 1 {
         let message = "The declaration declares more than one event source, and the monitoring \
                        binding names none of them in `sources`.";
-        out.push(judged.raw(RuleId::V2016, judged.places.start, message.to_owned()));
+        let start = judged.places.start;
+        out.push(judged.raw(RuleId::V2016, "sources", start, message.to_owned()));
     }
 }
 

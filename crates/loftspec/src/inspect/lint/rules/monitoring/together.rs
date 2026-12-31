@@ -38,7 +38,7 @@ fn windows(bindings: &[&Judged<'_>]) -> impl Iterator<Item = Raw> {
             first.window.as_str(),
             first.name.as_str()
         );
-        judged.raw(RuleId::V2019, judged.places.window, message)
+        judged.raw(RuleId::V2019, "window", judged.places.window, message)
     })
 }
 
@@ -65,5 +65,5 @@ fn missing(bindings: &[&Judged<'_>]) -> Option<Raw> {
          of its monitoring bindings applies.",
         lacks.as_str()
     );
-    Some(judged.raw(RuleId::V2019, judged.places.reading, message))
+    Some(judged.raw(RuleId::V2019, "reading", judged.places.reading, message))
 }
