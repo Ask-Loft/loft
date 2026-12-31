@@ -1,8 +1,9 @@
-//! The interruption a merge ends: where every agent of an Assembly at work had gone unheard by its
-//! merge, the record of the merge records that interruption too, so that the time until the merge
-//! is paused and not at work. It starts no earlier than the person's last answer, and an Assembly
-//! that waited on the person, or that the person paused, was not interrupted. What agents did after
-//! the merge, which may be recorded long after it was made, changes nothing of it.
+//! The interruption a merge or a drop ends: where every agent of an Assembly at work had gone
+//! unheard by its merge, the record of the merge records that interruption too, so that the time
+//! until the merge is paused and not at work, and a drop does the same. It starts no earlier than
+//! the person's last answer, and an Assembly that waited on the person, or that the person paused,
+//! was not interrupted. What agents did after the merge, which may be recorded long after it was
+//! made, changes nothing of it.
 
 use serde_json::json;
 use yardlog::YardLog;
@@ -14,7 +15,7 @@ use yardlog::record::assembly::{Cause, Pause};
 use yardlog::write::Facts;
 use yardlog::write::pause::{Gap, Hold, carried_on, pause};
 use yardlog::write::respond::close;
-use yardlog::write::ship::{pull, seen};
+use yardlog::write::ship::{drop, pull, seen};
 
 use super::{approved, merged_pull, tag};
 use crate::assembly::{facts, send, write};
@@ -202,6 +203,59 @@ fn a_merge_after_a_close_ends_the_interruption_since_every_agent_first_went_unhe
     // Nor does a silence that the merge cut shorter than that.
     assert_eq!(since(70 + UNHEARD, &alone), Some(70));
     assert_eq!(since(69 + UNHEARD, &alone), None);
+}
+
+#[test]
+fn a_drop_once_every_agent_went_unheard_records_the_interruption_it_ended() {
+    let recorded = |closed_at: Option<u64>| {
+        let mut log = approved();
+        if let Some(closed_at) = closed_at {
+            close(&mut log, main_agent(), at(closed_at)).unwrap();
+        }
+        let by = (other_session(), at(1_000));
+        drop(&mut log, "Not needed.", by, &heard(25)).unwrap();
+        let act = log.assembly().unwrap().dropped.clone().unwrap().act;
+        let [ended] = pauses(&log) else {
+            panic!("one pause: {:?}", pauses(&log));
+        };
+        assert_eq!(ended.cause, Cause::Interruption);
+        assert_eq!(ended.resumed.as_ref().unwrap().deed.act, act);
+        let ship = shipping(&log);
+        (interruptions(&log), ship.at_work, ship.paused)
+    };
+    // From when its agent was last heard, or from the close that came after it.
+    assert_eq!(recorded(None), (vec![25], 25 - 12, 1_000 - 25));
+    assert_eq!(recorded(Some(40)), (vec![40], 40 - 12, 1_000 - 40));
+}
+
+#[test]
+fn a_drop_before_every_agent_went_unheard_for_60_seconds_records_no_interruption() {
+    for closed in [false, true] {
+        let dropped = |seconds: u64| {
+            let mut log = approved();
+            if closed {
+                close(&mut log, main_agent(), at(20)).unwrap();
+            }
+            let by = (main_agent(), at(20 + seconds));
+            drop(&mut log, "Not needed.", by, &heard(20)).unwrap();
+            pauses(&log).len()
+        };
+        assert_eq!(dropped(UNHEARD - 1), 0, "closed: {closed}");
+        assert_eq!(dropped(UNHEARD), 1, "closed: {closed}");
+    }
+}
+
+#[test]
+fn a_drop_after_an_agent_carried_on_records_no_second_interruption() {
+    let mut log = approved();
+    let gap = Gap {
+        since: at(20),
+        at: at(700),
+        agent: main_agent(),
+    };
+    carried_on(&mut log, &gap, &facts()).unwrap();
+    drop(&mut log, "Not needed.", (main_agent(), at(700)), &heard(20)).unwrap();
+    assert_eq!(interruptions(&log), [20]);
 }
 
 #[test]

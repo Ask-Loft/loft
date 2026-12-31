@@ -4,7 +4,7 @@
 //! and undoes nothing; an Assembly that shipped or was dropped is neither paused nor resumed. An
 //! interruption, every agent of an Assembly at work gone unheard, is read and not written; the
 //! first agent heard on the Assembly again records it, with its start, its end and its session, or
-//! the record of the Assembly's merge does, where the merge ended it ([`super::ship`]).
+//! the record of the Assembly's merge or drop does, where that ended it ([`super::ship`]).
 
 use super::Facts;
 use crate::actor::act::{Act, Actor, Agent, Channel, Time};

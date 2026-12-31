@@ -2,10 +2,12 @@
 //! Act of the close, withdrawing every open submission; closed Yard Log takes no more writes or
 //! answers, but for the record of the publish that follows its merge, the record of an Assembly's
 //! merge, from the forge once the person approved its ship request or for a pull request recorded
-//! as open, and the closing of a merged or dropped Assembly's pull request. With `--drop` and the
-//! person's reason it drops the branch's Assembly (the Feature "Drop an Assembly"): the close
-//! records the drop with the reason and the branch's head commit, and the cycle the Assembly was in
-//! ends as dropped. A drop of a plain Yard Log, or with no reason, is refused and changes nothing.
+//! as open, the closing of an Assembly's pull request recorded as open, and an Assembly's drop. With
+//! `--drop` and the person's reason it drops the branch's Assembly (the Feature "Drop an Assembly"),
+//! whose Yard Log an agent may have closed already: the command records the drop with the reason and
+//! the branch's head commit, and the cycle the Assembly was in ends as dropped. A drop of a plain
+//! Yard Log, with no reason or of an Assembly that is shipped or dropped already is refused and
+//! changes nothing.
 
 use std::path::Path;
 
@@ -43,7 +45,7 @@ pub fn run(root: &Path, args: CloseArgs) -> Finished {
     failure::end(SCHEMA, as_json, done, |outcome, fields| {
         if outcome == DROPPED {
             format!(
-                "Dropped the Assembly at {} and closed Yard Log at revision {}",
+                "Dropped the Assembly at {}; Yard Log is closed at revision {}",
                 fields["dropped"]["station"].as_str().unwrap_or_default(),
                 fields["revision"]
             )
@@ -94,7 +96,7 @@ fn dropped(dir: &Path, args: CloseArgs, reason: &str) -> Result<Value, Failure> 
 fn refusal(log: &YardLog, undropped: &Undropped) -> Value {
     let kind = match undropped {
         Undropped::Plain => "plain",
-        Undropped::Closed => return branch::closed(Some(log), &undropped.to_string()),
+        Undropped::Ended(_) => return branch::closed(Some(log), &undropped.to_string()),
         Undropped::NoReason => "reason",
     };
     failure::error(kind, &undropped.to_string())

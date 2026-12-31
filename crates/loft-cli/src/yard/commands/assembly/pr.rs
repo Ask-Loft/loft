@@ -3,12 +3,12 @@
 //! forge's own command line: its address, number and state, and the commit pushed. `loft` reaches
 //! no forge. Each record is kept, the latest standing for the pull request, and one that leaves
 //! out what its state needs is refused. A merged pull request, with its merge commit, records the
-//! merge and closes Yard Log as shipped; Yard Log its agent closed before the merge takes that
-//! record alone, once the person approved the ship request or for a pull request recorded as open,
-//! keeping the agent's close, and a dropped Assembly only the closing of its pull request. An
-//! Assembly whose base branch holds its Yard Log is shipped, and takes only the record of its
-//! merge, or the closing of its open pull request, as after a merge made by hand, which records the
-//! merge the base branch shows with it.
+//! merge and closes Yard Log as shipped; Yard Log its agent closed before the merge takes only that
+//! record, once the person approved the ship request or for a pull request recorded as open, or the
+//! closing of a pull request recorded as open, keeping the agent's close, and a dropped Assembly
+//! only the closing of its pull request. An Assembly whose base branch holds its Yard Log is
+//! shipped, and takes only the record of its merge, or the closing of its open pull request, as
+//! after a merge made by hand, which records the merge the base branch shows with it.
 
 use std::path::Path;
 

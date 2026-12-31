@@ -2,14 +2,82 @@
 //! submission and records the drop with the person's reason, the branch's head and the station
 //! it was at, and the cycle ends as dropped. A dropped Assembly reads as dropped even once the
 //! base branch holds it, refuses writes and answers as closed Yard Log does, and takes only the
-//! closing of its pull request. A drop of a plain Yard Log, or with no reason, changes no file.
+//! closing of its pull request. Yard Log an agent closed already takes the drop too, and keeps that
+//! close. A drop of a plain Yard Log, with no reason or of an Assembly that has ended changes no
+//! file.
 
 use serde_json::json;
+use software_plant::Clock;
 
-use super::{approved_to_ship, dropped, last_cycle, merged_into_base, pr};
+use super::{approved_to_ship, at_qa, dropped, last_cycle, merged_into_base, pr, says_shipped};
+use crate::common::EPOCH;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{ASK, Yard, document};
 use crate::yard::assembly::{ASK_AT_ORDER, STARTED, assembly, started};
+
+#[test]
+fn an_assembly_whose_agent_closed_yard_log_is_dropped_at_its_station_keeping_the_agent_s_close() {
+    let recorded = |states: &[&str]| {
+        let yard = approved_to_ship();
+        for state in states {
+            pr(&yard, state, &[]);
+        }
+        yard
+    };
+    for (mut yard, station) in [
+        (at_qa(), "qa"),
+        (recorded(&[]), "ship"),
+        (recorded(&["open"]), "ship"),
+        (recorded(&["open", "closed"]), "ship"),
+    ] {
+        assert!(yard.run(&["close", "--session", "s1"]).status.success());
+        let closed = yard.read("s1", &[])["yardLog"]["closed"].clone();
+        yard.clock = Clock::fixed(EPOCH + 5_000);
+        let (output, drop) = dropped(&yard, &["The forge closed it."]);
+        assert!(output.status.success(), "{drop}");
+        assert_eq!(drop["outcome"], "dropped", "{drop}");
+        assert_eq!(drop["dropped"]["station"], station, "{drop}");
+        assert_eq!(drop["dropped"]["head"], STARTED, "{drop}");
+        let read = yard.read("s1", &[]);
+        assert_eq!(read["yardLog"]["closed"], closed, "the close is kept");
+        assert_eq!(read["yardLog"]["closedBy"], "agent");
+        let assembly = &read["yardLog"]["assembly"];
+        assert_eq!(assembly["state"], "dropped", "{assembly}");
+        assert_eq!(assembly["station"], station, "{assembly}");
+        let held = &assembly["dropped"];
+        assert_eq!(held["reason"], "The forge closed it.", "{held}");
+        assert_eq!(held["act"]["at"], "2026-01-01T01:23:20Z", "{held}");
+        let end = &last_cycle(&read)["end"];
+        assert_eq!(end["how"], "dropped", "{end}");
+        assert_eq!(end["act"], held["act"], "{end}");
+    }
+}
+
+#[test]
+fn a_drop_of_an_assembly_that_has_ended_is_refused_saying_how_and_changes_nothing() {
+    let gone = approved_to_ship();
+    dropped(&gone, &["Not wanted."]);
+    let mut merged = approved_to_ship();
+    assert!(merged.run(&["close", "--session", "s1"]).status.success());
+    merged_into_base(&mut merged);
+    // The drop that meets the merge first records it, and a later one changes nothing.
+    let (_, met) = dropped(&merged, &["Not wanted."]);
+    says_shipped(&met);
+    assert!(assembly(&merged)["merged"].is_object(), "{met}");
+    for (yard, is_shipped) in [(gone, false), (merged, true)] {
+        let before = snapshot(&yard.scratch.0);
+        let (output, refused) = dropped(&yard, &["Not wanted."]);
+        assert_eq!(output.status.code(), Some(1), "{refused}");
+        if is_shipped {
+            says_shipped(&refused);
+        } else {
+            assert_eq!(refused["errors"][0]["kind"], "closed", "{refused}");
+            let message = refused["errors"][0]["message"].as_str().unwrap();
+            assert!(message.contains("it is dropped already"), "{message}");
+        }
+        assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+    }
+}
 
 #[test]
 fn a_drop_withdraws_every_open_submission_and_keeps_the_reason_the_head_and_the_station() {
