@@ -23,7 +23,7 @@ pub use copy_of::{CopyError, copy_of};
 pub use error::{Problem, ReadError, Site, site_fields, write_sites};
 pub use files::layout::{Sites, read_tree};
 pub(crate) use files::layout::{check_tree, parse_files};
-pub(crate) use files::monitoring::{BindingPlaces, ChoicePlaces};
+pub(crate) use files::monitoring::{BindingPlaces, ChoicePlaces, SitedBinding};
 pub use files::monitoring::{SitedDeclaration, read_declaration, read_declaration_sited};
 pub(crate) use files::node_files::{Under, filed_in_order, listed, node_files};
 pub use files::{Content, Files, Tree, companions};

@@ -6,6 +6,7 @@ mod attributes;
 mod findings;
 mod names;
 mod readings;
+mod together;
 mod units;
 
 use loftspec::base::content::attributes::{
@@ -21,7 +22,13 @@ use crate::common::merge::with;
 use crate::common::small_document;
 
 /// The rules that read the declaration.
-const RULES: [RuleId; 4] = [RuleId::V2015, RuleId::V2016, RuleId::V2017, RuleId::V2018];
+const RULES: [RuleId; 5] = [
+    RuleId::V2015,
+    RuleId::V2016,
+    RuleId::V2017,
+    RuleId::V2018,
+    RuleId::V2019,
+];
 
 /// A declaration whose every monitoring binding applies over [`document`].
 const APPLIES: &str = "\

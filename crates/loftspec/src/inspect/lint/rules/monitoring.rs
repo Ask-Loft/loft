@@ -1,16 +1,18 @@
 //! The rules of monitoring bindings, which judge each binding of `spec/berth.yaml` against the
 //! declaration and the document beside it: whether the Quality Attribute it names takes one
-//! (`V2-015`), whether the declaration declares each name it gives (`V2-016`), and whether its
-//! reading and its unit fit the target (`V2-017`, `V2-018`). A binding that they report does not
-//! apply, and reads no events.
+//! (`V2-015`), whether the declaration declares each name it gives (`V2-016`), whether its reading
+//! and its unit fit the target (`V2-017`, `V2-018`), and whether the bindings of one Quality
+//! Attribute go together (`V2-019`). A binding that they report does not apply, and reads no
+//! events.
 
 mod fit;
 mod names;
+mod together;
 
 use crate::base::content::attributes::{QualityAggregation, QualityTarget, VerificationFate};
 use crate::base::monitoring::{Choice, Declaration, MonitoringBinding, Reading};
 use crate::base::yaml::{Location, Position};
-use crate::codec::{BindingPlaces, ChoicePlaces, Site, SitedDeclaration};
+use crate::codec::{BindingPlaces, ChoicePlaces, Site, SitedBinding, SitedDeclaration};
 use crate::identity::Key;
 use crate::inspect::lint::context::Context;
 use crate::inspect::lint::{Raw, RuleId};
@@ -27,7 +29,20 @@ struct Judged<'a> {
     attribute: Option<&'a QualityAttribute>,
 }
 
-impl Judged<'_> {
+impl<'a> Judged<'a> {
+    fn of(sited: SitedBinding<'a>, context: &Context<'a>) -> Self {
+        let item = context.item(sited.binding.quality_attribute.into());
+        Self {
+            declaration: sited.declaration,
+            binding: sited.binding,
+            places: sited.places,
+            attribute: item.and_then(|item| match item.node {
+                Node::QualityAttribute(attribute) => Some(attribute),
+                _ => None,
+            }),
+        }
+    }
+
     /// A finding of `rule` about the binding, at `position` of the declaration's file.
     fn raw(&self, rule: RuleId, position: Position, message: String) -> Raw {
         let site = Site {
@@ -58,21 +73,14 @@ impl Judged<'_> {
 }
 
 pub(super) fn check(context: &Context<'_>, declaration: &SitedDeclaration, out: &mut Vec<Raw>) {
-    for sited in declaration.bindings() {
-        let item = context.item(sited.binding.quality_attribute.into());
-        let judged = Judged {
-            declaration: sited.declaration,
-            binding: sited.binding,
-            places: sited.places,
-            attribute: item.and_then(|item| match item.node {
-                Node::QualityAttribute(attribute) => Some(attribute),
-                _ => None,
-            }),
-        };
-        out.extend(takes_none(context, &judged));
-        names::check(&judged, out);
-        fit::check(&judged, out);
+    let bindings = declaration.bindings();
+    let bindings: Vec<Judged<'_>> = bindings.map(|sited| Judged::of(sited, context)).collect();
+    for judged in &bindings {
+        out.extend(takes_none(context, judged));
+        names::check(judged, out);
+        fit::check(judged, out);
     }
+    together::check(&bindings, out);
 }
 
 /// `V2-015`: the binding gives the key of no Quality Attribute that takes one.

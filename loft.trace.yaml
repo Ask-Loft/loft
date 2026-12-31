@@ -8361,6 +8361,60 @@ links:
       - file: "crates/loftspec/tests/monitoring/lint/units.rs"
         name: "a_unit_that_does_not_agree_is_a_warning_by_default"
         body: 546cd6bd9b3e7b0d1f265d17597042259f113386a6f05f48a587f735c2307ac4
+  - node: 01a2c7e7-03d4-7624-b1fc-d298fa375b47
+    reviewed: b0af637311a715c73f86397573486ef840fa4f479fc9456b3ed9ca72f2ab527e
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/together.rs"
+        name: "each_window_that_differs_from_the_first_is_reported_at_the_window"
+        body: d44d9569804f16a8f3708747ef4e308231e44bd1e00c5b91c645dd5af2930b08
+  - node: 01a2c7e7-03d4-7624-b1fc-d299b4e3f40c
+    reviewed: d4bbc705c8767fe8442a4b7bccce3663cba8173913d425d6c6a9581490ad6df1
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/together.rs"
+        name: "each_window_that_differs_from_the_first_is_reported_at_the_window"
+        body: d44d9569804f16a8f3708747ef4e308231e44bd1e00c5b91c645dd5af2930b08
+  - node: 01a2c7e7-03d4-7624-b1fc-d29a9c4f5716
+    reviewed: fafb580c9a2dfffb47ae7abd554b82ab5299cd2bcd807c0c9c796a833d84e3c6
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/together.rs"
+        name: "a_reading_that_the_quality_attribute_lacks_is_reported_once_at_the_other_one"
+        body: 1a41bfa6919e3e2ad9e7ef1023a84c97b2fa83f934eea297e471d5fc18e3167c
+      - file: "crates/loftspec/tests/monitoring/lint/together.rs"
+        name: "a_reading_is_missing_only_where_the_aggregation_takes_both_and_has_one"
+        body: 7262e66a8f234a00ab18368e3d62ec32d1d0d5be8b80be140097f04f49c187f3
+  - node: 01a2c7e7-03d4-7624-b1fc-d29bda705a31
+    reviewed: 892253220fa3c0acd5c02c7d4322385184e1eddfac434a69a5ad091473bbeac7
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/together.rs"
+        name: "a_reading_that_the_quality_attribute_lacks_is_reported_once_at_the_other_one"
+        body: 1a41bfa6919e3e2ad9e7ef1023a84c97b2fa83f934eea297e471d5fc18e3167c
+  - node: 01a2c7e7-03d4-7624-b1fc-d29cd38ad93e
+    reviewed: c7289e1b23efdbd28ea5e1174af1055b8f9af31c41078115f9707ed798964396
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/together.rs"
+        name: "a_quality_attribute_with_both_readings_over_one_window_raises_no_finding"
+        body: 7087cbdbb81530d2b8fbc3653c03ba8b6a45a32813b1ad80a4d522cb78371745
+      - file: "crates/loftspec/tests/monitoring/lint/together.rs"
+        name: "bindings_of_two_quality_attributes_may_have_windows_of_their_own"
+        body: 1e3263398e65160ebe1b89ce581fc48e279a2462d140dd0da92dce025a7ad46d
+  - node: 01a2c7e7-03d4-7624-b1fc-d29d1564de08
+    reviewed: 88175924ebc2c749ea7cd8e68aaed07e1e3d505de709023fe2582cace7b3bbfc
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/together.rs"
+        name: "bindings_that_name_no_quality_attribute_of_the_document_are_not_judged_together"
+        body: ae0d7a2b6601d40054b2965fa0a904dd955a006ba7b70479c61e6818667ad622
+  - node: 01a2c7e7-03d4-7624-b1fc-d29e61c726da
+    reviewed: cc71045a063d90da6f6a8f7bac086bc8fa5dde3425ef5352b5572b245fb04fe8
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/together.rs"
+        name: "bindings_of_a_quality_attribute_aggregated_as_single_are_not_judged_together"
+        body: 1f2857100d31f1eaa6a3c70f850b815cb2052e45958f145d72a4336bf7238eeb
+  - node: 01a2c7e7-03d4-7624-b1fc-d29f4f009adf
+    reviewed: eeae103733cb41eb660bf2e2b1ac438fc052f43a9bb9710777f3e72bca26b85d
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/together.rs"
+        name: "bindings_that_do_not_go_together_are_a_warning_by_default"
+        body: 415034b7ee099337965269ba24899df560cb6f35ca4f2a785f8206f926709253
   - node: 01a2c7e7-03d4-7624-b1fc-d2a16028df14
     reviewed: aee0e00ea29ef3bc0417216fca0c78679ac592545a51b6e7617e66dc1c82c401
     tests:
@@ -8406,18 +8460,30 @@ links:
       - file: "crates/loftspec/tests/monitoring/lint/units.rs"
         name: "a_share_under_a_target_in_another_unit_is_reported_at_the_reading"
         body: b5b748ad15ffa26a240398c4382f45fd572e6371ae54e8936ed9f66f82a343c5
+  - node: 01a2c7e7-03d5-7777-973a-0840a4b82770
+    reviewed: 43358ce583bd47536e6c7dc885fed8d6bd055317057e1024d52e53833f364ed0
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/together.rs"
+        name: "each_window_that_differs_from_the_first_is_reported_at_the_window"
+        body: d44d9569804f16a8f3708747ef4e308231e44bd1e00c5b91c645dd5af2930b08
+  - node: 01a2c7e7-03d5-7777-973a-08416b9936a3
+    reviewed: bdef9e2e244098b2b3795a8ebdfdff123caaaa5fa60850b73168a78280522ca9
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/together.rs"
+        name: "a_reading_that_the_quality_attribute_lacks_is_reported_once_at_the_other_one"
+        body: 1a41bfa6919e3e2ad9e7ef1023a84c97b2fa83f934eea297e471d5fc18e3167c
   - node: 01a2c7e7-03d5-7777-973a-084344bef544
     reviewed: a3737023455e9a0566fc2fccaa5ca37288f7b2b9cefe1703bb5a68e7ec668c89
     tests:
       - file: "crates/loftspec/tests/monitoring/lint/findings.rs"
         name: "a_finding_carries_the_name_of_its_binding_and_the_key_that_the_binding_gives"
-        body: faf1a44da00e80e52a59a6da6f07671d85a7c733de47758514a5967d5db564a7
+        body: ee7a2375528ce5f34b23a295ddb851f0b9173e4bb54ae74f3ee443ca479da1cc
   - node: 01a2c7e7-03d5-7777-973a-0844ad089acf
     reviewed: 8bcf884938432f859061cdf1642103815c77c12645aeaec27d58330369ffcbd1
     tests:
       - file: "crates/loftspec/tests/monitoring/lint/findings.rs"
         name: "a_finding_carries_the_name_of_its_binding_and_the_key_that_the_binding_gives"
-        body: faf1a44da00e80e52a59a6da6f07671d85a7c733de47758514a5967d5db564a7
+        body: ee7a2375528ce5f34b23a295ddb851f0b9173e4bb54ae74f3ee443ca479da1cc
   - node: 01a2c7e7-03d5-7777-973a-0845dc78ae33
     reviewed: 487ccf81a1a16f2c8199dc6c129d56ad2e84f09b676118944cc770b63cfd1fff
     tests:
@@ -15438,6 +15504,48 @@ links:
       - file: "crates/loftspec/tests/monitoring/fit.rs"
         name: "a_measure_agrees_with_the_units_that_the_format_lists_for_its_own_and_with_no_other"
         body: 5aa93c1fbb24b50ab2f460b9f9e3540204c7bc8081b7b4ab6b4a992b03b35b6f
+  - node: 01a2c7e7-03d4-7624-b1fc-d26a22991934
+    reviewed: dbaf412615e00015830cd8d3dbbfa3159ea1c63ba599dcfbb621455c0bc89d2c
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/together.rs"
+        name: "each_window_that_differs_from_the_first_is_reported_at_the_window"
+        body: d44d9569804f16a8f3708747ef4e308231e44bd1e00c5b91c645dd5af2930b08
+  - node: 01a2c7e7-03d4-7624-b1fc-d26b38ffbe67
+    reviewed: 0fee4df0eb673092ead6a6c01e63ffd9f0994a7d949dc226e157ab949eb9ac79
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/together.rs"
+        name: "bindings_of_two_quality_attributes_may_have_windows_of_their_own"
+        body: 1e3263398e65160ebe1b89ce581fc48e279a2462d140dd0da92dce025a7ad46d
+  - node: 01a2c7e7-03d4-7624-b1fc-d26c1cc004bf
+    reviewed: 746cec9a97456e6584ed2a3ec5fa5101edbf143828a8c175d91c80679fc40ffd
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/together.rs"
+        name: "a_binding_that_names_something_undeclared_counts_as_it_is_written"
+        body: 5d9ea5253f761fa9b04499f073af0556b5f02d76df58a25a49891e1c33c63349
+  - node: 01a2c7e7-03d4-7624-b1fc-d26e92b6fd66
+    reviewed: ebf01eb89c5d001787f51f390ac63c1a6e5881448a7861e741e8188687536223
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/together.rs"
+        name: "a_reading_that_the_quality_attribute_lacks_is_reported_once_at_the_other_one"
+        body: 1a41bfa6919e3e2ad9e7ef1023a84c97b2fa83f934eea297e471d5fc18e3167c
+  - node: 01a2c7e7-03d4-7624-b1fc-d26fa92c83fc
+    reviewed: 858de03e5b7d07bc684d810bf9419578416a74764ae3fac45c38d60b4ab8a065
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/together.rs"
+        name: "a_reading_that_the_quality_attribute_lacks_is_reported_once_at_the_other_one"
+        body: 1a41bfa6919e3e2ad9e7ef1023a84c97b2fa83f934eea297e471d5fc18e3167c
+  - node: 01a2c7e7-03d4-7624-b1fc-d2704f5d199e
+    reviewed: 8a0b967d16e94cb141bb802ab2ddcc6388389c37944a247ab4950eb2021f626f
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/together.rs"
+        name: "a_reading_that_the_quality_attribute_lacks_is_reported_once_at_the_other_one"
+        body: 1a41bfa6919e3e2ad9e7ef1023a84c97b2fa83f934eea297e471d5fc18e3167c
+  - node: 01a2c7e7-03d4-7624-b1fc-d2719fac8c59
+    reviewed: acee975b872cefcbc411dd1573532fb558a57c9b82e1289fc33910f346612f4b
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/together.rs"
+        name: "a_binding_that_names_something_undeclared_counts_as_it_is_written"
+        body: 5d9ea5253f761fa9b04499f073af0556b5f02d76df58a25a49891e1c33c63349
   - node: 01a1d600-053b-77ad-8132-b98169820900
     reviewed: 1eec5b8a9c4f69a36e631d989dad171ef286f3412d790558be031843502542ce
     tests:

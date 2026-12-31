@@ -59,6 +59,7 @@ pub(crate) struct BindingPlaces {
     pub event: Position,
     pub reading: Position,
     pub measure: Position,
+    pub window: Position,
     /// One for each of the event sources it names.
     pub sources: Vec<Position>,
     pub reads: Vec<ChoicePlaces>,
@@ -75,6 +76,7 @@ impl BindingPlaces {
             event: place(binding, "event"),
             reading: place(binding, "reading"),
             measure: place(binding, "measure"),
+            window: place(binding, "window"),
             sources: sources.map(|source| source.position).collect(),
             reads: choices("reads"),
             counts: choices("counts"),

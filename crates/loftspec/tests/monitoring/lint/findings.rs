@@ -56,6 +56,12 @@ const FAULTS: &str = "  - name: of_no_quality_attribute
     reading: p95
     measure: response_bytes
     window: 6h
+  - name: over_another_window
+    qualityAttribute: 00000000-0000-7000-8000-000000000008
+    event: http_request
+    reading: p95
+    measure: duration_ms
+    window: 1h
 ";
 
 #[test]
@@ -77,6 +83,7 @@ fn a_finding_carries_the_name_of_its_binding_and_the_key_that_the_binding_gives(
             vec![key(8)],
         ),
         (RuleId::V2018, "in_a_unit_that_does_not_agree", vec![key(8)]),
+        (RuleId::V2019, "over_another_window", vec![key(8)]),
     ];
     assert_eq!(carried, expected);
     assert_eq!(expected.map(|(rule, ..)| rule), RULES);
