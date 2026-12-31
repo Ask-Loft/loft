@@ -11,7 +11,9 @@ mod patterns;
 mod together;
 
 use crate::base::content::attributes::{QualityTarget, VerificationFate};
-use crate::base::monitoring::{Choice, Declaration, MonitoringBinding, Reading, ReadingName};
+use crate::base::monitoring::{
+    Choice, Declaration, MeasureName, MonitoringBinding, Reading, ReadingName,
+};
 use crate::base::yaml::{Location, Position};
 use crate::codec::{BindingPlaces, ChoicePlaces, Site, SitedBinding, SitedDeclaration};
 use crate::identity::Key;
@@ -63,6 +65,15 @@ impl<'a> Judged<'a> {
     fn target(&self) -> Option<&QualityTarget> {
         let target = &self.attribute?.target;
         (!taken(target).is_empty()).then_some(target)
+    }
+
+    /// The measure whose values the binding reads; none for the share of the events that `counts`
+    /// chooses.
+    const fn measure(&self) -> Option<&MeasureName> {
+        match &self.binding.reading {
+            Reading::Combined { measure, .. } | Reading::ShareOver { measure, .. } => Some(measure),
+            Reading::Share { .. } => None,
+        }
     }
 
     /// Each entry of the binding's `reads`, then of its `counts`.

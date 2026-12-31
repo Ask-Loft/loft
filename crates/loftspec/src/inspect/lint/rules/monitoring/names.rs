@@ -24,7 +24,7 @@ pub(super) fn check(judged: &Judged<'_>, out: &mut Vec<Raw>) {
 /// The measure and each dimension that the binding names and `kind`, its event kind, does not
 /// declare.
 fn of_the_event(judged: &Judged<'_>, kind: &EventKind, out: &mut Vec<Raw>) {
-    if let Some(measure) = judged.binding.reading.measure()
+    if let Some(measure) = judged.measure()
         && !kind.measures.iter().any(|known| known.name == *measure)
     {
         let (kind, measure) = (kind.name.as_str(), measure.as_str());
