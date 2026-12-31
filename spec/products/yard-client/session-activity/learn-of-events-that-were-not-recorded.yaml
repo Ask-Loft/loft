@@ -75,6 +75,10 @@ requirements:
         name: "A beat counts as hearing the session where what it tells cannot be kept."
       - key: 01a2cc24-0eb0-77cd-81d7-155c6fcee57d
         name: "Telling of none under an id that the session no longer goes by does not count as hearing that session."
+      - key: 01a2cc65-62f2-7019-96f4-25c08d2c692b
+        name: "Nothing is kept of the events a beat tells of under an id that it says the session no longer goes by."
+      - key: 01a2cc65-62f2-7019-96f4-25c19aef9ff9
+        name: "A beat whose word on whether the session still goes by its id is neither true nor false is refused, and changes nothing kept."
   - key: 01a2cbb6-69d7-74ff-b99f-7360378f4a22
     statement:
       form: event_driven
