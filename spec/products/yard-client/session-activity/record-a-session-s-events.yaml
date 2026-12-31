@@ -101,6 +101,26 @@ requirements:
         name: "An event that holds numbers dropped holds the same numbers each time it is posted, and an event dropped with them passes them on to the next event posted."
       - key: 01a16a54-ced2-7361-9f2d-5f1bed8103e9
         name: "An event kept while a post is under way is posted after it, and is never taken for one of the events that post carried."
+  - key: 01a2cb98-8363-7269-a33a-1b01387f3e7e
+    statement:
+      form: unwanted
+      if: "Claude Code refuses to run `loft` with an observation that the Loft mod sends through it"
+      system: "the Loft mod"
+      shall: "drop that observation alone."
+    body: "Claude Code's built-in guard judges the arguments and the standard input of each command a mod runs. The observations wait in one line, so one that is refused each time would otherwise hold up all that come after it."
+    criteria:
+      - key: 01a2cb98-8363-7269-a33a-1b02aac6cc59
+        name: "The observations kept with the refused one are posted in the order they were made."
+      - key: 01a2cb98-8363-7269-a33a-1b037993a9cd
+        name: "The refused observation counts among the events dropped."
+      - key: 01a2cb98-8363-7269-a33a-1b04af93e991
+        name: "A refused model request counts among the model requests dropped."
+      - key: 01a2cb98-8363-7269-a33a-1b055b320acf
+        name: "An observation is dropped only once Claude Code has refused it twice by itself and has run `loft` without it in between."
+      - key: 01a2cb98-8363-7269-a33a-1b065229572f
+        name: "Where Claude Code cannot run `loft` at all, no event is dropped as refused."
+      - key: 01a2cb98-8363-7269-a33a-1b07ba4e252e
+        name: "Where a run of `loft` is stopped because it took too long, no event is dropped as refused."
   - key: 01a1646f-546d-7042-befd-eb103c0010bb
     statement:
       form: event_driven

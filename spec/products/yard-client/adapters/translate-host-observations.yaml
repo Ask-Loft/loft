@@ -105,3 +105,21 @@ requirements:
         name: "The mod waits for neither translation nor delivery before letting Claude Code continue."
       - key: 01a29597-9282-7275-90d0-99b8ab036c82
         name: "Retrying a batch after a lost reply preserves event order, identities, payloads and the count of dropped events."
+  - key: 01a2cb98-8361-74b9-9dbc-649b3886df05
+    statement:
+      form: event_driven
+      when: "a tool call that the Loft mod observes names a Claude Code settings file by its path"
+      system: "the Loft mod"
+      shall: "put `left-out` in the place of the path, from its `.claude` directory on, in the observation."
+    body: "Claude Code's built-in guard lets no mod run a command whose arguments or standard input name one of its settings files: `settings.json`, `settings.local.json`, `cowork_settings.json` or `keybindings.json` in a `.claude` directory. The mod keeps to the guard and leaves the name out, rather than write it in a form the guard does not know. The directory that holds `.claude` stays, so that the call is still classed by where the file lies."
+    criteria:
+      - key: 01a2cb98-8361-74b9-9dbc-649ca8195825
+        name: "A shell command that names the file is observed with every other word as the agent ran it."
+      - key: 01a2cb98-8361-74b9-9dbc-649d1a7857c4
+        name: "The path a file tool reads or edits is replaced as a shell command's is."
+      - key: 01a2cb98-8361-74b9-9dbc-649e9f0f7ae2
+        name: "The call's start holds the classes of reads and edits that the file's own path would give."
+      - key: 01a2cb98-8361-74b9-9dbc-649f873ea6a0
+        name: "The file is known in any letter case, after `/` or `\\`, and with a suffix such as `.bak`."
+      - key: 01a2cb98-8361-74b9-9dbc-64a0944395e9
+        name: "A path of another file, such as a `settings.json` outside a `.claude` directory, is observed as it is."
