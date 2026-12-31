@@ -14,22 +14,13 @@ use crate::common::served::Served;
 use crate::common::yard::events::{
     described, event, log, merged, post, session_file, started, tokens,
 };
-use crate::common::yard::{ASK, BRANCH, Yard, block};
+use crate::common::yard::{ASK, BRANCH, Yard};
 use crate::yard::assembly::{self, approve, assembly, gated, moving};
-use crate::yard::serve::costs::{request, served, totals};
+use crate::yard::serve::costs::{key_of, request, served, totals};
 
 /// Yard's clock at second `second` of 10:00, the minute the events of a test are made in.
 fn at(yard: &mut Yard, second: u64) {
     yard.clock = Clock::fixed(EPOCH + 36_000 + second);
-}
-
-/// The key of the block or the stage `id`.
-fn key(yard: &Yard, id: &str) -> String {
-    let read = yard.read("s1", &[]);
-    let stages = read["stages"].as_array().unwrap();
-    let stage = stages.iter().find(|stage| stage["id"] == id);
-    let found = stage.unwrap_or_else(|| block(&read, id));
-    found["key"].as_str().unwrap().to_owned()
 }
 
 /// The task `id` of the stage `of` in the state `state`.
@@ -40,6 +31,15 @@ fn task(id: &str, of: &str, state: &str) -> String {
 /// The stage `id` with `status`.
 fn stage(id: &str, status: &str) -> Value {
     json!({"id": id, "kind": "stage", "title": id, "status": status})
+}
+
+/// The keys of the agent's task until second 10, `earlier`, and of its task from then on, `later`.
+fn tasks_in_turn(yard: &mut Yard) -> [String; 2] {
+    yard.write("s1", &task("earlier", "order", "active"), &[]);
+    at(yard, 10);
+    yard.write("s1", &task("earlier", "order", "done"), &[]);
+    yard.write("s1", &task("later", "order", "active"), &[]);
+    ["earlier", "later"].map(|id| key_of(yard, id))
 }
 
 /// Where the event of `told`, the last its session's log holds, counts.
@@ -82,8 +82,8 @@ fn a_late_event_counts_toward_the_stage_cycle_task_round_and_submissions_an_even
     make(&yard, 45);
 
     // The agent stood in five places, each of them another in more than one way.
-    let [order, specify] = ["order", "specify"].map(|id| key(&yard, id));
-    let [one, two] = ["one", "two"].map(|id| key(&yard, id));
+    let [order, specify] = ["order", "specify"].map(|id| key_of(&yard, id));
+    let [one, two] = ["one", "two"].map(|id| key_of(&yard, id));
     let stages: Vec<_> = on_time.iter().map(|(_, told)| &told["stage"]).collect();
     assert_eq!(stages, [&order, &order, &order, &specify, &specify]);
     let placed = |field: &str| -> Vec<Value> {
@@ -138,11 +138,7 @@ fn a_late_event_counts_toward_the_stage_cycle_task_round_and_submissions_an_even
 fn a_late_event_of_any_kind_and_agent_counts_where_that_agent_stood() {
     let mut yard = assembly::started();
     let served = served(&yard);
-    yard.write("s1", &task("earlier", "order", "active"), &[]);
-    at(&mut yard, 10);
-    yard.write("s1", &task("earlier", "order", "done"), &[]);
-    yard.write("s1", &task("later", "order", "active"), &[]);
-    let [earlier, later] = ["earlier", "later"].map(|id| key(&yard, id));
+    let [earlier, later] = tasks_in_turn(&mut yard);
     let toward = |second: u32, kind: &str, more: &Value| {
         let told = counted(&yard, &served, event(&yard, kind, second, more));
         told["placed"]["task"].clone()
@@ -185,11 +181,8 @@ fn a_late_event_of_any_kind_and_agent_counts_where_that_agent_stood() {
 fn what_an_event_says_of_its_place_is_never_asked_for_yard_log_alone_says_it() {
     let mut yard = assembly::started();
     let served = served(&yard);
-    yard.write("s1", &task("earlier", "order", "active"), &[]);
-    at(&mut yard, 10);
-    yard.write("s1", &task("earlier", "order", "done"), &[]);
-    yard.write("s1", &task("later", "order", "active"), &[]);
-    let [order, earlier, later] = ["order", "earlier", "later"].map(|id| key(&yard, id));
+    let [earlier, later] = tasks_in_turn(&mut yard);
+    let order = key_of(&yard, "order");
     for (second, own, forged) in [(1, &earlier, &later), (20, &later, &earlier)] {
         let place = json!({"cycle": "another", "task": forged});
         let says = json!({"stage": forged, "placed": place, "whereabouts": {"placed": place}});
@@ -234,7 +227,7 @@ fn a_late_turn_leaves_the_session_s_totals_activity_and_consultation_as_one_on_t
         if is_late {
             post(&served, &a_turn(&yard));
         }
-        let [during, after] = ["during", "after"].map(|id| key(&yard, id));
+        let [during, after] = ["during", "after"].map(|id| key_of(&yard, id));
         ["tokens", "activity", "consultation"].map(|folder| {
             let text = session_file(&yard, folder, "s1").unwrap();
             assert!(text.contains(&during), "{folder} {text}");
@@ -253,7 +246,7 @@ fn an_event_made_before_yard_log_was_opened_counts_toward_no_stage_and_no_submis
     let served = served(&yard);
     let none = json!({"stage": null, "open": [], "placed": null});
     assert_eq!(counted(&yard, &served, request(&yard, 9, &json!({}))), none);
-    let shape = key(&yard, "shape");
+    let shape = key_of(&yard, "shape");
     let told = counted(&yard, &served, request(&yard, 11, &json!({})));
     assert_eq!(told["stage"], shape, "{told}");
     let text = session_file(&yard, "tokens", "s1").unwrap();
@@ -294,7 +287,7 @@ fn a_late_event_counts_where_its_agent_stands_on_arrival_where_a_merge_keeps_the
     let next = json!([stage("before", "done"), stage("after", "active")]);
     yard.write("s1", &next.to_string(), &[]);
     let served = served(&yard);
-    let [before, after] = ["before", "after"].map(|id| key(&yard, id));
+    let [before, after] = ["before", "after"].map(|id| key_of(&yard, id));
     let toward = || counted(&yard, &served, request(&yard, 5, &json!({})))["stage"].clone();
     assert_eq!(toward(), before);
     // What a merge brought has times of its own, earlier than when it came.

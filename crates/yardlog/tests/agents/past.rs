@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 use yardlog::actor::act::Actor;
 use yardlog::assembly::standing::placement;
-use yardlog::session::past::{as_of, last_change};
+use yardlog::session::past::{as_of, stood_until};
 use yardlog::write::back::{Back, back};
 use yardlog::write::settle;
 use yardlog::{Channel, SubmissionKey, YardLog, query, stages};
@@ -114,10 +114,18 @@ fn the_moments_between_two_changes_are_one_and_after_the_last_there_is_none() {
         let batch = json!([stage("one", status)]);
         write(&mut log, &batch, &context(&main_agent(), second));
     }
-    assert_eq!(last_change(&log, at(2)), Some(at(2)));
-    assert_eq!(last_change(&log, at(4)), Some(at(2)));
-    assert_eq!(last_change(&log, at(5)), None);
-    assert_eq!(last_change(&log, at(9)), None);
+    for (second, until) in [
+        (0, Some(1)),
+        (2, Some(4)),
+        (4, Some(4)),
+        (5, None),
+        (9, None),
+    ] {
+        assert_eq!(stood_until(&log, at(second)), until.map(at), "{second}");
+    }
+    // The moments before the first change, the one that opened Yard Log, are one too.
+    log.root.acts.retain(|act| act.at >= at(2));
+    assert_eq!(stood_until(&log, at(0)), Some(at(1)));
 }
 
 #[test]

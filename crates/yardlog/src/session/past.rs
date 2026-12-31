@@ -4,14 +4,13 @@
 use crate::log::Block;
 use crate::{Act, Time, YardLog};
 
-/// When the last change of `log` by the second `at` was made, where it changed again since: `log` tells of any
-/// moment between the two alike. None where it is still as it stood then.
+/// The last second at which `log` still stood as it did at the second `at`, the one before its next change, which
+/// stands for each moment between two changes and for each before the first. None where it still stands so.
 #[must_use]
-pub fn last_change(log: &YardLog, at: Time) -> Option<Time> {
-    let (before, since): (Vec<&Act>, Vec<&Act>) =
-        log.root.acts.iter().partition(|act| act.at <= at);
-    let last = before.iter().map(|act| act.at).max();
-    (!since.is_empty()).then(|| last.unwrap_or(at))
+pub fn stood_until(log: &YardLog, at: Time) -> Option<Time> {
+    let changes = log.root.acts.iter().map(|act| act.at);
+    let next = changes.filter(|change| *change > at).min()?;
+    Time::from_unix_seconds(next.unix_seconds() - 1).ok()
 }
 
 /// `log` as it stood at the end of the second `at`, for what places an agent's work alone: its stages and their
