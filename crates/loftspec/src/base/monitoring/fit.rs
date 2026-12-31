@@ -2,7 +2,7 @@
 //! reading, which the target's aggregation takes, and the unit, so that the number of a window is
 //! held against the target's bounds without rounding.
 
-use super::binding::{Basis, Reading, ReadingName};
+use super::binding::{Reading, ReadingName};
 use super::names::Unit;
 use crate::base::content::attributes::{BandKind, QualityAggregation};
 
@@ -36,16 +36,12 @@ impl ReadingName {
 impl Reading {
     /// The name that the declaration's file gives the reading.
     pub(crate) fn name(&self) -> ReadingName {
-        let aggregation = match self {
-            Self::Share { .. } => return ReadingName::Share,
-            Self::ShareOver { .. } => return ReadingName::ShareOver,
-            Self::Combined { aggregation, .. } => *aggregation,
-        };
-        let combines = |name: &&ReadingName| matches!(name.basis(), Basis::Values(combined) if combined == aggregation);
-        let mut names = ReadingName::ALL.iter();
-        *names
-            .find(combines)
-            .expect("the reader combines values by a reading's name alone")
+        match self {
+            Self::Combined { aggregation, .. } => ReadingName::parse(aggregation.as_str())
+                .expect("a measure's values are combined by a reading of the aggregation's name"),
+            Self::Share { .. } => ReadingName::Share,
+            Self::ShareOver { .. } => ReadingName::ShareOver,
+        }
     }
 
     /// Whether a target in `unit`, compared as it is written, agrees with the number that the

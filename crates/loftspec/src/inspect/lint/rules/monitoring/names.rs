@@ -5,46 +5,58 @@ use super::Judged;
 use crate::base::monitoring::{DimensionName, EventKind};
 use crate::inspect::lint::{Raw, RuleId};
 
-/// Each name that the binding gives and its declaration does not declare. An event kind that is
-/// not declared has no measures and no dimensions to compare, so what the binding names of it is
+/// Each name that the binding gives and its declaration does not declare. Nothing says which
+/// measures and dimensions an undeclared event kind would have, so what the binding names of it is
 /// left alone.
 pub(super) fn check(judged: &Judged<'_>, out: &mut Vec<Raw>) {
-    let mut report = |position, message| out.push(judged.raw(RuleId::V2016, position, message));
-    let (declaration, binding, places) = (judged.declaration, judged.binding, judged.places);
-    let mut kinds = declaration.events.iter();
-    if let Some(kind) = kinds.find(|kind| kind.name == binding.event) {
-        if let Some(measure) = binding.reading.measure()
-            && !kind.measures.iter().any(|known| known.name == *measure)
-        {
-            let (kind, measure) = (kind.name.as_str(), measure.as_str());
-            let message = format!("The event kind `{kind}` declares no measure `{measure}`.");
-            report(places.measure, message);
-        }
-        for (choice, places) in judged.choices() {
-            if !kind.dimensions.contains(&choice.dimension) {
-                report(places.dimension, no_dimension(kind, &choice.dimension));
-            }
-        }
+    let event = &judged.binding.event;
+    let mut kinds = judged.declaration.events.iter();
+    if let Some(kind) = kinds.find(|kind| kind.name == *event) {
+        of_the_event(judged, kind, out);
     } else {
-        let event = binding.event.as_str();
+        let event = event.as_str();
         let message = format!("The declaration declares no event kind `{event}`.");
-        report(places.event, message);
+        out.push(judged.raw(RuleId::V2016, judged.places.event, message));
     }
-    for (source, position) in binding.sources.iter().zip(&places.sources) {
-        if !declaration
-            .sources
-            .iter()
-            .any(|known| known.name == *source)
-        {
-            let source = source.as_str();
-            let message = format!("The declaration declares no event source `{source}`.");
-            report(*position, message);
+    sources(judged, out);
+}
+
+/// The measure and each dimension that the binding names and `kind`, its event kind, does not
+/// declare.
+fn of_the_event(judged: &Judged<'_>, kind: &EventKind, out: &mut Vec<Raw>) {
+    if let Some(measure) = judged.binding.reading.measure()
+        && !kind.measures.iter().any(|known| known.name == *measure)
+    {
+        let (kind, measure) = (kind.name.as_str(), measure.as_str());
+        let message = format!("The event kind `{kind}` declares no measure `{measure}`.");
+        out.push(judged.raw(RuleId::V2016, judged.places.measure, message));
+    }
+    for (choice, places) in judged.choices() {
+        if !kind.dimensions.contains(&choice.dimension) {
+            let message = no_dimension(kind, &choice.dimension);
+            out.push(judged.raw(RuleId::V2016, places.dimension, message));
         }
     }
-    if binding.sources.is_empty() && declaration.sources.len() > 1 {
+}
+
+/// Each event source that the binding names and the declaration does not declare, or that it
+/// names none where more than one is declared.
+fn sources(judged: &Judged<'_>, out: &mut Vec<Raw>) {
+    let declared = &judged.declaration.sources;
+    let named = &judged.binding.sources;
+    for (name, position) in named.iter().zip(&judged.places.sources) {
+        if !declared.iter().any(|source| source.name == *name) {
+            let message = format!(
+                "The declaration declares no event source `{}`.",
+                name.as_str()
+            );
+            out.push(judged.raw(RuleId::V2016, *position, message));
+        }
+    }
+    if named.is_empty() && declared.len() > 1 {
         let message = "The declaration declares more than one event source, and the monitoring \
                        binding names none of them in `sources`.";
-        report(places.start, message.to_owned());
+        out.push(judged.raw(RuleId::V2016, judged.places.start, message.to_owned()));
     }
 }
 
