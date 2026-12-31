@@ -289,6 +289,12 @@ branch's Yard Log, until every event is recorded: the tokens and the activity th
 events out. The mod goes on trying, but what it still keeps when the session's process ends is
 lost. A session that goes on in a new process counts what the last one lost as dropped.
 
+A closed Yard Log keeps no event, whenever the event was made. So a tool call that closes one waits
+until the mod has posted what it keeps: `yard_close`, `yard_assembly` where it records the merge of
+the Assembly's own pull request or ships a main Assembly, and the same commands of `loft yard` in the
+shell. It waits for at most 5 seconds and then runs all the same. A notice in the session then says
+how many events the closed Yard Log leaves out, and why.
+
 `loft yard protocol` also lists, in `assemblyActions` (from `loft-yard-protocol/6`), each action
 `loft yard assembly` runs. The mod's `yard_assembly` offers only those, or, for a `loft` that lists
 none, the actions of protocols 6 and 7: `start`, `back`, `pause`, `resume` and `pr`. A call naming

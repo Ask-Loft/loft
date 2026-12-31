@@ -1,8 +1,9 @@
 // The session's events, posted to the page server as they happen: turns, model requests, tool
 // calls and subagents, each naming only what the page counts (the Feature "Record a session's
 // events"). Plan mode and compactions are heard by the plugin's command hooks, since Claude Code's
-// built-in guard keeps their events from a user's mod. The agent never waits on an event: neither
-// on its post nor on reading what it names. Where `loft` translates the mod's observations, each
+// built-in guard keeps their events from a user's mod. The agent never waits on an event, neither
+// on its post nor on reading what it names, but where a call closes a Yard Log, which keeps no event
+// from then on (`closing.ts`). Where `loft` translates the mod's observations, each
 // is what was observed alone, with the few fields of a tool's input that tell what it reads or
 // edits, and `loft` makes the events of it.
 
@@ -14,6 +15,7 @@ import { classOf, nearest, resolve, shellReads, type Class } from './consult'
 import { HOST } from '../contract'
 import { flush, keep, timeOf, type Event } from '../outbox'
 import { known } from '../server'
+import { closesLog, postBeforeClosing, tellLeftOut } from './closing'
 import { loftSubcommands } from './shell'
 import { actorKey, agentOf, continued, PLUGIN, state } from '../state'
 import { endAssigned } from './task-writes'
@@ -245,14 +247,20 @@ export async function eventsOfTurnEnd($: EngineInterface, e: TurnCompleteEvent) 
   if (e.agentId || e.isAborted) await endAssigned($, e.agentId).catch(() => {})
 }
 
-/** Runs the tool call `e`, and tells its end by its id in `call`: failed where it was denied, erred or threw. */
+/**
+ * Runs the tool call `e`, and tells its end by its id in `call`: failed where it was denied, erred or
+ * threw. One that closes a Yard Log runs once what the mod keeps is posted, its own start with it.
+ */
 async function runToEnd($: EngineInterface, e: ToolCallEvent, next: ToolCallNext, call: { call?: string }): Promise<ToolCallAnswer> {
   let denied = false
   let failed = true
+  const isClosing = state.isOn && closesLog(e as Record<string, unknown>)
+  const leftOut = isClosing ? await postBeforeClosing($, state.box, told) : undefined
   try {
     const ran = await next(e)
     denied = ran.deny !== undefined
     failed = denied || ran.isError === true
+    if (leftOut !== undefined && !failed) tellLeftOut($, leftOut)
     return ran
   } finally {
     tell($, e.agentId, { kind: 'tool.end', tool: e.tool, ...call, failed, ...(denied && state.box.denials ? { denied } : {}) })

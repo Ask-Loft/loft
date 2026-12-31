@@ -280,6 +280,8 @@ export function world(
     opened: [] as Doc[],
     /** What a test has happen once `loft yard answer` records, as a wait then ending. */
     onAnswer: undefined as (() => void) | undefined,
+    /** What a test has happen as each `loft yard` command runs, before it answers. */
+    onRun: undefined as ((run: Run) => void) | undefined,
     /** What a test has happen once the mod's slash command is registered, as an attach then. */
     onCommand: undefined as (() => void) | undefined,
     /** Each compaction the mod asked Claude Code for, by its instructions. */
@@ -430,6 +432,7 @@ export function world(
     if (!e.argv.includes('yard')) return out(undefined, 0, '')
     if (state.protocol === 'unrunnable') return { deny: 'loft is not on PATH' }
     const sub = subOf(e.argv)
+    state.onRun?.(state.runs.at(-1)!)
     if (sub === 'flush') await state.flushing
     if (state.protocol === 'none') return out(undefined, 2, "error: unrecognized subcommand 'yard'")
     const raw = sub ? state.printed[sub] : undefined

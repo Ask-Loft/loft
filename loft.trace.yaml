@@ -57532,7 +57532,7 @@ links:
         name: "the token is read from the home directory"
         body: 7742f31a59b82efac08877f6556c51829c355c28d78ec1004f32ab35faae79c8
   - node: 01a1646f-546d-7042-befd-eb0bdf72490b
-    reviewed: 52bde84706af67ee53aa0f2c4d5557ca4cb4fa0a182c334669c75f363ddb6779
+    reviewed: 7b123983116df8a5a09250e9fedd56f792ceb6c9ed1cac3424c7e3907e812093
     tests:
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "the agent's work goes on while the page server has yet to answer"
@@ -57594,6 +57594,66 @@ links:
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "an event kept while a full post is under way is posted after it, and is not counted as dropped"
         body: 268aec92d7ceb18a376c232b822acf8ae81abfc7e75a85bd1e7fc249944d8018
+  - node: 01a2cbf2-6694-7035-b7d0-4afb31398c75
+    reviewed: ab085bbe9a4f4dce808565e13771f896c60c7efc906a1b320c0ee69096e26920
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "a call closes a Yard Log by Yard’s tools or by the same commands of loft yard in the shell, and no other call does"
+        body: b92da730565a1dfdf85dceb9fd1cf83e6f8a96f6a54b0cef333d1d2029816053
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "what waits when a call closes a Yard Log is posted before its command runs, the start of the call itself with it"
+        body: c4f745e8689d8253519a4745654fe3de005222f2e5d813bedb1907d2f42b2ce9
+  - node: 01a2cbf2-6694-7035-b7d0-4afc5f0e313c
+    reviewed: a03c2897c212a793bae6c47b8400fba9b25eaaf5d30e7be66f68e6f3265fb73a
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "a call closes a Yard Log by Yard’s tools or by the same commands of loft yard in the shell, and no other call does"
+        body: b92da730565a1dfdf85dceb9fd1cf83e6f8a96f6a54b0cef333d1d2029816053
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "what waits when a call closes a Yard Log is posted before its command runs, the start of the call itself with it"
+        body: c4f745e8689d8253519a4745654fe3de005222f2e5d813bedb1907d2f42b2ce9
+  - node: 01a2cbf2-6694-7035-b7d0-4afde36cede1
+    reviewed: ffc960969e064d4ee7a7654d56bce1d494d2eb13825f5272a10a540217cfd372
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "what waits when a call closes a Yard Log is posted before its command runs, the start of the call itself with it"
+        body: c4f745e8689d8253519a4745654fe3de005222f2e5d813bedb1907d2f42b2ce9
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "where nothing waits, the start of the call that closes a Yard Log is posted before its command runs all the same"
+        body: af7c85eb13f576b624ad1f9c11cae21093fbc788f5375952901fcf62b0dfb972
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "where the post under way fails, what it carried is posted again before the call that closes a Yard Log runs"
+        body: a5c4dbd48131db94926b9ab941abce5ff5748d478706506b5fb32510e7087fa3
+  - node: 01a2cbf2-6694-7035-b7d0-4afe3a751afb
+    reviewed: f2e557a75e977dea705b83a7eec2dabac552ee9dfb3cbff5e86a3afeaa05f9e4
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "a call that closes a Yard Log waits for the post under way, and any other call waits for none"
+        body: d08f00869baabb51f9f1443cdb82a5aa2c60c5c8f442004331a54fef83742f26
+  - node: 01a2cbf2-6694-7035-b7d0-4affadc1af77
+    reviewed: f0a38123de19f1c02e27a543f6027fae37e1a77b198f6614edcc584654c77e1b
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "a call that closes a Yard Log runs after 5 seconds where no post is answered, and says what the Yard Log leaves out"
+        body: a1e054c776b6c8ed4fa937343b8616184e97f04ccf98c1a7024623d752e56a51
+  - node: 01a2cbf2-6694-7035-b7d0-4b0086abdb5d
+    reviewed: ec4e17ff03d312be7e50720baa2e97f1b378c9728927f3f74d9b1b6058681cdb
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "where the page server takes nothing the call runs at once, and a notice gives the events and requests left out and why"
+        body: 6f16d5fd6c1b4dd0f4b42e8c8678f1ee44bdade06b12e4d4afa5343228a36bf9
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "a call that closes a Yard Log runs after 5 seconds where no post is answered, and says what the Yard Log leaves out"
+        body: a1e054c776b6c8ed4fa937343b8616184e97f04ccf98c1a7024623d752e56a51
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "no notice is given where the call closed nothing"
+        body: 1ece70e854fcc0bbe51bb858c0083505953b3dbe54cbb301ea692faba2bb871a
+  - node: 01a2cbf2-6694-7035-b7d0-4b01c0cbd276
+    reviewed: 441b0e18a11eed31e5136e88edc78666ca3223e255422d8a05c736642ad2ac95
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "a call that closes a Yard Log waits for the post under way, and any other call waits for none"
+        body: d08f00869baabb51f9f1443cdb82a5aa2c60c5c8f442004331a54fef83742f26
   - node: 01a2cb98-8363-7269-a33a-1b02aac6cc59
     reviewed: 15ea2e0b2ff7a7c225492ccf3b3ca351de395a170b278ca51d476bbb164c1f30
     tests:

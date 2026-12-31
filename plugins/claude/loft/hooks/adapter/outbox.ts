@@ -26,7 +26,10 @@ export type Outbox = {
   queue: Event[]
   dropped: number
   droppedRequests: number
-  isPosting: boolean
+  /** The flush under way, where one is. */
+  posting?: Promise<void>
+  /** The events that the post under way took out of the queue. */
+  underWay: Event[]
   /** What is told of the events not recorded. */
   unposted: Unposted
   relay?: Settings
@@ -42,7 +45,7 @@ export type Outbox = {
 }
 
 export function outboxOf(port: number): Outbox {
-  return { port, queue: [], dropped: 0, droppedRequests: 0, isPosting: false, unposted: unpostedOf() }
+  return { port, queue: [], dropped: 0, droppedRequests: 0, underWay: [], unposted: unpostedOf() }
 }
 
 /** An Act's time: UTC, to the second. */
@@ -70,6 +73,12 @@ function tallyOf(events: Event[]): Tally {
     tally.requests += (event.kind === 'request' ? 1 : 0) + numberOf(event.droppedRequests)
   }
   return tally
+}
+
+/** The events not recorded: those that wait or that the post under way took, and those dropped that no post has told of. */
+export function unrecorded(box: Outbox): Tally {
+  const { events, requests } = tallyOf([...box.underWay, ...box.queue])
+  return { events: events + box.dropped, requests: requests + box.droppedRequests }
 }
 
 /** Counts `gone` as dropped, and the model requests among them; one that held numbers dropped before it passes them on. */
@@ -251,20 +260,26 @@ function identify(box: Outbox, sent: Event[]) {
 
 /**
  * Posts every kept event in order; those the page server does not take stay kept, and are told of
- * once they have waited for long (`note`). One flush runs at a time.
+ * once they have waited for long (`note`). One flush runs at a time: asked for while one does, it is
+ * that one, which may end before an event kept meanwhile is posted.
  */
-export async function flush($: EngineInterface, box: Outbox): Promise<void> {
-  if (box.isPosting) return
-  box.isPosting = true
-  try {
-    await resume($, box)
-    await postKept($, box)
-    const { events, requests } = tallyOf(box.queue)
-    const tally = { events: events + box.dropped, requests: requests + box.droppedRequests }
-    await note($, box.unposted, tally, box.queue.length > 0)
-  } finally {
-    box.isPosting = false
-  }
+export function flush($: EngineInterface, box: Outbox): Promise<void> {
+  box.posting ??= (async () => {
+    try {
+      await resume($, box)
+      await postKept($, box)
+      await note($, box.unposted, unrecorded(box), box.queue.length > 0)
+    } finally {
+      box.posting = undefined
+    }
+  })()
+  return box.posting
+}
+
+/** Posts every event kept until now: ends once each was posted, or was tried after this was asked. */
+export async function flushKept($: EngineInterface, box: Outbox): Promise<void> {
+  await box.posting
+  if (box.queue.length > 0) await flush($, box)
 }
 
 /**
@@ -284,6 +299,7 @@ async function postKept($: EngineInterface, box: Outbox): Promise<void> {
     carry(box, sent)
     identify(box, sent)
     if (box.relay) for (const event of sent) relayed.add(event)
+    box.underWay = sent
     let left: Event[] = []
     if (box.relay && box.observations !== undefined) left = await deliver($, box, box.relay, sent)
     else {
@@ -293,6 +309,7 @@ async function postKept($: EngineInterface, box: Outbox): Promise<void> {
         left = sent
       }
     }
+    box.underWay = []
     if (left.length === 0) continue
     box.queue.unshift(...left)
     trim(box)

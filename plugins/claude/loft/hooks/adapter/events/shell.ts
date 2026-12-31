@@ -133,10 +133,10 @@ export function assignments(words: Word[]): number {
 
 const isLoft = (word: string) => word === 'loft' || /[\\/]loft(\.exe)?$/.test(word)
 
-/** The `loft` subcommands the shell command runs, each named once, in the order they run. */
-export function loftSubcommands(command: string): string[] {
+/** The words the shell command gives each `loft` it runs, those after the program, in the order they run. */
+export function loftRuns(command: string): Word[][] {
   const variables = new Map<string, string>()
-  const names: string[] = []
+  const runs: Word[][] = []
   for (const words of commandsOf(command)) {
     const n = assignments(words)
     if (n === words.length) {
@@ -149,9 +149,16 @@ export function loftSubcommands(command: string): string[] {
     const first = words[n]!
     const variable = VARIABLE.exec(first.text)
     const program = variable ? variables.get((variable[1] ?? variable[2])!) : first.quoted ? undefined : first.text
-    if (program === undefined || !isLoft(program)) continue
-    const sub = words.slice(n + 1).find(word => !word.text.startsWith('-'))
-    if (sub && !sub.quoted && LOFT_SUBCOMMANDS.includes(sub.text) && !names.includes(sub.text)) names.push(sub.text)
+    if (program !== undefined && isLoft(program)) runs.push(words.slice(n + 1))
   }
-  return names
+  return runs
+}
+
+/** The `loft` subcommands the shell command runs, each named once, in the order they run. */
+export function loftSubcommands(command: string): string[] {
+  const names = loftRuns(command).flatMap(words => {
+    const sub = words.find(word => !word.text.startsWith('-'))
+    return sub && !sub.quoted && LOFT_SUBCOMMANDS.includes(sub.text) ? [sub.text] : []
+  })
+  return [...new Set(names)]
 }
