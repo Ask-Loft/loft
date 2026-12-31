@@ -1,0 +1,191 @@
+key: 01a2c7e7-03d4-7624-b1fc-d273abf1bc56
+slug: monitoring-lint-rules
+name: "Lint rules of monitoring bindings"
+body: "The rules that report what keeps a monitoring binding of `spec/berth.yaml` from applying, one for each thing its author sets right: the Quality Attribute it names (`V2-015`), a name of the declaration (`V2-016`), its reading (`V2-017`), a unit (`V2-018`) and how the monitoring bindings of one Quality Attribute go together (`V2-019`). One more, `V2-020`, reports a listed value that looks like a pattern and is none, though its monitoring binding applies. They read the declaration and the Quality Attributes that its monitoring bindings name, so a tree without the file raises none of them."
+realizes:
+  - 845fe937-28e9-4c37-883a-1fbdf18c4a1f
+requirements:
+  - key: 01a2c7e7-03d4-7624-b1fc-d2744525578f
+    statement:
+      form: ubiquitous
+      system: "The linter"
+      shall: "report as `V2-015` a monitoring binding whose `qualityAttribute` is the key of no Quality Attribute that takes one."
+    criteria:
+      - key: 01a2c7e7-03d4-7624-b1fc-d275e66c374f
+        name: "A monitoring binding that gives the key of no Quality Attribute of the document yields one `V2-015` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d27694f15792
+        name: "A monitoring binding of a Quality Attribute that is not monitored yields one `V2-015` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d277f2e976f0
+        name: "A monitoring binding of a Quality Attribute aggregated as `single` yields one `V2-015` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d278d9ad4cd5
+        name: "A monitoring binding of a Quality Attribute that is aggregated as `single` and is not monitored yields one `V2-015` finding."
+      - key: 01a2c848-0946-73c9-83d6-9e2b5e35c8ba
+        name: "The finding gives each reason why the Quality Attribute takes no monitoring binding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d2790fcab3a3
+        name: "A monitoring binding of a Quality Attribute that takes one yields no `V2-015` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d27a0a72eb76
+        name: "A monitored Quality Attribute that no monitoring binding names yields no finding of `V2-015` to `V2-020`."
+      - key: 01a2c7e7-03d4-7624-b1fc-d27b04d0e1fd
+        name: "The default severity of `V2-015` is warning."
+  - key: 01a2c7e7-03d4-7624-b1fc-d27ca96777c5
+    statement:
+      form: ubiquitous
+      system: "The linter"
+      shall: "report as `V2-016` a monitoring binding that does not say, by names that its declaration declares, what it reads."
+    criteria:
+      - key: 01a2c7e7-03d4-7624-b1fc-d27d872d56d6
+        name: "An `event` that names no event kind of the declaration yields one `V2-016` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d27e2cf595c2
+        name: "A `measure` that names no measure of the event kind yields one `V2-016` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d27f3bb7423c
+        name: "Each entry of `reads` that names no dimension of the event kind yields one `V2-016` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d2807c01a84e
+        name: "Each entry of `counts` that names no dimension of the event kind yields one `V2-016` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d28169816da4
+        name: "Each name in `sources` that no event source of the declaration has yields one `V2-016` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d282abeab0fe
+        name: "A monitoring binding without `sources` yields one `V2-016` finding where the declaration declares more than one event source."
+      - key: 01a2c7e7-03d4-7624-b1fc-d28341ab32e2
+        name: "A monitoring binding without `sources` yields no `V2-016` finding where the declaration declares one event source."
+      - key: 01a2c7e7-03d4-7624-b1fc-d284bb3cd6bc
+        name: "A monitoring binding whose `event` names no event kind yields no `V2-016` finding for its measure."
+      - key: 01a2c7e7-03d4-7624-b1fc-d285c80af007
+        name: "A monitoring binding whose `event` names no event kind yields no `V2-016` finding for its dimensions."
+      - key: 01a2c7e7-03d4-7624-b1fc-d2864f642a6b
+        name: "A monitoring binding that names only what its declaration declares yields no `V2-016` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d28761cf5f70
+        name: "The finding for a name that is not declared says which name it is."
+      - key: 01a2c7e7-03d4-7624-b1fc-d2883a31a975
+        name: "The default severity of `V2-016` is warning."
+  - key: 01a2c7e7-03d4-7624-b1fc-d2896009280c
+    statement:
+      form: ubiquitous
+      system: "The linter"
+      shall: "report as `V2-017` a monitoring binding whose reading the aggregation of its Quality Attribute does not take."
+    criteria:
+      - key: 01a2c7e7-03d4-7624-b1fc-d28aa493db04
+        name: "Such a monitoring binding yields one `V2-017` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d28bb2402a5d
+        name: "A monitoring binding whose reading the aggregation takes yields no `V2-017` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d28cb9074a19
+        name: "A monitoring binding that gives the key of no Quality Attribute of the document yields no `V2-017` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d28d6d662054
+        name: "A monitoring binding of a Quality Attribute aggregated as `single` yields no `V2-017` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d28e27e20c0a
+        name: "The finding names each reading that the aggregation takes."
+      - key: 01a2c7e7-03d4-7624-b1fc-d28fddeb75f5
+        name: "The default severity of `V2-017` is warning."
+  - key: 01a2c7e7-03d4-7624-b1fc-d290e02a16e2
+    statement:
+      form: ubiquitous
+      system: "The linter"
+      shall: "report as `V2-018` a monitoring binding whose reading does not agree with the unit of its Quality Attribute's target."
+    criteria:
+      - key: 01a2c7e7-03d4-7624-b1fc-d2915940b2fe
+        name: "Such a monitoring binding yields one `V2-018` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d292ce3620ec
+        name: "A monitoring binding whose reading agrees with the unit yields no `V2-018` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d29371543077
+        name: "A monitoring binding that gives the key of no Quality Attribute of the document yields no `V2-018` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d2948002613a
+        name: "A monitoring binding of a Quality Attribute aggregated as `single` yields no `V2-018` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d295675a73ab
+        name: "The finding names the unit of the target."
+      - key: 01a2c7e7-03d4-7624-b1fc-d2968ab82a92
+        name: "The default severity of `V2-018` is warning."
+  - key: 01a2c7e7-03d4-7624-b1fc-d297794688e8
+    statement:
+      form: ubiquitous
+      system: "The linter"
+      shall: "report as `V2-019` the monitoring bindings of one Quality Attribute that do not go together."
+    criteria:
+      - key: 01a2c7e7-03d4-7624-b1fc-d298fa375b47
+        name: "Each monitoring binding whose window differs from that of the first monitoring binding of its Quality Attribute in the file yields one `V2-019` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d299b4e3f40c
+        name: "The finding for a window names that first monitoring binding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d29a9c4f5716
+        name: "A Quality Attribute that takes both `maximum` and `minimum` and has monitoring bindings with only one of the two yields one `V2-019` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d29bda705a31
+        name: "The finding for a missing reading names that reading."
+      - key: 01a2c7e7-03d4-7624-b1fc-d29cd38ad93e
+        name: "The monitoring bindings of a Quality Attribute that have one window and every reading it needs yield no `V2-019` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d29d1564de08
+        name: "Monitoring bindings that give the key of no Quality Attribute of the document yield no `V2-019` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d29e61c726da
+        name: "Monitoring bindings of a Quality Attribute aggregated as `single` yield no `V2-019` finding."
+      - key: 01a2c7e7-03d4-7624-b1fc-d29f4f009adf
+        name: "The default severity of `V2-019` is warning."
+  - key: 01a2c847-5a4b-765b-9621-c90961268307
+    statement:
+      form: ubiquitous
+      system: "The linter"
+      shall: "report as `V2-020` a value listed in `reads` or `counts` that looks like a pattern and is none."
+    body: "The value stands for itself, as every listed value that is no pattern does. The monitoring binding applies, and an event matches only where the system sends the value as it is written. Where it does send it, a suppression says so."
+    criteria:
+      - key: 01a2c847-5a4b-765b-9621-c90a5f9c239e
+        name: "A listed value that is no pattern, and would be one with each character that looks like `x` written as `x`, yields one `V2-020` finding."
+      - key: 01a2c847-5a4b-765b-9621-c90bd43ae8e9
+        name: "The characters that look like `x` are `X`, the multiplication sign U+00D7 and the Cyrillic letters U+0425 and U+0445."
+      - key: 01a2c847-5a4b-765b-9621-c90cdc60f8df
+        name: "Whitespace, of Unicode's property `White_Space`, at either end of a listed value is left out of the comparison, so `\"5xx \"` yields one `V2-020` finding."
+      - key: 01a2c847-5a4b-765b-9621-c90d10d27fb3
+        name: "A character of Unicode's general category `Cf` or `Mn`, such as the zero-width space U+200B, is left out of the comparison wherever it stands."
+      - key: 01a2c847-5a4b-765b-9621-c90ecc4f83f9
+        name: "A pattern yields no `V2-020` finding."
+      - key: 01a2c847-5a4b-765b-9621-c90f42a566c2
+        name: "A listed value that would be no pattern either, such as `503`, `timeout` or `5.x`, yields no `V2-020` finding."
+      - key: 01a2c847-5a4b-765b-9621-c9108cc51660
+        name: "The finding names the pattern that the value looks like."
+      - key: 01a2c847-5a4b-765b-9621-c91136beace0
+        name: "The default severity of `V2-020` is warning."
+  - key: 01a2c7e7-03d4-7624-b1fc-d2a06b541802
+    statement:
+      form: ubiquitous
+      system: "The linter"
+      shall: "place each finding of `V2-015` to `V2-020` in `spec/berth.yaml`, at what its author sets right."
+    criteria:
+      - key: 01a2c7e7-03d4-7624-b1fc-d2a16028df14
+        name: "A `V2-015` finding stands at the value of `qualityAttribute`."
+      - key: 01a2c7e7-03d4-7624-b1fc-d2a2ad3da298
+        name: "A `V2-016` finding for a name that is not declared stands at that name."
+      - key: 01a2c7e7-03d4-7624-b1fc-d2a331048bb5
+        name: "A `V2-016` finding for a monitoring binding without `sources` stands where the monitoring binding begins."
+      - key: 01a2c7e7-03d4-7624-b1fc-d2a4041588f1
+        name: "A `V2-017` finding stands at the value of `reading`."
+      - key: 01a2c7e7-03d4-7624-b1fc-d2a55b4ef4f9
+        name: "A `V2-018` finding for a reading other than `share` and `share_over` stands at the value of `measure`."
+      - key: 01a2c7e7-03d5-7777-973a-083fad93d472
+        name: "A `V2-018` finding for `share` or `share_over` stands at the value of `reading`."
+      - key: 01a2c7e7-03d5-7777-973a-0840a4b82770
+        name: "A `V2-019` finding for a window stands at the value of `window`."
+      - key: 01a2c7e7-03d5-7777-973a-08416b9936a3
+        name: "A `V2-019` finding for a missing reading stands at the value of `reading` of the first monitoring binding that has the other one."
+      - key: 01a2c847-5a4b-765b-9621-c912f7d662e6
+        name: "A `V2-020` finding stands at the listed value."
+  - key: 01a2c7e7-03d5-7777-973a-08425dad8423
+    statement:
+      form: ubiquitous
+      system: "The linter"
+      shall: "tell each fault of a monitoring binding from every other fault."
+    body: "The name of a monitoring binding stays when its other fields change, so a finding that carries it is followed from one version of the declaration to the next, while the monitoring binding reads the same Quality Attribute."
+    criteria:
+      - key: 01a2c7e7-03d5-7777-973a-084344bef544
+        name: "Each finding of `V2-015` to `V2-020` gives as its term the name of its monitoring binding and the field at fault, such as `slow_pages.window`."
+      - key: 01a2cbce-d420-71bb-81e3-5556cc536f35
+        name: "Where the field is a list, the term ends in the entry at fault, such as `slow_pages.sources.shelf`, `slow_pages.reads.stauts` or `slow_pages.counts.status.5XX`."
+      - key: 01a2c7e7-03d5-7777-973a-0844ad089acf
+        name: "Each finding of `V2-015` to `V2-020` names the key that `qualityAttribute` holds, whether or not a node carries it."
+      - key: 01a2c7e7-03d5-7777-973a-0845dc78ae33
+        name: "Against a base in which one monitoring binding of a Quality Attribute raises a rule, a finding of that rule for another one is introduced."
+      - key: 01a2cbce-d420-71bb-81e3-55572b41da27
+        name: "Against a base in which a monitoring binding names one undeclared dimension, a finding for another one that it names is introduced, also where the first is put right."
+  - key: 01a2c7e7-03d5-7777-973a-08471c72cac6
+    statement:
+      form: ubiquitous
+      system: "`loftspec`"
+      shall: "refuse no tree and no publish for what `V2-015` to `V2-020` report."
+    criteria:
+      - key: 01a2c7e7-03d5-7777-973a-08488a8d6c99
+        name: "The validator reports no error for a monitoring binding that `V2-015` to `V2-020` report."
+      - key: 01a2c7e7-03d5-7777-973a-08495f24b6bc
+        name: "A tree whose monitoring bindings raise findings of `V2-015` to `V2-020` is published."

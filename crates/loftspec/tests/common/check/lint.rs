@@ -2,7 +2,7 @@
 
 use loftspec::codec::Sites;
 use loftspec::identity::Key;
-use loftspec::inspect::lint::{Finding, LintConfig, RuleId, Severity, lint};
+use loftspec::inspect::lint::{Finding, LintConfig, RuleId, Severity, Version, lint};
 use loftspec::model::document::Document;
 use loftspec::model::tree::Requirement;
 
@@ -13,13 +13,27 @@ pub fn keys_of(findings: &[Finding], rule: RuleId) -> Vec<Vec<Key>> {
 
 /// The findings of the default configuration.
 pub fn findings(document: &Document) -> Vec<Finding> {
-    lint(document, &Sites::default(), &LintConfig::default())
+    sited(document, &Sites::default(), &LintConfig::default())
 }
 
 /// The findings of the configuration that `yaml` states.
 pub fn configured(document: &Document, yaml: &str) -> Vec<Finding> {
     let config = LintConfig::read(Some(yaml.as_bytes())).unwrap();
-    lint(document, &Sites::default(), &config)
+    sited(document, &Sites::default(), &config)
+}
+
+/// The findings of `config` at `sites`, with no monitoring declaration beside the document.
+pub fn sited(document: &Document, sites: &Sites, config: &LintConfig) -> Vec<Finding> {
+    lint(version(document, sites), config)
+}
+
+/// `document` as the linter takes it, with no monitoring declaration beside it.
+pub const fn version<'a>(document: &'a Document, sites: &'a Sites) -> Version<'a> {
+    Version {
+        document,
+        sites,
+        monitoring: None,
+    }
 }
 
 /// The findings of `rule`.

@@ -1,9 +1,12 @@
 //! The monitoring declaration (the Feature Group "Monitoring"): what `spec/berth.yaml` is read
-//! as, and each departure from its shape, refused at its line and column.
+//! as, each departure from its shape, refused at its line and column, and what keeps a binding of
+//! one that reads from applying, which the linter reports.
 
 mod bindings;
 mod choices;
 mod declaration;
+mod fit;
+mod lint;
 mod names;
 mod publish;
 mod tree;

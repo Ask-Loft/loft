@@ -1,0 +1,144 @@
+key: 01a2c7e7-03d3-76cd-a87f-27961e3e89c6
+slug: applying-a-monitoring-binding
+name: "Applying a monitoring binding"
+body: |
+  A monitoring binding applies where its declaration and the document hold what it names, and its reading gives the kind of number that its Quality Attribute promises. One that does not apply reads no events, so that what it gets wrong never passes for a measurement: beside `not`, a misspelled dimension would otherwise match every event of its kind, and a promise that nothing has measured would look kept.
+
+  The reader refuses no such monitoring binding, and none refuses a publish, so a document can be published while its declaration is still being written. The linter reports what keeps each one from applying. What only the events can show, such as a listed value that the system never sends, no role of the Format sees.
+realizes:
+  - 845fe937-28e9-4c37-883a-1fbdf18c4a1f
+requirements:
+  - key: 01a2c7e7-03d3-76cd-a87f-2797d3441927
+    statement:
+      form: unwanted
+      if: "a monitoring binding does not apply"
+      system: "the monitoring binding"
+      shall: "read no events."
+    criteria:
+      - key: 01a2c7e7-03d3-76cd-a87f-2798a0aac6af
+        name: "A monitoring binding that does not apply reads no event of its event kind, whatever its `reads` holds."
+      - key: 01a2c7e7-03d3-76cd-a87f-27996c24a9ed
+        name: "An entry with `not` that names an undeclared dimension matches no event."
+      - key: 01a2c7e7-03d3-76cd-a87f-279a7de87f20
+        name: "A monitoring binding that names an undeclared event source beside a declared one reads no events of the declared one."
+      - key: 01a2c7e7-03d3-76cd-a87f-279b315bb35d
+        name: "A monitoring binding that applies reads its events beside one of the same Quality Attribute that names something undeclared."
+  - key: 01a2c7e7-03d3-76cd-a87f-279c468b41dc
+    statement:
+      form: ubiquitous
+      system: "A monitoring binding"
+      shall: "apply only where its `qualityAttribute` is the key of a Quality Attribute that takes one."
+    criteria:
+      - key: 01a2c7e7-03d4-7624-b1fc-d24766cd365b
+        name: "A Quality Attribute of the document takes a monitoring binding where its `verificationFate` is `monitored` and its aggregation is not `single`."
+      - key: 01a2c7e7-03d4-7624-b1fc-d248e3abfff3
+        name: "A monitoring binding that gives the key of no node of the document does not apply."
+      - key: 01a2c7e7-03d4-7624-b1fc-d2495ba1f40e
+        name: "A monitoring binding that gives the key of a node other than a Quality Attribute does not apply."
+      - key: 01a2c7e7-03d4-7624-b1fc-d24a46f617b8
+        name: "A monitoring binding that gives the key of a Quality Attribute in a copy of another document's Interface does not apply."
+      - key: 01a2c7e7-03d4-7624-b1fc-d24b33e8b558
+        name: "A monitoring binding of a Quality Attribute whose `verificationFate` is `proved` does not apply."
+      - key: 01a2c7e7-03d4-7624-b1fc-d24c45b84754
+        name: "A monitoring binding of a Quality Attribute whose `verificationFate` is `sampled` does not apply."
+      - key: 01a2c7e7-03d4-7624-b1fc-d24d6feb0bf3
+        name: "A monitoring binding of a Quality Attribute without a `verificationFate` does not apply."
+      - key: 01a2c7e7-03d4-7624-b1fc-d24e970415fa
+        name: "A monitoring binding of a Quality Attribute aggregated as `single` does not apply."
+  - key: 01a2c7e7-03d4-7624-b1fc-d24f6e469b06
+    statement:
+      form: ubiquitous
+      system: "A monitoring binding"
+      shall: "apply only where it says, by names that its declaration declares, what it reads."
+    body: "Once a second event source is declared, a monitoring binding that names neither reads no events rather than both, so the events of another system never enter a reading that did not ask for them."
+    criteria:
+      - key: 01a2c7e7-03d4-7624-b1fc-d250fb696fc3
+        name: "A monitoring binding whose `event` is the name of no event kind of the declaration does not apply."
+      - key: 01a2c7e7-03d4-7624-b1fc-d251deec9268
+        name: "A monitoring binding whose `measure` is the name of no measure of its event kind does not apply."
+      - key: 01a2c7e7-03d4-7624-b1fc-d2524f1590c4
+        name: "A monitoring binding with an entry of `reads` whose `dimension` is the name of no dimension of its event kind does not apply."
+      - key: 01a2c7e7-03d4-7624-b1fc-d253381ace24
+        name: "A monitoring binding with an entry of `counts` whose `dimension` is the name of no dimension of its event kind does not apply."
+      - key: 01a2c7e7-03d4-7624-b1fc-d2544383963b
+        name: "A measure that only another event kind declares is no measure of this one."
+      - key: 01a2c7e7-03d4-7624-b1fc-d255170146a1
+        name: "A dimension that only another event kind declares is no dimension of this one."
+      - key: 01a2c7e7-03d4-7624-b1fc-d256b8870219
+        name: "`text: true` declares no dimension, so an entry with `dimension: text` beside it names none."
+      - key: 01a2c7e7-03d4-7624-b1fc-d2571b179125
+        name: "A monitoring binding with a name in `sources` that no event source of the declaration has does not apply."
+      - key: 01a2c1b4-a5c5-75af-80d9-723ef0ef9231
+        name: "Where the declaration declares more than one event source, a monitoring binding without `sources` does not apply."
+  - key: 01a2c7e7-03d4-7624-b1fc-d25850331628
+    statement:
+      form: ubiquitous
+      system: "A monitoring binding"
+      shall: "apply only where the aggregation of its Quality Attribute takes its reading."
+    body: "A promise about each value is settled by the largest one, by the smallest one, or by both. A share is the mean of a yes or no in each event."
+    criteria:
+      - key: 01a2c7e7-03d4-7624-b1fc-d259773ca508
+        name: "`p95`, `p99`, `median`, `mean`, `maximum`, `minimum` and `total`, as aggregations, each take the reading of their own name."
+      - key: 01a2c7e7-03d4-7624-b1fc-d25a6ce7a611
+        name: "`mean` takes the readings `share` and `share_over` as well."
+      - key: 01a2c7e7-03d4-7624-b1fc-d25b095dbfd0
+        name: "`each` takes the reading `maximum` under a band of the kind `at_most`."
+      - key: 01a2c7e7-03d4-7624-b1fc-d25c02d883b8
+        name: "`each` takes the reading `minimum` under a band of the kind `at_least`."
+      - key: 01a2c7e7-03d4-7624-b1fc-d25de0cd7928
+        name: "`each` takes the readings `maximum` and `minimum` under a band of the kind `exactly`."
+      - key: 01a2c7e7-03d4-7624-b1fc-d25edb705114
+        name: "`each` takes the readings `maximum` and `minimum` under a band of the kind `between`."
+      - key: 01a2c7e7-03d4-7624-b1fc-d25f1cd18e28
+        name: "An aggregation takes no other reading, so a monitoring binding with `mean` does not apply to a Quality Attribute aggregated as `p95`."
+  - key: 01a2c7e7-03d4-7624-b1fc-d2604718c07f
+    statement:
+      form: ubiquitous
+      system: "A monitoring binding"
+      shall: "apply only where the unit of its Quality Attribute's target agrees with its reading."
+    body: "Each unit listed for a measure is a whole number of the measure's own, so a value is held against a bound without rounding. The unit of a target about a number of things is their name, such as `rows`. A later version of the Format can add a unit to a list."
+    criteria:
+      - key: 01a2c7e7-03d4-7624-b1fc-d2615fca422c
+        name: "`share` and `share_over` agree with the unit `%` alone."
+      - key: 01a2c7e7-03d4-7624-b1fc-d2626fd5c57f
+        name: "Every other reading agrees with the units that agree with its measure."
+      - key: 01a2c7e7-03d4-7624-b1fc-d263f83ca940
+        name: "A measure in milliseconds agrees with `ms`, `s`, `min` and `h` alone."
+      - key: 01a2c7e7-03d4-7624-b1fc-d26427a02fd1
+        name: "A measure in bytes agrees with `bytes`, `KiB`, `MiB` and `GiB` alone."
+      - key: 01a2c7e7-03d4-7624-b1fc-d26563bdf4bd
+        name: "A measure in hundredths of a currency's unit agrees with `cents` alone."
+      - key: 01a2c7e7-03d4-7624-b1fc-d26662c95b93
+        name: "A measure that counts things agrees with every unit but `%`, `ms`, `s`, `min`, `h`, `bytes`, `KiB`, `MiB`, `GiB` and `cents`."
+      - key: 01a2c7e7-03d4-7624-b1fc-d26877406ea9
+        name: "A unit is compared as it is written, so `seconds` and `MS` agree with no measure in milliseconds."
+  - key: 01a2c7e7-03d4-7624-b1fc-d26945d000a7
+    statement:
+      form: unwanted
+      if: "two monitoring bindings of one Quality Attribute have different windows"
+      system: "no monitoring binding of that Quality Attribute"
+      shall: "apply."
+    body: "The monitoring bindings of one Quality Attribute are judged together, over one length of time."
+    criteria:
+      - key: 01a2c7e7-03d4-7624-b1fc-d26a22991934
+        name: "None of three monitoring bindings of one Quality Attribute with the windows `6h`, `6h` and `24h` applies."
+      - key: 01a2c7e7-03d4-7624-b1fc-d26b38ffbe67
+        name: "Two monitoring bindings with different windows apply where each reads a Quality Attribute of its own."
+      - key: 01a2c7e7-03d4-7624-b1fc-d26c1cc004bf
+        name: "The window of a monitoring binding that names something undeclared counts here as any other's does."
+  - key: 01a2c7e7-03d4-7624-b1fc-d26d80013b8d
+    statement:
+      form: unwanted
+      if: "a Quality Attribute whose aggregation takes both `maximum` and `minimum` has a monitoring binding with one of the two and none with the other"
+      system: "no monitoring binding of that Quality Attribute"
+      shall: "apply."
+    body: "The largest value alone does not say whether every value lies between two bounds."
+    criteria:
+      - key: 01a2c7e7-03d4-7624-b1fc-d26e92b6fd66
+        name: "A monitoring binding with `maximum` does not apply where no monitoring binding of its Quality Attribute has `minimum`."
+      - key: 01a2c7e7-03d4-7624-b1fc-d26fa92c83fc
+        name: "A monitoring binding with `minimum` does not apply where no monitoring binding of its Quality Attribute has `maximum`."
+      - key: 01a2c7e7-03d4-7624-b1fc-d2704f5d199e
+        name: "Neither of two monitoring bindings with `maximum` applies where none of their Quality Attribute has `minimum`."
+      - key: 01a2c7e7-03d4-7624-b1fc-d2719fac8c59
+        name: "The reading of a monitoring binding that names something undeclared counts here as any other's does."

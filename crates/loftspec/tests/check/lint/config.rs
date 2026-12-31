@@ -114,7 +114,7 @@ fn a_rule_or_a_reason_that_holds_no_text_is_an_error_at_its_line_and_column() {
 
 #[test]
 fn every_rule_has_a_wire_name_and_a_default() {
-    assert_eq!(RuleId::ALL.len(), 38);
+    assert_eq!(RuleId::ALL.len(), 44);
     for rule in RuleId::ALL {
         assert_eq!(RuleId::parse(rule.as_str()), Some(*rule));
     }

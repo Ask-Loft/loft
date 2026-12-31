@@ -7,12 +7,11 @@
 use std::collections::BTreeMap;
 
 use crate::canonical::digest_bytes;
-use crate::codec::{Files, ReadError, Sites, read_sited};
-use crate::inspect::lint::{Finding, Identity, LintConfig, lint};
-use crate::model::document::Document;
+use crate::codec::{Files, ReadError};
+use crate::inspect::lint::{Finding, Identity, LintConfig, Version, lint};
 use crate::paths::{LINT, SpecPath};
 
-use super::{Checked, checked_under, lint_config};
+use super::{Checked, Read, checked_under, lint_config};
 
 /// Whether the tree introduced a finding or kept it from the base.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,20 +67,14 @@ pub struct Against {
     pub split: Split,
 }
 
-/// The linter against a base: lints `tree` and `base`, two documents held in memory, under
-/// `config`, the tree's own lint configuration, and splits the tree's findings against the
-/// base's. Each finding is placed at the sites its document's `sites` give, which are empty for a
-/// document no tree holds. The base is not validated.
+/// The linter against a base: lints `tree` and `base`, two versions of a document held in memory,
+/// under `config`, the tree's own lint configuration, and splits the tree's findings against the
+/// base's. Each version's monitoring declaration is judged against that version's own document.
+/// The base is not validated.
 #[must_use]
-pub fn lint_against(
-    tree: &Document,
-    tree_sites: &Sites,
-    base: &Document,
-    base_sites: &Sites,
-    config: &LintConfig,
-) -> Against {
-    let findings = lint(tree, tree_sites, config);
-    let split = split(&findings, &lint(base, base_sites, config));
+pub fn lint_against(tree: Version<'_>, base: Version<'_>, config: &LintConfig) -> Against {
+    let findings = lint(tree, config);
+    let split = split(&findings, &lint(base, config));
     Against { findings, split }
 }
 
@@ -92,13 +85,13 @@ pub fn lint_against(
 ///
 /// The base tree does not read: its read errors.
 pub fn check_against(files: &Files, base: &Files) -> Result<Baselined, Vec<ReadError>> {
-    let (before, before_sites) = read_sited(base)?;
+    let before = Read::of(base)?;
     let config = lint_config(files);
     let same = matches!(
         (&config, &lint_config(base)),
         (Ok(now), Ok(then)) if now == then
     );
-    let (checked, split) = checked_under(files, config, Some((&before, &before_sites)));
+    let (checked, split) = checked_under(files, config, Some(before.version()));
     Ok(Baselined {
         checked,
         split: split.unwrap_or_default(),

@@ -27,9 +27,9 @@ use crate::common::generate::generated::{generated, rich_document};
 use crate::common::text::{DECLARATION, declared, linted as with_lint};
 use crate::common::{key, small_document};
 
-/// A lint configuration that turns a rule off and raises the severity of another.
+/// A lint configuration that turns a rule off and lowers the severity of another.
 const LINT_TEXT: &str =
-    "rules:\n  - rule: LQ-001\n    enabled: false\n  - rule: SH-001\n    severity: error\n";
+    "rules:\n  - rule: LQ-001\n    enabled: false\n  - rule: SH-001\n    severity: hint\n";
 
 /// A monitoring declaration that the reader refuses, since it declares no event kind.
 const EVENTLESS: &str = "sources:\n  - name: shelf\n";

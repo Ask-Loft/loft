@@ -45,11 +45,21 @@ assertions are read with:
    not track it yet: neither `loft review` nor `loft status --base` lists a change to the
    monitoring declaration.
 
-`loft check` looks up nothing that a monitoring binding names. In a review of a whole document,
-and of a change to `spec/berth.yaml` or to a Quality Attribute it reads, read every binding of the
-file, changed or not: compare the key it gives with the Quality Attribute that carries it, and each
-name in it with what `sources` and `events` declare. Where the file declares more than one event
-source, report each binding that names none: it reads no events.
+`loft check` reports a monitoring binding that does not apply, as `lint-findings.md` says. It
+cannot tell one that applies and measures something else. In a review of a whole document, and of
+a change to `spec/berth.yaml` or to a Quality Attribute it reads, read every binding of the file,
+changed or not, and compare what it reads with what its Quality Attribute promises:
+
+- the events that `event`, `sources`, `reads` and `counts` choose, with the `scenario` and
+  `environment` of the target;
+- the `measure`, with the `metric` of the target: another one in the same unit, such as `queue_ms`
+  beside `duration_ms`, fits it as well and measures something else;
+- a `threshold`, with the one that the name or the `metric` of the Quality Attribute gives, in the
+  measure's unit;
+- each listed value, with the values that the system sends, where you can see them: a misspelled
+  one matches no event, and under `not` it leaves none out;
+- two bindings that give the largest and the smallest value, with each other: they read the same
+  measure of the same events.
 
 `loft review --node <label>` narrows either kind of review to one node and what lies beneath it.
 

@@ -6,7 +6,7 @@ body: |
 
   A share answers a question about each event with yes or no, and is given in percent. For a target such as "at most 1% of the searches fail", `share` counts the events that `counts` chooses. For one such as "at most 1% of the searches take longer than 500 milliseconds", `share_over` counts the events whose measure is over a threshold.
 
-  The reader holds a monitoring binding to its shape and looks nothing up, so a name in it that leads nowhere refuses no publish.
+  The reader holds a monitoring binding to its shape and looks nothing up, so a name in it that leads nowhere refuses no publish. Whether the monitoring binding applies is a question of its own, which the linter answers.
 realizes:
   - bc3f5237-54b0-405a-9078-978e4c8c0419
 requirements:
@@ -15,7 +15,7 @@ requirements:
       form: ubiquitous
       system: "A monitoring binding"
       shall: "state one way to read one Quality Attribute."
-    body: "Where one event source is declared, `sources` adds nothing and may be left out. Once a second is declared, a monitoring binding that names neither reads no events rather than both, so the events of another system never enter a reading that did not ask for them."
+    body: "Where one event source is declared, `sources` adds nothing and may be left out."
     criteria:
       - key: 01a2bbfa-c1d6-73ab-811b-5356842875e7
         name: "A monitoring binding's fields are `name`, `qualityAttribute`, `event`, `reading`, `measure`, `threshold`, `window`, `minimumSample`, `sources`, `reads` and `counts`."
@@ -37,8 +37,6 @@ requirements:
         name: "`sources` lists the event sources whose events the monitoring binding reads."
       - key: 01a2bbfe-dde1-76cf-8d95-9118944e723a
         name: "Where the declaration declares one event source, a monitoring binding without `sources` reads the events of that source."
-      - key: 01a2c1b4-a5c5-75af-80d9-723ef0ef9231
-        name: "Where the declaration declares more than one event source, a monitoring binding without `sources` reads no events."
       - key: 01a2c1b4-a5c5-75af-80d9-723f3b23d289
         name: "A monitoring binding without `minimumSample`, `sources` or `reads` is read."
       - key: 01a2bbfa-c1d6-73ab-811b-535e9fed6554

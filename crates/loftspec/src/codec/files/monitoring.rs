@@ -4,6 +4,8 @@
 //! its one read error, as it is of a record's file: what a record lacks counts where the record
 //! ends, so that a misspelled field is told rather than the field it leaves out.
 
+mod places;
+
 use std::cmp::Reverse;
 use std::collections::BTreeSet;
 
@@ -19,6 +21,9 @@ use crate::codec::strict::{Fields, Strict};
 use crate::identity::Key;
 use crate::ids::QualityAttributeId;
 use crate::paths::{MONITORING, SpecPath};
+
+pub use places::SitedDeclaration;
+pub(crate) use places::{BindingPlaces, ChoicePlaces, SitedBinding};
 
 /// The most bytes the file holds: 256 KiB.
 const MAX_BYTES: usize = 262_144;
@@ -50,6 +55,16 @@ const MINIMUM_SAMPLE: &str = "a whole number from 1 to 9007199254740991 in its s
 /// The first departure from the file's shape, at its line and column, or a file longer than
 /// 262,144 bytes.
 pub fn read_declaration(bytes: &[u8]) -> Result<Declaration, ReadError> {
+    read_declaration_sited(bytes).map(SitedDeclaration::into_declaration)
+}
+
+/// Reads a monitoring declaration from the bytes of its file, with the place of each part of its
+/// bindings that a finding can stand at.
+///
+/// # Errors
+///
+/// As [`read_declaration`].
+pub fn read_declaration_sited(bytes: &[u8]) -> Result<SitedDeclaration, ReadError> {
     let path = SpecPath::new(MONITORING);
     if bytes.len() > MAX_BYTES {
         let long = format!(
@@ -66,7 +81,7 @@ pub fn read_declaration(bytes: &[u8]) -> Result<Declaration, ReadError> {
     let mut reader = Reader::default();
     let declaration = reader.declaration(&root);
     match reader.fault {
-        None => Ok(declaration),
+        None => Ok(SitedDeclaration::new(declaration, &root)),
         Some((_, position, problem)) => Err(ReadError::at(&path, position, problem)),
     }
 }
@@ -393,13 +408,16 @@ fn one_line(node: &Node) -> Option<&str> {
 
 /// The value of the field `name` in each of `records` that has it.
 fn values<'a>(records: &'a [Node], name: &str) -> impl Iterator<Item = &'a Node> {
-    records
-        .iter()
-        .filter_map(move |record| match &record.value {
-            Value::Mapping(entries) => {
-                let named = entries.iter().find(|entry| entry.key == name);
-                named.map(|entry| &entry.value)
-            }
-            _ => None,
-        })
+    records.iter().filter_map(move |record| field(record, name))
+}
+
+/// The value of the field `name` of `record`, where it has one.
+fn field<'a>(record: &'a Node, name: &str) -> Option<&'a Node> {
+    match &record.value {
+        Value::Mapping(entries) => {
+            let named = entries.iter().find(|entry| entry.key == name);
+            named.map(|entry| &entry.value)
+        }
+        _ => None,
+    }
 }

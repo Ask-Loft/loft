@@ -73,3 +73,7 @@ requirements:
         name: "The reference lists each reading, each window and each unit that the Format defines."
       - key: 01a2bbfa-c1d3-742c-8532-420fd405d9a4
         name: "The reference shows a declaration that the reader accepts, with an event source, an event kind and a monitoring binding."
+      - key: 01a2c7d9-bb43-76d2-8540-ab49647cfd78
+        name: "The reference lists the readings that each aggregation takes."
+      - key: 01a2c7d9-bb43-76d2-8540-ab4aa94f4e69
+        name: "The reference lists the units of a target that agree with each unit of a measure."

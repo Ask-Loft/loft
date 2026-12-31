@@ -37,6 +37,8 @@ requirements:
         name: "The entry point of the linter against a base is public in `loftspec`."
       - key: 01a156a9-87a5-7158-a2c2-dc7cdc541a30
         name: "The entry point of the linter against a base takes the tree and the base each as a document, with no path and no repository."
+      - key: 01a2c7d9-bb44-741f-b6f1-ec2c5988862d
+        name: "The entry point of the linter against a base takes the monitoring declaration of each beside its document."
   - key: 01a156a9-87a5-7158-a2c2-dc7ded506b19
     statement:
       form: ubiquitous

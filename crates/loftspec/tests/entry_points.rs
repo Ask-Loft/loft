@@ -8,13 +8,13 @@ use crate::common::text::DECLARATION;
 use crate::common::{key, product};
 use loftspec::change::edit::{self, Found, InsertRefused, Parent, Subtree};
 use loftspec::change::publish::{self, Lock, Made, Publication, PublishedAt, ReadTree, RepoState};
-use loftspec::codec::Sites;
+use loftspec::codec::{Sites, read_declaration_sited};
 use loftspec::compare::diff::{self, Comparison};
 use loftspec::compare::review::{self, Page};
 use loftspec::identity::Key;
 use loftspec::ids::{DocumentId, FeatureId, NodeId};
 use loftspec::inspect::check::{Against, lint_against};
-use loftspec::inspect::lint::LintConfig;
+use loftspec::inspect::lint::{LintConfig, Version};
 use loftspec::model::document::{Companions, Document};
 
 type Compare = fn(diff::Version<'_>, diff::Version<'_>) -> Result<Comparison, Vec<diff::Refusal>>;
@@ -25,7 +25,7 @@ type PageOf = fn(
     usize,
     NonZeroUsize,
 ) -> Result<Page, review::Refused>;
-type LintAgainst = fn(&Document, &Sites, &Document, &Sites, &LintConfig) -> Against;
+type LintAgainst = fn(Version<'_>, Version<'_>, &LintConfig) -> Against;
 type Publish = fn(
     ReadTree<'_>,
     Option<&RepoState>,
@@ -56,7 +56,13 @@ fn each_entry_point_is_public_and_takes_only_what_is_held_in_memory() {
     };
     assert!(compare(version(), version()).is_ok());
     let none = Sites::default();
-    let against = lint(&document, &none, &document, &none, &LintConfig::default());
+    let declaration = read_declaration_sited(DECLARATION.as_bytes()).unwrap();
+    let version = Version {
+        document: &document,
+        sites: &none,
+        monitoring: Some(&declaration),
+    };
+    let against = lint(version, version, &LintConfig::default());
     assert_eq!(against.findings, []);
     let tree = review::Version {
         document: &document,

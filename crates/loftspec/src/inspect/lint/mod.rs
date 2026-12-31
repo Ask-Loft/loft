@@ -1,10 +1,10 @@
 //! The linter (CMP-7, F-19..F-23): the structural rules `SH-001`..`SH-011`, the language
 //! rules `LQ-001`..`LQ-010`, the v2 rules `V2-001`..`V2-004` and `V2-009`, the rules of the
 //! writing craft `V2-005`..`V2-008` and `V2-014`, the rules of decision history `V2-010` and
-//! `V2-011`, and the rules of Interfaces `V2-012` and `V2-013`, each finding a typed record in a
-//! stable order. The configuration is `spec/lint.yaml`, part of the tree the linter is given; no
-//! flag, environment variable, clock or locale changes a finding (RQ-106). The linter changes
-//! nothing in the document (CON-9).
+//! `V2-011`, the rules of Interfaces `V2-012` and `V2-013`, and the rules of monitoring bindings
+//! `V2-015`..`V2-020`, each finding a typed record in a stable order. The configuration is
+//! `spec/lint.yaml`, part of the tree the linter is given; no flag, environment variable, clock
+//! or locale changes a finding (RQ-106). The linter changes nothing in the document (CON-9).
 
 mod config;
 mod context;
@@ -24,7 +24,7 @@ pub use rules::names::WORDS_IN_S;
 pub(crate) use rules::terms::Prose;
 
 use crate::base::wire::wire_names;
-use crate::codec::{Site, Sites, write_sites};
+use crate::codec::{Site, SitedDeclaration, Sites, write_sites};
 use crate::identity::Key;
 use crate::model::document::Document;
 
@@ -68,6 +68,12 @@ pub enum RuleId {
     V2012,
     V2013,
     V2014,
+    V2015,
+    V2016,
+    V2017,
+    V2018,
+    V2019,
+    V2020,
     Td001,
     Td002,
     Td003,
@@ -109,6 +115,12 @@ wire_names!(RuleId {
     V2012 => "V2-012",
     V2013 => "V2-013",
     V2014 => "V2-014",
+    V2015 => "V2-015",
+    V2016 => "V2-016",
+    V2017 => "V2-017",
+    V2018 => "V2-018",
+    V2019 => "V2-019",
+    V2020 => "V2-020",
     Td001 => "TD-001",
     Td002 => "TD-002",
     Td003 => "TD-003",
@@ -159,9 +171,13 @@ pub struct Subject {
 pub struct Finding {
     pub rule: RuleId,
     pub severity: Severity,
+    /// Where the finding stands, for one about a line that is no element's, such as a line of
+    /// `spec/berth.yaml`; a finding without one stands at its first subject.
+    pub site: Option<Site>,
     /// The elements the finding names, in the order the rule names them.
     pub subjects: Vec<Subject>,
-    /// The term, tag, clause or reference the finding is about, where it has one.
+    /// The term, tag, clause, reference or part of a monitoring binding the finding is about,
+    /// where it has one.
     pub term: Option<String>,
     /// The line of the body the finding is in, counted from 1, where it is in a body (AC-371).
     pub body_line: Option<usize>,
@@ -191,13 +207,19 @@ impl Finding {
         }
     }
 
+    /// Where a report places the finding: where it stands, or else at its first subject.
+    #[must_use]
+    pub fn place(&self) -> Option<&Site> {
+        let subject = || self.subjects.first()?.site.as_ref();
+        self.site.as_ref().or_else(subject)
+    }
+
     /// The order of a report: file path, line, column, rule, then the keys the finding names
     /// (AC-420); then the body line and the term, so that no two findings tie.
     fn order(&self, other: &Self) -> Ordering {
-        let site = |finding: &Self| finding.subjects.first().and_then(|s| s.site.clone());
         let keys = |finding: &Self| finding.subjects.iter().map(|s| s.key).collect::<Vec<_>>();
-        site(self)
-            .cmp(&site(other))
+        self.place()
+            .cmp(&other.place())
             .then(self.rule.cmp(&other.rule))
             .then_with(|| keys(self).cmp(&keys(other)))
             .then(self.body_line.cmp(&other.body_line))
@@ -207,13 +229,14 @@ impl Finding {
 
 impl fmt::Display for Finding {
     /// `<path>:<line>:<column>: <severity> <rule>: <message>`, every site the finding names
-    /// first (RQ-158), then the term and the body line where the finding has them.
+    /// first (RQ-158), its own before its subjects', then the term and the body line where the
+    /// finding has them.
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let sites = self
+        let subjects = self
             .subjects
             .iter()
             .map(|subject| subject.site.as_ref().ok_or(subject.key));
-        write_sites(formatter, sites)?;
+        write_sites(formatter, self.site.iter().map(Ok).chain(subjects))?;
         write!(
             formatter,
             "{} {}: {}",
@@ -232,6 +255,7 @@ impl fmt::Display for Finding {
 /// A finding before its subjects are placed: the rule, the keys it names and what it says.
 pub(crate) struct Raw {
     pub rule: RuleId,
+    pub site: Option<Site>,
     pub keys: Vec<Key>,
     pub term: Option<String>,
     pub body_line: Option<usize>,
@@ -242,11 +266,17 @@ impl Raw {
     pub(crate) fn new(rule: RuleId, keys: Vec<Key>, message: impl Into<String>) -> Self {
         Self {
             rule,
+            site: None,
             keys,
             term: None,
             body_line: None,
             message: message.into(),
         }
+    }
+
+    pub(crate) fn at(mut self, site: Site) -> Self {
+        self.site = Some(site);
+        self
     }
 
     pub(crate) fn term(mut self, term: impl Into<String>) -> Self {
@@ -274,14 +304,24 @@ pub fn count_body_rule(document: &Document, config: &LintConfig, rule: RuleId) -
         .count()
 }
 
-/// Lints a document with a configuration, placing each finding at the sites the tree gives.
-/// Disabled rules report nothing; suppressed findings are dropped (AC-675); the findings come
-/// back in report order (RQ-104).
+/// One version of a document as the linter is given it: the document, where its keys are written,
+/// which is empty for a document that no tree holds, and the monitoring declaration its tree holds
+/// beside it.
+#[derive(Debug, Clone, Copy)]
+pub struct Version<'a> {
+    pub document: &'a Document,
+    pub sites: &'a Sites,
+    pub monitoring: Option<&'a SitedDeclaration>,
+}
+
+/// Lints a version of a document with a configuration, placing each finding at the sites the tree
+/// gives. Disabled rules report nothing; suppressed findings are dropped (AC-675); the findings
+/// come back in report order (RQ-104).
 #[must_use]
-pub fn lint(document: &Document, sites: &Sites, config: &LintConfig) -> Vec<Finding> {
-    let context = Context::new(document);
+pub fn lint(version: Version<'_>, config: &LintConfig) -> Vec<Finding> {
+    let context = Context::new(version.document);
     let mut raw = Vec::new();
-    rules::check(&context, config, &mut raw);
+    rules::check(&context, version.monitoring, config, &mut raw);
     let mut findings: Vec<Finding> = raw
         .into_iter()
         .filter(|finding| config.enabled(finding.rule))
@@ -289,12 +329,13 @@ pub fn lint(document: &Document, sites: &Sites, config: &LintConfig) -> Vec<Find
         .map(|raw| Finding {
             rule: raw.rule,
             severity: config.severity(raw.rule),
+            site: raw.site,
             subjects: raw
                 .keys
                 .iter()
                 .map(|key| Subject {
                     key: *key,
-                    site: sites.get(*key).cloned(),
+                    site: version.sites.get(*key).cloned(),
                 })
                 .collect(),
             term: raw.term,

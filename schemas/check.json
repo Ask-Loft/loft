@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "loft-check-3.json",
-  "title": "The result of `loft check --format json`, version 2",
+  "$id": "loft-check-4.json",
+  "title": "The result of `loft check --format json`, version 4",
   "oneOf": [
     {
       "type": "object",
@@ -14,7 +14,7 @@
       ],
       "properties": {
         "schema": {
-          "const": "loft-check/3"
+          "const": "loft-check/4"
         },
         "outcome": {
           "type": "string",
@@ -57,7 +57,7 @@
       ],
       "properties": {
         "schema": {
-          "const": "loft-check/3"
+          "const": "loft-check/4"
         },
         "outcome": {
           "const": "error"
@@ -220,7 +220,13 @@
             "V2-011",
             "V2-012",
             "V2-013",
-            "V2-014"
+            "V2-014",
+            "V2-015",
+            "V2-016",
+            "V2-017",
+            "V2-018",
+            "V2-019",
+            "V2-020"
           ]
         },
         "severity": {
@@ -243,6 +249,7 @@
           "type": "string"
         },
         "term": {
+          "description": "What the finding is about, where it has one. For a rule of monitoring bindings it is the path to the fault: the name of the binding, the field and, where the field is a list, the entry, such as `page_latency.reads.status`.",
           "type": "string"
         },
         "bodyLine": {
@@ -250,6 +257,7 @@
           "minimum": 1
         },
         "path": {
+          "description": "The file of the line the finding stands at: for a rule of monitoring bindings, `spec/berth.yaml`, and for any other the file of its first subject.",
           "type": "string"
         },
         "line": {

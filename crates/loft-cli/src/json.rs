@@ -1,6 +1,7 @@
 //! The JSON forms of sites, errors and findings shared by the commands' results (RQ-155,
-//! RQ-158): a site is `{path, line, column}`, or `{path, byte}` for bytes that are not UTF-8, and
-//! an error or finding carries its first site's fields beside the list of all of them.
+//! RQ-158): a site is `{path, line, column}`, or `{path, byte}` for bytes that are not UTF-8. An
+//! error carries its first site's fields beside the list of all of them, and a finding those of
+//! the place it stands at beside its subjects, each with its own.
 
 use loftspec::codec::{ReadError, Site};
 use loftspec::inspect::check::Placed;
@@ -51,15 +52,10 @@ pub fn validation_errors(errors: &[Placed]) -> Vec<Value> {
         .collect()
 }
 
-/// A finding: rule, severity, message, the term and body line where it has them, its first
-/// subject's site, and every subject with its key and site.
+/// A finding: its place, rule, severity and message, the term and body line where it has them, and
+/// every subject with its key and site.
 pub fn finding(finding: &Finding) -> Value {
-    let mut fields = finding
-        .subjects
-        .first()
-        .and_then(|subject| subject.site.as_ref())
-        .map(Site::fields)
-        .unwrap_or_default();
+    let mut fields = finding.place().map(Site::fields).unwrap_or_default();
     fields.insert("rule".to_owned(), json!(finding.rule.as_str()));
     fields.insert("severity".to_owned(), json!(finding.severity.as_str()));
     fields.insert("message".to_owned(), json!(finding.message));

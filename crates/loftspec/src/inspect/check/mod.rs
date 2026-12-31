@@ -9,13 +9,16 @@ mod baseline;
 use std::convert::Infallible;
 use std::fmt;
 
-use super::lint::{Finding, LintConfig, lint};
-use crate::codec::{Files, ReadError, Site, Sites, read_declaration, read_sited, write_sites};
+use super::lint::{Finding, LintConfig, Version, lint};
+use crate::codec::{
+    Files, ReadError, Site, SitedDeclaration, Sites, read_declaration_sited, read_sited,
+    write_sites,
+};
 use crate::model::conflict::ConflictOwner;
 use crate::model::document::{Companions, Document};
 use crate::model::hash::{DocumentHashes, hash_document};
 use crate::model::validate::{ValidationError, conflict_errors, index_errors, validate};
-use crate::paths::{LABELS, LINT, MANIFEST, SpecPath};
+use crate::paths::{LABELS, LINT, MANIFEST, MONITORING, SpecPath};
 
 pub use baseline::{
     Against, Baselined, Change, LintConfigs, Split, check_against, lint_against, split,
@@ -77,22 +80,64 @@ pub fn check(files: &Files) -> Checked {
     checked_under(files, lint_config(files), None).0
 }
 
+/// A `spec/` tree, read: what the validator and the linter are given of it.
+struct Read {
+    document: Document,
+    sites: Sites,
+    monitoring: Option<SitedDeclaration>,
+}
+
+impl Read {
+    /// Reads the tree `files`.
+    ///
+    /// # Errors
+    ///
+    /// The tree's read errors, the monitoring declaration's among them.
+    fn of(files: &Files) -> Result<Self, Vec<ReadError>> {
+        let (document, sites) = read_sited(files)?;
+        let monitoring = declaration(files.get(&SpecPath::new(MONITORING)).map(Vec::as_slice));
+        Ok(Self {
+            document,
+            sites,
+            monitoring: monitoring.map_err(|error| vec![error])?,
+        })
+    }
+
+    /// The validation errors of the tree's document.
+    fn invalid(&self) -> Vec<Placed> {
+        validated(&self.document, &self.sites)
+    }
+
+    const fn version(&self) -> Version<'_> {
+        Version {
+            document: &self.document,
+            sites: &self.sites,
+            monitoring: self.monitoring.as_ref(),
+        }
+    }
+}
+
+/// The monitoring declaration that the file's `bytes` hold, where there is a file.
+fn declaration(bytes: Option<&[u8]>) -> Result<Option<SitedDeclaration>, ReadError> {
+    bytes.map(read_declaration_sited).transpose()
+}
+
 /// Checks a `spec/` tree under `config`, its lint configuration as read, and splits its findings
 /// against those of `base` where one is given, the tree and its configuration reading.
 fn checked_under(
     files: &Files,
     config: Result<LintConfig, Vec<ReadError>>,
-    base: Option<(&Document, &Sites)>,
+    base: Option<Version<'_>>,
 ) -> (Checked, Option<Split>) {
-    let (document, sites) = match read_sited(files) {
+    let read = match Read::of(files) {
         Ok(read) => read,
         Err(errors) => return (Checked::Unread(errors), None),
     };
-    let invalid = placed(validate(&document), &sites);
+    let invalid = read.invalid();
     let (config, findings, split) = match (config, base) {
-        (Ok(config), None) => (Vec::new(), lint(&document, &sites, &config), None),
-        (Ok(config), Some((base, base_sites))) => {
-            let against = lint_against(&document, &sites, base, base_sites, &config);
+        (Ok(config), None) => (Vec::new(), lint(read.version(), &config), None),
+        (Ok(config), Some(base)) => {
+            let against = lint_against(read.version(), base, &config);
             (Vec::new(), against.findings, Some(against.split))
         }
         (Err(errors), _) => (errors, Vec::new(), None),
@@ -127,12 +172,19 @@ pub fn linted(
     sites: &Sites,
     companions: Companions<&[u8]>,
 ) -> Result<Vec<Finding>, Vec<ReadError>> {
-    let unread = (companions.monitoring).and_then(|bytes| read_declaration(bytes).err());
-    match (unread, LintConfig::read(companions.lint)) {
-        (None, Ok(config)) => Ok(lint(document, sites, &config)),
-        (unread, config) => {
+    let config = LintConfig::read(companions.lint);
+    match (declaration(companions.monitoring), config) {
+        (Ok(monitoring), Ok(config)) => {
+            let version = Version {
+                document,
+                sites,
+                monitoring: monitoring.as_ref(),
+            };
+            Ok(lint(version, &config))
+        }
+        (monitoring, config) => {
             let misread = config.err().unwrap_or_default();
-            Err(unread.into_iter().chain(misread).collect())
+            Err(monitoring.err().into_iter().chain(misread).collect())
         }
     }
 }

@@ -9,6 +9,7 @@ use loftspec::inspect::lint::{Finding, LintConfig, RuleId, Severity, Subject};
 use loftspec::model::document::Document;
 use loftspec::paths::LINT;
 
+use crate::common::check::lint::version;
 use crate::common::text::{FEATURE, edited, files, path};
 use crate::common::{key, small_document};
 
@@ -22,6 +23,7 @@ fn finding(
     Finding {
         rule,
         severity: Severity::Warning,
+        site: None,
         subjects: subjects
             .iter()
             .map(|n| Subject {
@@ -253,12 +255,12 @@ fn the_linter_against_a_base_takes_the_tree_and_the_base_as_documents_in_memory(
     let (vague, plain) = (document(VAGUE), document(PLAIN));
     let none = Sites::default();
     let config = LintConfig::default();
-    let against = lint_against(&vague, &none, &plain, &none, &config);
+    let against = lint_against(version(&vague, &none), version(&plain, &none), &config);
     assert_eq!(
         lq_002(&against.split.changes, &against.findings),
         [Change::Introduced]
     );
-    let back = lint_against(&plain, &none, &vague, &none, &config);
+    let back = lint_against(version(&plain, &none), version(&vague, &none), &config);
     assert_eq!(lq_002(&back.split.changes, &back.findings), []);
     let resolved = back.split.resolved.iter();
     assert_eq!(resolved.filter(|f| f.rule == RuleId::Lq002).count(), 1);
@@ -266,17 +268,10 @@ fn the_linter_against_a_base_takes_the_tree_and_the_base_as_documents_in_memory(
 
 #[test]
 fn the_linter_against_a_base_judges_the_base_under_the_configuration_it_is_given() {
-    let vague = document(VAGUE);
+    let (vague, plain) = (document(VAGUE), document(PLAIN));
     let none = Sites::default();
+    let against = |config| lint_against(version(&plain, &none), version(&vague, &none), config);
     let quiet = LintConfig::read(Some(NO_LQ_002.as_bytes())).unwrap();
-    let against = lint_against(&document(PLAIN), &none, &vague, &none, &quiet);
-    assert_eq!(against.split.resolved, []);
-    let loud = lint_against(
-        &document(PLAIN),
-        &none,
-        &vague,
-        &none,
-        &LintConfig::default(),
-    );
-    assert_ne!(loud.split.resolved, []);
+    assert_eq!(against(&quiet).split.resolved, []);
+    assert_ne!(against(&LintConfig::default()).split.resolved, []);
 }

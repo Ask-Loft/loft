@@ -172,7 +172,7 @@ fn a_publish_labels_no_node_of_a_copy_and_binds_none() {
 }
 
 #[test]
-fn the_linter_reports_no_finding_on_a_node_of_a_copy() {
+fn a_node_of_a_copy_raises_no_lint_finding() {
     let mut document = requiring();
     let promiseless = owner_without_requirements();
     document.copies = vec![copy_at(&promiseless, HANDLE, 3)];

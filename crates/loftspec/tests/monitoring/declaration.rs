@@ -4,7 +4,7 @@
 use loftspec::base::monitoring::{
     Declaration, DimensionName, EventKind, EventSource, Measure, Unit,
 };
-use loftspec::codec::read_declaration;
+use loftspec::codec::{read_declaration, read_declaration_sited};
 
 use super::{DECLARED, EXAMPLE, example_with, read, refused, sized};
 use crate::common::merge::with;
@@ -45,6 +45,12 @@ fn the_event_sources_and_the_event_kinds_are_read_in_the_order_written() {
         vec![("results_count", Unit::Count)],
     );
     assert_eq!(names_of(&events[1]), search);
+}
+
+#[test]
+fn a_declaration_read_with_the_places_of_its_parts_is_the_one_read_alone() {
+    let sited = read_declaration_sited(EXAMPLE.as_bytes()).unwrap();
+    assert_eq!(*sited.declaration(), read(EXAMPLE));
 }
 
 #[test]

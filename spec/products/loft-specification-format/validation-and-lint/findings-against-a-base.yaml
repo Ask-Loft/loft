@@ -16,6 +16,8 @@ requirements:
         name: "A finding is preexisting where the base has a finding of the same rule, the same subject keys and the same term."
       - key: 01a154a3-4f92-72c0-97ef-6351a295b879
         name: "A finding whose node lies at another file or line than at the base is preexisting."
+      - key: 01a2cbce-d420-71bb-81e3-555590facfb6
+        name: "A finding about a line of `spec/berth.yaml` that stands at another line than at the base is preexisting."
       - key: 01a154a3-4f92-72c0-97ef-63524f50b744
         name: "A finding whose message differs from the base's only in a count it gives is preexisting."
       - key: 01a154a3-4f92-72c0-97ef-6353eeda5dec
@@ -30,3 +32,5 @@ requirements:
         name: "The base's findings are judged under the tree's own lint configuration, not the base's."
       - key: 01a156a9-2bee-7416-a139-2357c875ebc0
         name: "The base is given as a document in memory, with no repository."
+      - key: 01a2c7d9-bb46-70cc-b54f-4da4e6c69f7b
+        name: "The monitoring declaration of each side is judged against that side's own document."

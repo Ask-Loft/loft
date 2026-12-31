@@ -43,7 +43,7 @@ requirements:
       - key: 01a1f981-4db1-765f-a897-2235b5cecd6b
         name: "A publish allocates no label to a node of a copy and writes no binding for one."
       - key: 01a1f981-4db1-765f-a897-22369c8cfa08
-        name: "The linter reports no finding on a node of a copy."
+        name: "A node of a copy raises no lint finding."
       - key: 01a1f981-4db1-765f-a897-223787e8296d
         name: "The formatter leaves every copy file as it is."
       - key: 01a1f981-4db1-765f-a897-2238cc43dce3

@@ -17,8 +17,9 @@ fn a_tree_reads_into_the_same_document_with_a_declaration_as_without_it() {
     for text in [DECLARED, EXAMPLE] {
         let with = declared(&without, Some(text));
         assert_eq!(read_sited(&with).unwrap(), read_sited(&without).unwrap());
-        assert_eq!(check(&with), check(&without));
     }
+    let unbound = declared(&without, Some(DECLARED));
+    assert_eq!(check(&unbound), check(&without));
 }
 
 #[test]

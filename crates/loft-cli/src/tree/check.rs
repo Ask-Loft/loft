@@ -23,7 +23,7 @@ use crate::out::outln;
 use crate::stop::{self, Stop};
 
 /// The schema `--format json` writes to, by name and version (RQ-156).
-const SCHEMA: &str = "loft-check/3";
+const SCHEMA: &str = "loft-check/4";
 
 const FAILED: &str = "failed";
 pub const PASSED: &str = "passed";
@@ -132,8 +132,8 @@ impl Report {
         }
     }
 
-    /// The keys of the nodes and decisions the findings, and the findings resolved since the
-    /// base, name.
+    /// The keys that the findings, and the findings resolved since the base, name: those of nodes
+    /// and decisions, and whichever key a monitoring binding gives, which may be no node's.
     pub fn subjects(&self) -> BTreeSet<Key> {
         let resolved = self
             .compared

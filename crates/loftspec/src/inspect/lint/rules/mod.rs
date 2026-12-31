@@ -7,6 +7,7 @@ mod history;
 mod interfaces;
 mod language;
 mod markdown;
+mod monitoring;
 pub(super) mod names;
 mod similarity;
 mod structural;
@@ -17,9 +18,16 @@ pub(super) use language::body_rule;
 
 use super::context::Context;
 use super::{LintConfig, Raw};
+use crate::codec::SitedDeclaration;
 
-/// Every rule's findings over `context`, in the catalog's order of checks.
-pub(super) fn check(context: &Context<'_>, config: &LintConfig, raw: &mut Vec<Raw>) {
+/// Every rule's findings over `context` and the monitoring declaration beside it, where there is
+/// one, in the catalog's order of checks.
+pub(super) fn check(
+    context: &Context<'_>,
+    monitoring: Option<&SitedDeclaration>,
+    config: &LintConfig,
+    raw: &mut Vec<Raw>,
+) {
     structural::check(context, raw);
     language::check(context, config, raw);
     terms::check(context, config, raw);
@@ -28,6 +36,9 @@ pub(super) fn check(context: &Context<'_>, config: &LintConfig, raw: &mut Vec<Ra
     interfaces::check(context, raw);
     craft::check(context, config, raw);
     byte_units::check(context, raw);
+    if let Some(declaration) = monitoring {
+        monitoring::check(context, declaration, raw);
+    }
 }
 
 /// What the rules raise before the linter drops the findings of a disabled rule, which shows
@@ -103,7 +114,7 @@ mod tests {
     fn raised(config: &LintConfig) -> BTreeSet<RuleId> {
         let document = document();
         let mut raw = Vec::new();
-        check(&Context::new(&document), config, &mut raw);
+        check(&Context::new(&document), None, config, &mut raw);
         raw.iter().map(|finding| finding.rule).collect()
     }
 

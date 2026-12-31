@@ -1,13 +1,15 @@
 //! The monitoring declaration, `spec/berth.yaml`: what a running system reports about itself,
 //! and how each monitored Quality Attribute is read from those reports. It stands beside the
 //! document and is no part of it, so its entries are no nodes and have no key. What a monitoring
-//! binding names may be declared nowhere: the shape alone is held here.
+//! binding names may be declared nowhere: a declaration is held to its shape alone.
 
 mod binding;
+mod fit;
 mod names;
 
 pub(crate) use binding::Basis;
 pub use binding::{Choice, ListedValue, MonitoringBinding, Reading, ReadingName, Values, Window};
+pub(crate) use fit::PERCENT;
 pub use names::{BindingName, DimensionName, EventKindName, MeasureName, SourceName, Unit};
 
 /// What `spec/berth.yaml` holds, each list in the order written.

@@ -35,6 +35,7 @@ raises its rule, and no other rule at warning.
 - Rules of the writing craft
 - Rules of decision history
 - Rules of Interfaces
+- Rules of monitoring bindings
 - Rules of the term report
 
 ## Errors
@@ -56,10 +57,10 @@ from the lock is not an error: `loft verify` exits 1 with the outcome `mismatch`
 ## Against a base
 
 `loft check --baseline <revision>` lints two trees, the working tree and the one at
-`git merge-base HEAD <revision>`, both with the working tree's `spec/lint.yaml`, and marks each
-finding `introduced` or `preexisting`; those only the base has are listed as `resolved`. The
-document's `baseline` names the base commit and whether the base's lint configuration was the
-same.
+`git merge-base HEAD <revision>`, both with the working tree's `spec/lint.yaml` and each with its
+own `spec/berth.yaml`, and marks each finding `introduced` or `preexisting`; those only the base
+has are listed as `resolved`. The document's `baseline` names the base commit and whether the
+base's lint configuration was the same.
 
 A finding is the same at both sides when its rule, the keys of its subjects and its term agree;
 for a rule that a body can raise twice, its line in the body pairs them first. So a finding of a
@@ -83,6 +84,20 @@ body: "Where notes are kept."
 constraints:
   - name: "The note store shall keep each note on the device."
     verificationFate: proved
+qualityAttributes:
+  - key: 00000000-0000-7000-8000-000000000102
+    name: "Saving a note completes within 200 milliseconds at the 95th percentile."
+    qaKind: latency
+    qualityTarget:
+      metric: "save.wall-time"
+      band:
+        kind: at_most
+        upper: "200"
+      unit: "ms"
+      aggregation: p95
+      scenario: "saving one note"
+      environment: "a phone in use"
+    verificationFate: monitored
 ```
 
 ```yaml path=spec/products/notes/writing/write-a-note.yaml
@@ -601,6 +616,159 @@ requirements:
       shall: "list every kept note."
     criteria:
       - name: "Each kept note is listed once."
+```
+
+## Rules of monitoring bindings
+
+A monitoring binding of `spec/berth.yaml` says how events become one number for a Quality
+Attribute, as `format.md` says. One that `V2-015` to `V2-019` report does not apply: it reads no
+events, so the promise it was written for goes unmeasured. A finding stands at the line of that
+file to put right. Its `term` is the path to the fault: the name of the binding, the field and,
+where the field is a list, the entry, such as `time_to_save.reads.outcom`. Its subject is the key
+that `qualityAttribute` gives, so a suppression with that key silences the rule for every binding
+of the Quality Attribute. None refuses a publish, and a monitored Quality Attribute that no binding
+reads is no finding.
+
+| Rule | Default | Reports | Usual fix |
+|---|---|---|---|
+| `V2-015` | warning | A `qualityAttribute` that is the key of no Quality Attribute of the document, or of one that takes no binding: its `verificationFate` is not `monitored`, or its `aggregation` is `single` | Give the key that `loft find` prints for the Quality Attribute meant. Where that one takes no binding, ask which of the two is wrong before you change the promise. Where a test or a sample settles it, remove the binding. Where the running system is to be watched for it, set its `verificationFate` to `monitored` and its `aggregation` to one that events can give, such as `p95` |
+| `V2-016` | warning | A name that the declaration does not declare: the `event`, the `measure` or a `dimension` of `reads` or `counts`, which the binding's own event kind has to declare, or an entry of `sources`. Also a binding without `sources` where more than one event source is declared. `text: true` declares no dimension | Correct the name, or declare it. Name in `sources` the event sources whose events the binding reads |
+| `V2-017` | warning | A `reading` that the `aggregation` of the Quality Attribute does not take, which for `each` depends on the `kind` of its band: `format.md` lists what takes what | Give the binding a reading that the aggregation takes. Where the reading is the one meant, the promise is worded wrong: change its `aggregation` |
+| `V2-018` | warning | A `unit` of the target that does not agree with the number the reading gives: `share` and `share_over` give `%`, and any other reading is in the unit its measure's name ends in. Units are compared as they are written, so `seconds` agrees with no measure in `_ms` | Read a measure in a unit that agrees, or write the target's unit as `format.md` lists it. A target in `%` is read by `share` or `share_over`, which the `aggregation` `mean` alone takes |
+| `V2-019` | warning | Bindings of one Quality Attribute that do not go together, so that none of them applies: a `window` that differs from that of its first binding in the file, or an `aggregation` that takes both `maximum` and `minimum` and a binding with only one of the two | Give every binding of the Quality Attribute one window, and write the binding with the reading that is missing |
+| `V2-020` | warning | A value listed in `reads` or `counts` that looks like a pattern and is none: `5XX` in capitals, another sign or letter that looks like `x`, or a space or an invisible character beside a pattern. The binding applies, and the value stands for itself alone | Write the pattern with digits and the letter `x`. Where the system does send the value as it is written, suppress the finding with that reason |
+
+The key below is the Note store's own, not its Quality Attribute's.
+
+```yaml rule=V2-015 path=spec/berth.yaml
+sources:
+  - name: notes-app
+events:
+  - name: note_saved
+    measures:
+      - name: duration_ms
+bindings:
+  - name: time_to_save
+    qualityAttribute: 00000000-0000-7000-8000-000000000101
+    event: note_saved
+    reading: p95
+    measure: duration_ms
+    window: 24h
+```
+
+The misspelled dimension below stands under `not`, so it would match every event.
+
+```yaml rule=V2-016 path=spec/berth.yaml
+sources:
+  - name: notes-app
+events:
+  - name: note_saved
+    dimensions:
+      - outcome
+    measures:
+      - name: duration_ms
+bindings:
+  - name: time_to_save
+    qualityAttribute: 00000000-0000-7000-8000-000000000102
+    event: note_saved
+    reading: p95
+    measure: duration_ms
+    window: 24h
+    reads:
+      - dimension: outcom
+        not:
+          - failed
+```
+
+The promise is about the 95th percentile, and the mean below may keep within the bound while one
+note in ten does not.
+
+```yaml rule=V2-017 path=spec/berth.yaml
+sources:
+  - name: notes-app
+events:
+  - name: note_saved
+    measures:
+      - name: duration_ms
+bindings:
+  - name: time_to_save
+    qualityAttribute: 00000000-0000-7000-8000-000000000102
+    event: note_saved
+    reading: mean
+    measure: duration_ms
+    window: 24h
+```
+
+The target is in `ms`, and the measure below in bytes.
+
+```yaml rule=V2-018 path=spec/berth.yaml
+sources:
+  - name: notes-app
+events:
+  - name: note_saved
+    measures:
+      - name: note_bytes
+bindings:
+  - name: time_to_save
+    qualityAttribute: 00000000-0000-7000-8000-000000000102
+    event: note_saved
+    reading: p95
+    measure: note_bytes
+    window: 24h
+```
+
+The two bindings below read one promise over two lengths of time.
+
+```yaml rule=V2-019 path=spec/berth.yaml
+sources:
+  - name: notes-app
+events:
+  - name: note_saved
+    dimensions:
+      - device
+    measures:
+      - name: duration_ms
+bindings:
+  - name: time_to_save
+    qualityAttribute: 00000000-0000-7000-8000-000000000102
+    event: note_saved
+    reading: p95
+    measure: duration_ms
+    window: 24h
+  - name: time_to_save_on_a_phone
+    qualityAttribute: 00000000-0000-7000-8000-000000000102
+    event: note_saved
+    reading: p95
+    measure: duration_ms
+    window: 1h
+    reads:
+      - dimension: device
+        is:
+          - phone
+```
+
+The binding below means to leave out the saves that failed, and leaves out none.
+
+```yaml rule=V2-020 path=spec/berth.yaml
+sources:
+  - name: notes-app
+events:
+  - name: note_saved
+    dimensions:
+      - status
+    measures:
+      - name: duration_ms
+bindings:
+  - name: time_to_save
+    qualityAttribute: 00000000-0000-7000-8000-000000000102
+    event: note_saved
+    reading: p95
+    measure: duration_ms
+    window: 24h
+    reads:
+      - dimension: status
+        not:
+          - 5XX
 ```
 
 ## Rules of the term report

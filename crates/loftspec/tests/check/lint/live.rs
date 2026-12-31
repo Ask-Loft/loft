@@ -4,9 +4,10 @@
 use std::collections::BTreeMap;
 
 use loftspec::codec;
-use loftspec::inspect::lint::{LintConfig, lint};
+use loftspec::inspect::lint::LintConfig;
 
 use crate::common;
+use crate::common::check::lint::sited;
 
 #[test]
 #[ignore = "reads a local v1 export named by LOFTSPEC_V1_EXPORT; the export is not in this repository"]
@@ -17,7 +18,7 @@ fn a_live_v1_export_lints() {
     let files = codec::write(&document);
     let (document, sites) = codec::read_sited(&files).unwrap();
     let started = std::time::Instant::now();
-    let findings = lint(&document, &sites, &LintConfig::default());
+    let findings = sited(&document, &sites, &LintConfig::default());
     let elapsed = started.elapsed();
     let mut counts = BTreeMap::<String, (usize, std::collections::BTreeSet<Vec<_>>)>::new();
     for finding in &findings {
