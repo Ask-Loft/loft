@@ -79,7 +79,7 @@ requirements:
       - key: 01a1cf7a-0eb8-7654-8bfa-cc1709e17563
         name: "The mod reads the control token from the directory that `loft yard protocol` reports as `home`, and from `~/.yard/` where the report names none."
       - key: 01a1646f-546d-7042-befd-eb0bdf72490b
-        name: "The agent's work goes on without waiting for the page server's answer."
+        name: "The agent's work goes on without waiting for the page server's answer, but where a tool call closes a Yard Log."
   - key: 01a1646f-546d-7042-befd-eb0c99dc419e
     statement:
       form: unwanted
@@ -101,6 +101,28 @@ requirements:
         name: "An event that holds numbers dropped holds the same numbers each time it is posted, and an event dropped with them passes them on to the next event posted."
       - key: 01a16a54-ced2-7361-9f2d-5f1bed8103e9
         name: "An event kept while a post is under way is posted after it, and is never taken for one of the events that post carried."
+  - key: 01a2cbf2-6694-7035-b7d0-4afab9b1bcb6
+    statement:
+      form: event_driven
+      when: "an agent makes a tool call that closes a Yard Log"
+      system: "the Loft mod"
+      shall: "post the events it keeps before the call runs."
+    body: "A closed Yard Log keeps no event, so an event that still waits as its Yard Log closes counts nowhere, though it was made before the close. Closing a Yard Log or dropping its Assembly closes it, and so does recording the merge of the Assembly's pull request or shipping a main Assembly."
+    criteria:
+      - key: 01a2cbf2-6694-7035-b7d0-4afb31398c75
+        name: "A call of `yard_close` is such a call, as is a call of `yard_assembly` that ships a main Assembly or records the pull request of the Assembly itself as merged."
+      - key: 01a2cbf2-6694-7035-b7d0-4afc5f0e313c
+        name: "A shell command that does the same through `loft yard close` or `loft yard assembly` is such a call."
+      - key: 01a2cbf2-6694-7035-b7d0-4afde36cede1
+        name: "Every event made before the call reaches the page server before the command that closes the Yard Log runs, and the start of the call itself does too."
+      - key: 01a2cbf2-6694-7035-b7d0-4afe3a751afb
+        name: "Where a post is under way as the call is made, the call waits for that post."
+      - key: 01a2cbf2-6694-7035-b7d0-4affadc1af77
+        name: "The call waits for at most 5 seconds, and then runs whether or not the page server took the events."
+      - key: 01a2cbf2-6694-7035-b7d0-4b0086abdb5d
+        name: "Where the call closes the Yard Log while events are not recorded, a notice in the session gives the number of those events, the number of model requests among them and why they were not posted."
+      - key: 01a2cbf2-6694-7035-b7d0-4b01c0cbd276
+        name: "Any other tool call waits for no post."
   - key: 01a2cb98-8363-7269-a33a-1b01387f3e7e
     statement:
       form: unwanted
