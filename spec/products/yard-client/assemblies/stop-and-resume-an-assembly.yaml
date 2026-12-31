@@ -76,6 +76,8 @@ requirements:
         name: "A session heard again on an Assembly whose agent closed its Yard Log records no interruption, since closed Yard Log takes no more writes."
       - key: 01a2c1f6-8497-730c-9e5b-e3f93258d466
         name: "Where the agent closed Yard Log before the merge, the pause that the record of the merge records starts at the first time from the close on that every agent had gone unheard for 60 seconds, though one was heard again before the merge."
+      - key: 01a2caf0-4161-7477-a603-5ead529a7b15
+        name: "Where every agent of an Assembly at work had gone unheard for 60 seconds by its drop, the drop records that pause by an interruption as the record of a merge does, one that started after the agent's close of Yard Log included, so that the time until the drop is paused and not at work."
       - key: 01a23da4-e4df-70ac-ab2e-02722498a02a
         name: "The agents of an Assembly are the sessions whose Acts its Yard Log holds, each heard when its session was last heard, a subagent through its session."
   - key: 01a23be9-04b6-7011-83c3-f81df31e6de1

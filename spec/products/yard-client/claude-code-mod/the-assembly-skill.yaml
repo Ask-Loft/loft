@@ -251,6 +251,8 @@ requirements:
         name: "The skill says that a ship request sent again after the Assembly was sent back updates the same pull request."
       - key: 01a2377e-15ef-72f6-a525-6cff96f78080
         name: "The skill says to merge nothing itself, and to record the merge once the forge's command line reports the pull request merged."
+      - key: 01a2caf0-4161-7477-a603-5eaeec48da8b
+        name: "The skill says to record a pull request that the forge closed without a merge as closed, and to ask the person how the Assembly goes on."
   - key: 01a27844-0bbc-74b9-a480-18c0f9f503dc
     statement:
       form: ubiquitous
@@ -291,6 +293,8 @@ requirements:
     criteria:
       - key: 01a2377e-15ef-72f6-a525-6d019a5c97b5
         name: "The skill says that dropping is final."
+      - key: 01a2caf0-4161-7477-a603-5eafec3565e6
+        name: "The skill says that an Assembly whose agent closed its Yard Log can still be dropped."
       - key: 01a23bef-c2ac-7592-a205-eea2f7878969
         name: "The skill says to close an open pull request of the Assembly with the forge's own command line, and record its closing with `yard_assembly`."
       - key: 01a23bef-c2ac-7592-a205-eea302159932

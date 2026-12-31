@@ -1,24 +1,28 @@
 key: 01a2c113-93c2-729e-b2b9-32ede3ec771d
 slug: closed-yard-log-of-an-assembly-takes-the-record-of-its-merge
-title: "Closed Yard Log of an Assembly takes the record of its merge"
-context: "An agent that closes an Assembly's Yard Log before its merge, as the general habit of closing Yard Log before the merge leads it to, leaves the merge to be learned. Where `.yard/` is committed, the base branch shows it; where `.yard/` is ignored, only the agent's record of the merge from the forge can, and closed Yard Log refused that record, so the Assembly stayed at Ship for good."
+title: "Closed Yard Log of an Assembly takes the record of its merge or its drop"
+context: "An agent that closes an Assembly's Yard Log before its merge, as the general habit of closing Yard Log before the merge leads it to, leaves the merge to be learned. Where `.yard/` is committed, the base branch shows it; where `.yard/` is ignored, only the agent's record of the merge from the forge can, and closed Yard Log refused that record, so the Assembly stayed at Ship for good. So did one whose pull request the forge then closed without a merge: no merge comes, and closed Yard Log refused both the closing and the person's drop."
 state:
   kind: accepted
   selectedOption: 01a2c113-93c2-729e-b2b9-32f010fec88a
-  outcome: "`loft yard assembly pr` records a pull request recorded as merged in Yard Log that the agent closed while the Assembly awaited its merge, keeping the agent's close, and refuses one recorded as open or closed there; the `yard` skill tells the agent to leave an Assembly's Yard Log for the record of its merge to close."
+  outcome: "`loft yard assembly pr` records, in Yard Log that the agent closed while the Assembly awaited its merge, a pull request as merged and one recorded as open as closed, and refuses any other record there; `loft yard close --drop` drops an Assembly whose Yard Log its agent closed. Each keeps the agent's close. The `yard` skill tells the agent to leave an Assembly's Yard Log for the record of its merge to close."
 drivers:
   - key: 01a2c113-93c2-729e-b2b9-32ee4ce22328
     kind: local
     label: "Every Assembly ships"
     statement: "An Assembly whose pull request is merged ships, whenever its agent closed its Yard Log."
+  - key: 01a2caf0-4158-711c-8426-0754a9fa1893
+    kind: local
+    label: "Every Assembly can end"
+    statement: "An Assembly that will not be merged can be dropped, whenever its agent closed its Yard Log."
   - key: 01a2c113-93c2-729e-b2b9-32ef0800bb63
     kind: local
     label: "A closed record stays a record"
     statement: "Once closed, Yard Log takes nothing that changes the work it records."
 options:
   - key: 01a2c113-93c2-729e-b2b9-32f010fec88a
-    title: "Take the merge into closed Yard Log"
-    description: "A pull request recorded as merged is taken into Yard Log the agent closed while the Assembly awaited its merge."
+    title: "Take the Assembly's end into closed Yard Log"
+    description: "A pull request recorded as merged, the closing of one recorded as open and the person's drop are taken into Yard Log the agent closed before them."
   - key: 01a2c113-93c2-729e-b2b9-32f1226bf98d
     title: "Refuse the close while a pull request is open"
     description: "`loft yard close` is refused on an Assembly whose last pull request is recorded as open, naming the record of the merge."
@@ -30,7 +34,15 @@ assessments:
   - option: 01a2c113-93c2-729e-b2b9-32f010fec88a
     driver: 01a2c113-93c2-729e-b2b9-32ef0800bb63
     rating: neutral
-    rationale: "one record that ends the work, as the record of a publish adds after a close"
+    rationale: "only records of how the work ended, as the record of a publish adds after a close"
+  - option: 01a2c113-93c2-729e-b2b9-32f010fec88a
+    driver: 01a2caf0-4158-711c-8426-0754a9fa1893
+    rating: supports
+    rationale: "it drops an Assembly whose Yard Log was closed at any station"
+  - option: 01a2c113-93c2-729e-b2b9-32f1226bf98d
+    driver: 01a2caf0-4158-711c-8426-0754a9fa1893
+    rating: conflicts
+    rationale: "Yard Log closed already, or closed before a pull request, takes no drop"
   - option: 01a2c113-93c2-729e-b2b9-32f1226bf98d
     driver: 01a2c113-93c2-729e-b2b9-32ee4ce22328
     rating: conflicts
@@ -42,7 +54,10 @@ assessments:
 consequences:
   - key: 01a2c113-93c2-729e-b2b9-32f284f0e6e9
     kind: obligation
-    statement: "A pull request recorded as open or closed in closed Yard Log of an Assembly that is neither shipped nor dropped is refused."
+    statement: "A pull request recorded as open, or as closed where it was not recorded as open, in closed Yard Log of an Assembly that is neither shipped nor dropped is refused."
+  - key: 01a2caf0-4158-711c-8426-07551aded19e
+    kind: obligation
+    statement: "The person can drop an Assembly whose agent closed its Yard Log, and Yard Log keeps the agent's close."
   - key: 01a2c113-93c2-729e-b2b9-32f34f503806
     kind: obligation
     statement: "The `yard` skill tells the agent to leave an Assembly's Yard Log for the record of its merge to close."
@@ -51,6 +66,8 @@ subjects:
     node: 01a1646f-546c-7521-9643-bc7c4e7a1936
   - role: affected
     node: 01a1646f-546e-76cb-8b4f-f225bd80f8c4
+  - role: outcome
+    node: 01a2377e-15ef-72f6-a525-6c7c8138d526
   - role: outcome
     node: 01a2377e-15ef-72f6-a525-6ccd0179c396
 mentions:
