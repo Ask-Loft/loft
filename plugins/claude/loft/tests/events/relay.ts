@@ -10,7 +10,7 @@ type Answer = 'taken' | 'undelivered' | 'lost' | 'unrunnable'
 const SCHEMA = 'loft-yard-claude-hook/3'
 export const refused = (errors: object[]) => ({ exitCode: 1, stderr: '', stdout: JSON.stringify({ schema: SCHEMA, outcome: 'error', errors }) })
 const POSTED = { exitCode: 0, stderr: '', stdout: JSON.stringify({ schema: SCHEMA, outcome: 'posted', answer: {}, errors: [] }) }
-const UNDELIVERED ={ kind: 'claude-hook', message: 'The verified Yard server did not accept the post.', sites: [] }
+const UNDELIVERED = { kind: 'claude-hook', message: 'The verified Yard server did not accept the post.', sites: [] }
 
 /** What Claude Code rejects a mod's run with where its guard refuses the command's text. */
 export const GUARDED = 'loft: $.process.run: a Claude Code settings file is not for plugins outside policy to write; read settings with $.settings.read'
