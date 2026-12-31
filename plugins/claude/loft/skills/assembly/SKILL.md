@@ -347,6 +347,9 @@ command line, such as `gh`.
 - Merge nothing yourself: the merge happens wherever the repository merges, through its own
   review. Once the forge's command line reports the pull request merged, record the merge with its
   merge commit and when it was merged. That ships the Assembly and closes its Yard Log.
+- Where the forge closed the pull request without a merge, record it as `closed` and ask the person
+  how the Assembly goes on, such as dropped or, while its Yard Log is open, sent back to an earlier
+  station.
 - An Assembly whose base branch holds its Yard Log reads as shipped already, and takes no record
   but its merge, the closing of its open pull request and its publish. Where the person merged the
   branch by hand, the forge may show the pull request closed and not merged: record it as `closed`,
@@ -387,6 +390,8 @@ resumed and never ships, even once its branch is merged.
 
 - The drop closes the Assembly's Yard Log, withdrawing every open submission, and keeps the reason,
   the branch's head commit and the station it was at.
+- An Assembly whose agent closed its Yard Log can still be dropped, as where the forge closed its
+  pull request without a merge. That Yard Log takes no return to an earlier station.
 - Close an open pull request of the Assembly with the forge's own command line, and record its
   closing: the closing of its pull request is the only record a dropped Assembly takes.
 - Where the repository commits `.yard/`, commit the drop onto the branch and push it, so that every

@@ -3,27 +3,16 @@
 //! earlier station. Each is a return the agent's next read gives; one that names no earlier
 //! station, or gives no reason, is refused and changes no file.
 
-use std::process::Output;
-
 use serde_json::{Value, json};
 
-use super::{approved_to_ship, building, pr};
+use super::{approved_to_ship, back, building, pr};
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::claude::{PRODUCT, denied, hook, kinds, running};
-use crate::common::yard::{Yard, block, document};
+use crate::common::yard::{Yard, block};
 use crate::yard::assembly::{
     approve, assembly, checked, gate_states, gated, moving, proved, specified, started, work,
 };
-
-/// Runs `loft yard assembly back` as session `s1`'s main agent with `args`.
-fn back(yard: &Yard, args: &[&str]) -> (Output, Value) {
-    let mut all = vec!["assembly", "back", "--session", "s1"];
-    all.extend_from_slice(args);
-    let output = yard.run(&all);
-    let document = document("assembly-back", &output);
-    (output, document)
-}
 
 #[test]
 fn the_person_s_return_in_the_chat_is_recorded_for_them_with_the_agent_and_the_terminal() {

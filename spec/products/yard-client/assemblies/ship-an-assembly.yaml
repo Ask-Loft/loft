@@ -30,9 +30,9 @@ requirements:
       - key: 01a23be9-04b6-7011-83c3-f7ffcd1c9c48
         name: "A later record of the same pull request replaces its state, and the earlier states stay in Yard Log's history."
       - key: 01a23be9-04b6-7011-83c3-f800c6a66e8c
-        name: "A pull request recorded for an Assembly whose gate ship approved has not passed is refused, unless the record ends one recorded as `open`."
+        name: "A pull request recorded in open Yard Log of an Assembly whose gate ship approved has not passed is refused, unless the record ends one recorded as `open`."
       - key: 01a2c1c2-e2bf-76f8-9f1c-7a89f751b770
-        name: "A pull request recorded in any state in Yard Log closed while the gate ship approved had not passed is refused, saying that Yard Log takes no pull request, unless that pull request is recorded as `open` or one is recorded as `merged`."
+        name: "A pull request recorded for the first time, in any state, in Yard Log closed while the gate ship approved had not passed is refused, saying that Yard Log takes no pull request but one it holds already, unless one is recorded as `merged`."
       - key: 01a2c6f9-c319-708f-a787-14841f55248a
         name: "A pull request recorded after one recorded as `merged` shipped the Assembly is refused, saying that the Assembly is shipped, though the person had sent the Assembly back before."
       - key: 01a2c546-167b-7497-9b17-441ae92a231a
@@ -43,6 +43,10 @@ requirements:
         name: "A pull request recorded as `open` can be recorded as `closed` once the base branch holds the Assembly's Yard Log, as after a merge made by hand, and the merge the base branch shows is recorded in the same write."
       - key: 01a2c1f6-8497-730c-9e5b-e3f66ff61ac0
         name: "A pull request recorded as `open` can be recorded as `closed` after Yard Client recorded the merge the base branch showed too, and that merge stays as it was recorded."
+      - key: 01a2caf0-4161-7477-a603-5eab6ddc82b9
+        name: "A pull request recorded as `open` can be recorded as `closed` in Yard Log that its agent closed too, as where the forge closed it without a merge."
+      - key: 01a2caf0-4161-7477-a603-5eac98f29560
+        name: "Yard Log that its agent closed keeps the agent's close once a pull request is recorded as `closed`."
   - key: 01a278f2-4c35-7293-b39e-09a4521326af
     statement:
       form: unwanted
@@ -161,15 +165,17 @@ requirements:
         name: "A pull request recorded as merged in Yard Log that its agent closed before the merge ships the Assembly, whatever pull request was recorded before it."
       - key: 01a2c113-93d2-7669-8c5a-bf405f9801a2
         name: "Yard Log that its agent closed before the merge keeps the agent's close once a pull request recorded as merged ships the Assembly."
+      - key: 01a2cb2a-7ba1-7795-a4a0-dea689e1c3a9
+        name: "The merge of a pull request recorded as `closed`, as where the forge opened it again, ships an Assembly whose Yard Log is closed, though the person had sent the Assembly back before."
   - key: 01a2c113-93d2-7669-8c5a-bf4140c5ad91
     statement:
       form: unwanted
-      if: "an agent records a pull request as `open` or `closed` in Yard Log that is closed, of an Assembly that is neither shipped nor dropped and whose gate ship approved has passed or whose pull request is recorded as `open`"
+      if: "an agent records a pull request as `open`, or one not recorded as `open` as `closed`, in Yard Log that is closed, of an Assembly that is neither shipped nor dropped and whose gate ship approved has passed or whose Yard Log holds that pull request already"
       system: "`loft yard assembly pr`"
-      shall: "refuse the record and say that closed Yard Log takes the pull request only as merged."
+      shall: "refuse the record and say that closed Yard Log takes only the end of a pull request."
     criteria:
       - key: 01a2c113-93d2-7669-8c5a-bf4206e11d08
-        name: "The refusal says that Yard Log is closed and takes the record of the merge alone."
+        name: "The refusal says that Yard Log is closed and takes only the record of the merge or the closing of a pull request recorded as `open`."
       - key: 01a2c113-93d2-7669-8c5a-bf43ed79e662
         name: "No file is changed."
   - key: 01a23be9-04b6-7011-83c3-f80756d43460

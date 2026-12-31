@@ -167,8 +167,8 @@ function resumedIn(resumed) {
 }
 
 /**
- * How `pause` of `assembly` ended: with its resume, or with the merge, whose record records the
- * interruption it ended too, by its own act, though no one resumed the Assembly.
+ * How `pause` of `assembly` ended: with its resume, or with the merge or the drop, whose record
+ * records the interruption it ended too, by its own act, though no one resumed the Assembly.
  * @param {any} pause
  * @param {any} assembly
  */
@@ -177,6 +177,9 @@ function pauseEnding(pause, assembly) {
   if (!resumed) return event('not resumed yet');
   if (resumed.act.revision === assembly.merged?.act.revision) {
     return event(mark('next', 'Ended with'), h('strong', {}, 'the merge'), timed(mergedAt(assembly)));
+  }
+  if (resumed.act.revision === assembly.dropped?.act.revision) {
+    return event(mark('cross', 'Ended with'), h('strong', {}, 'the drop'), timed(resumed.act.at));
   }
   return event(mark('start', 'Resumed'), timed(resumed.act.at), resumedIn(resumed));
 }

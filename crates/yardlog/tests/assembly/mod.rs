@@ -202,15 +202,15 @@ pub fn begun(log: &mut YardLog, agent: &Agent, seconds: u64) -> RunKey {
 }
 
 /// Shows at QA from `seconds` that the work is ready to ship: its check declared and passed, and
-/// the proof of its criteria recorded.
-pub fn prove(log: &mut YardLog, seconds: u64) {
+/// the proof of its criteria recorded in the block `id`, one of its own at each visit.
+pub fn prove(log: &mut YardLog, id: &str, seconds: u64) {
     let context = context(&main_agent(), seconds);
     let declared = json!([{"id": "qa", "kind": "stage", "title": "qa", "status": "active",
                            "checks": [CHECK]}]);
     write(log, &declared, &context);
     let run = begun(log, &main_agent(), seconds);
     runs::end(log, &[run], (&main_agent(), at(seconds)), 0).unwrap();
-    let proof = json!([{"id": "proof", "kind": "loft", "stage": "qa", "view": "trace"}]);
+    let proof = json!([{"id": id, "kind": "loft", "stage": "qa", "view": "trace"}]);
     write(log, &proof, &context);
 }
 

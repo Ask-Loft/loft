@@ -142,7 +142,13 @@ requirements:
       - key: 01a182b6-3c59-766a-a80e-37e807efebd5
         name: "The briefing says whether Yard Log is closed and whether git ignores `.yard/`."
       - key: 01a2c16d-97b4-7547-874f-bb225810d973
-        name: "The briefing of closed Yard Log whose Assembly is neither shipped nor dropped, its ship request approved or its pull request recorded as `open`, tells the agent to record the pull request once it is merged."
+        name: "The briefing of closed Yard Log whose Assembly is neither shipped nor dropped, a pull request of it recorded as `open` or its ship request approved with no pull request recorded since, tells the agent to record the pull request once it is merged."
+      - key: 01a2caf0-4163-7504-9bb8-6aaf216aee76
+        name: "That briefing tells the agent to record a pull request recorded as `open` as `closed` where the forge closed it without a merge."
+      - key: 01a2caf0-4163-7504-9bb8-6ab034c47267
+        name: "The briefing of any other closed Yard Log whose Assembly is neither shipped nor dropped, as where its pull request was recorded as `closed`, asks for no record of a merge, and says that Yard Log takes only how the Assembly ends, its drop or its merge."
+      - key: 01a2caf0-4163-7504-9bb8-6ab156b3c9eb
+        name: "The briefing of closed Yard Log whose Assembly is neither shipped nor dropped says that the person can still drop the Assembly, whether or not the Assembly waits for its merge."
       - key: 01a182b6-3c59-766a-a80e-37e925896ef9
         name: "`--context` given without `--session` exits 2 and names `--session`."
       - key: 01a182b6-3c59-766a-a80e-37ead56f7f2d

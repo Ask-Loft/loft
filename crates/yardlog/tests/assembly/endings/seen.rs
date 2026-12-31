@@ -7,7 +7,6 @@ use yardlog::assembly::figures::last_change;
 use yardlog::query::{self, State};
 use yardlog::record::assembly::Ending;
 use yardlog::record::body::{Loft, View};
-use yardlog::write::back::back;
 use yardlog::write::published;
 use yardlog::write::respond::close;
 use yardlog::write::settle::settle;
@@ -17,9 +16,9 @@ use yardlog::write::ship::{
 };
 use yardlog::{Time, YardLog};
 
-use super::{approved, merged_pull, pull as forge, refuses, tag};
+use super::{approved, merged_pull, pull as forge, refuses, sent_back, tag};
 use crate::assembly::cycles::planned;
-use crate::assembly::{asked, facts, send};
+use crate::assembly::{facts, send};
 use crate::common::{ada, at, main_agent, opened, recorded};
 
 /// When the cycle under way started.
@@ -170,6 +169,21 @@ fn a_pull_request_recorded_as_merged_takes_the_place_of_the_merge_the_base_branc
 }
 
 #[test]
+fn a_merged_pull_request_recorded_as_closed_takes_the_seen_merge_s_place_in_a_sent_back_assembly() {
+    let mut log = sent_back("closed");
+    see(&mut log, "b1", 30, 40).unwrap();
+    let again = [forge("open", 45), forge("closed", 45)];
+    refuses(&log, again, &Unshipped::Shipped);
+    let closing = log.root.closed.clone();
+    pull(&mut log, &merged_pull(50, Some(at(28))), &facts()).unwrap();
+    let assembly = log.assembly().unwrap();
+    let merged = assembly.merged.as_ref().unwrap();
+    assert_eq!((merged.commit.as_str(), merged.at), ("m1", Some(at(28))));
+    assert_eq!(source(assembly), MergeSource::Forge);
+    assert_eq!(log.root.closed, closing, "the merge closed it already");
+}
+
+#[test]
 fn an_open_pull_request_can_be_closed_once_after_the_merge_the_base_branch_showed_which_stays() {
     let mut log = approved();
     pull(&mut log, &forge("open", 13), &facts()).unwrap();
@@ -237,9 +251,7 @@ fn a_merge_the_base_branch_shows_as_a_pull_request_is_recorded_leaves_only_an_op
 #[test]
 fn the_end_of_an_open_pull_request_is_taken_after_a_send_back_and_the_merge_the_base_branch_showed()
 {
-    let mut log = approved();
-    pull(&mut log, &forge("open", 13), &facts()).unwrap();
-    back(&mut log, &asked("build", "A gap.", 14), &facts()).unwrap();
+    let mut log = sent_back("open");
     close(&mut log, main_agent(), at(25)).unwrap();
     see(&mut log, "b1", 28, 40).unwrap();
     let commit = |log: &YardLog| {

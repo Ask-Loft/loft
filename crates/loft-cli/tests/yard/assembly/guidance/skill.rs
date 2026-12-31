@@ -146,6 +146,20 @@ fn the_assembly_skill_tells_the_agent_to_have_the_person_send_back_a_change_the_
 }
 
 #[test]
+fn the_assembly_skill_tells_the_agent_to_record_a_pull_request_closed_unmerged_and_ask_what_follows()
+ {
+    says(&[
+        "Where the forge closed the pull request without a merge, record it as `closed` and ask the person\n  how the Assembly goes on",
+        "while its Yard Log is open, sent back to an earlier",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_that_an_assembly_whose_agent_closed_its_yard_log_can_still_be_dropped() {
+    says(&["An Assembly whose agent closed its Yard Log can still be dropped"]);
+}
+
+#[test]
 fn the_assembly_skill_tells_the_agent_to_ship_by_pull_request_alone_where_it_finds_no_guidance() {
     says(&["Where you find no guidance, write no task:\n  ship by pull request alone."]);
 }

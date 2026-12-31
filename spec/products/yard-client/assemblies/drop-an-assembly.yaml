@@ -16,7 +16,7 @@ requirements:
   - key: 01a23be9-04b6-7011-83c3-f79c42c4ee1e
     statement:
       form: event_driven
-      when: "an agent closes Yard Log of an Assembly with `--drop` and a reason"
+      when: "an agent closes open Yard Log of an Assembly with `--drop` and a reason"
       system: "`loft yard close`"
       shall: "close Yard Log and record the drop, with the Act of the close, the reason and the branch's head commit."
     criteria:
@@ -26,6 +26,24 @@ requirements:
         name: "The Assembly reads as dropped at the station it was at, with the reason."
       - key: 01a23be9-04b6-7011-83c3-f79ff735fbfb
         name: "The cycle the Assembly was in ends as dropped."
+  - key: 01a2caf0-4161-7477-a603-5ea33c5d2001
+    statement:
+      form: event_driven
+      when: "an agent closes with `--drop` and a reason Yard Log that an agent closed already, of an Assembly that is neither shipped nor dropped"
+      system: "`loft yard close`"
+      shall: "record the drop, with its own Act, the reason and the branch's head commit."
+    body: "An agent that closes Yard Log before the merge, as the general habit leads it to, would leave an Assembly whose pull request the forge then closes without a merge with no way to end: no merge comes, and its last cycle runs on."
+    criteria:
+      - key: 01a2caf0-4161-7477-a603-5ea4f3527030
+        name: "An Assembly dropped once its agent closed Yard Log reads as dropped at the station it was at, with the reason."
+      - key: 01a2caf0-4161-7477-a603-5ea5e724cfe2
+        name: "The cycle that an Assembly was in when its agent closed Yard Log ends as dropped, at the drop."
+      - key: 01a2caf0-4161-7477-a603-5ea6c3a3b434
+        name: "Yard Log keeps the agent's close, with its time and its agent."
+      - key: 01a2caf0-4161-7477-a603-5ea73539af09
+        name: "The Assembly can be dropped whether or not its pull request is recorded as `closed` by then."
+      - key: 01a2caf0-4161-7477-a603-5ea8cd7dec19
+        name: "An Assembly whose Yard Log was closed before its ship request was approved can be dropped too."
   - key: 01a23be9-04b6-7011-83c3-f7a0deb7e6f1
     statement:
       form: state_driven
@@ -66,3 +84,12 @@ requirements:
     criteria:
       - key: 01a23be9-04b6-7011-83c3-f7a9122df0bc
         name: "No file is changed."
+  - key: 01a2caf0-4161-7477-a603-5ea95454f5e8
+    statement:
+      form: unwanted
+      if: "an agent closes with `--drop` Yard Log of an Assembly that is shipped or dropped already"
+      system: "`loft yard close`"
+      shall: "refuse the drop and say which of the two the Assembly is."
+    criteria:
+      - key: 01a2caf0-4161-7477-a603-5eaa3f004c9a
+        name: "The refused drop changes no file, though the command records the merge first where none is recorded."

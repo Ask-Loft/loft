@@ -37,7 +37,7 @@
           "const": "loft-yard-close/2"
         },
         "outcome": {
-          "description": "`closed`, or `dropped` where `--drop` dropped the branch's Assembly and closed its Yard Log",
+          "description": "`closed`, or `dropped` where `--drop` dropped the branch's Assembly, closing its Yard Log unless an agent had closed it already",
           "enum": [
             "closed",
             "dropped"

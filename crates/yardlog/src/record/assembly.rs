@@ -237,6 +237,13 @@ impl Assembly {
         }
     }
 
+    /// Whether it has not ended, as its Yard Log records it: neither its merge nor its drop is
+    /// recorded.
+    #[must_use]
+    pub const fn is_under_way(&self) -> bool {
+        self.merged.is_none() && self.dropped.is_none()
+    }
+
     /// The current cycle: the one whose Act is latest.
     #[must_use]
     pub fn current(&self) -> Option<&Cycle> {
@@ -257,7 +264,8 @@ impl Assembly {
     }
 
     /// The pause not yet lifted, where the person paused the Assembly: an interruption is
-    /// recorded only once it ended, as an agent carried on or as the Assembly was merged.
+    /// recorded only once it ended, as an agent carried on or as the Assembly was merged or
+    /// dropped.
     #[must_use]
     pub fn open_pause(&self) -> Option<&Pause> {
         self.pauses.iter().find(|pause| pause.resumed.is_none())

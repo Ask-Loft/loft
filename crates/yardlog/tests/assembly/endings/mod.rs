@@ -12,11 +12,12 @@ mod ship;
 use serde_json::json;
 use yardlog::actor::act::Channel;
 use yardlog::record::body::Verdict;
+use yardlog::write::back::back;
 use yardlog::write::ship::{Pull, PullState, Unshipped, pull as record};
 use yardlog::{Time, YardLog};
 
 use crate::assembly::cycles::planned;
-use crate::assembly::{decide, facts, gated, move_to, prove, send};
+use crate::assembly::{asked, decide, facts, gated, move_to, prove, send};
 use crate::common::{answer, at, main_agent, person};
 use crate::merge::three_way::as_git_merges;
 
@@ -24,7 +25,7 @@ use crate::merge::three_way::as_git_merges;
 pub fn approved() -> YardLog {
     let mut log = planned();
     move_to(&mut log, "build", "qa", 9);
-    prove(&mut log, 9);
+    prove(&mut log, "proof", 9);
     send(
         &mut log,
         &json!([gated("ship-request", "ship", "ship-approved", "Ready.")]),
@@ -32,6 +33,22 @@ pub fn approved() -> YardLog {
     );
     decide(&mut log, "ship-request", Verdict::Approved, 11, &facts());
     move_to(&mut log, "qa", "ship", 12);
+    log
+}
+
+/// An [`approved`] Assembly whose pull request numbered 7 is recorded in each of `states` in turn.
+pub fn recorded(states: &[&str]) -> YardLog {
+    let mut log = approved();
+    for state in states {
+        record(&mut log, &pull(state, 13), &facts()).unwrap();
+    }
+    log
+}
+
+/// An Assembly whose pull request is [`recorded`] in `state`, sent back to Build since.
+pub fn sent_back(state: &str) -> YardLog {
+    let mut log = recorded(&[state]);
+    back(&mut log, &asked("build", "A gap.", 14), &facts()).unwrap();
     log
 }
 
