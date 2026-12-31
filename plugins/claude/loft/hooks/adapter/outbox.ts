@@ -2,11 +2,12 @@
 // page server's control token once it answers (the Feature "Record a session's events"); or, where
 // `loft` translates them, the observations Yard's events are made of, each batch relayed once it is
 // whole, and sent again, never as events, where the relay does not report it posted. It is sent
-// again whole but for the observations the relay names as invalid, which no retry would mend.
+// again whole but for the observations no retry would mend: those the relay names as invalid, and
+// those Claude Code's guard refuses to run it with.
 
 import type { EngineInterface } from 'claude-code'
 
-import { loftArgv, runLoft, type Settings } from '../loft'
+import { loftArgv, runLoft, type Doc, type Settings } from '../loft'
 import { isObject, numberOf, records } from '../model'
 
 /** The most events kept while the page server does not answer; past it the oldest is dropped. */
@@ -92,16 +93,19 @@ export async function tokenOf($: EngineInterface, box: Outbox): Promise<string |
 }
 
 /**
- * The document of one run of `loft yard claude hook` with `args`, given `body`; none where it gave
- * none, or cannot be run, as once the session has ended.
+ * What a run of `loft yard claude hook` came to: the document it printed, if it printed one; or, where
+ * Claude Code did not run it to its end, why.
  */
-async function runHook($: EngineInterface, box: Outbox, relay: Settings, args: string[], body: unknown, timeoutMs: number) {
+type Hooked = { doc?: Doc; unrun?: string }
+
+/** Runs `loft yard claude hook` with `args`, given `body`; it cannot be run once the session has ended. */
+async function runHook($: EngineInterface, box: Outbox, relay: Settings, args: string[], body: unknown, timeoutMs: number): Promise<Hooked> {
   const argv = loftArgv(relay, ['yard', 'claude', 'hook', ...args, '--port', String(box.port)])
   try {
-    const { doc } = await runLoft($, await $.session.cwd(), argv, { stdin: JSON.stringify(body), timeoutMs })
-    return doc
-  } catch {
-    return undefined
+    const { doc, unrun } = await runLoft($, await $.session.cwd(), argv, { stdin: JSON.stringify(body), timeoutMs })
+    return { doc, unrun }
+  } catch (error) {
+    return { unrun: String(error) }
   }
 }
 
@@ -112,7 +116,7 @@ async function runHook($: EngineInterface, box: Outbox, relay: Settings, args: s
  */
 export async function answerOf($: EngineInterface, box: Outbox, path: string, body: unknown): Promise<Record<string, unknown> | undefined> {
   if (box.relay) {
-    const doc = await runHook($, box, box.relay, ['--post', path], body, path === '/api/events' ? 32000 : 2000)
+    const { doc } = await runHook($, box, box.relay, ['--post', path], body, path === '/api/events' ? 32000 : 2000)
     return doc?.outcome === 'posted' && isObject(doc.answer) ? doc.answer : undefined
   }
   const token = await tokenOf($, box)
@@ -131,18 +135,60 @@ export async function answerOf($: EngineInterface, box: Outbox, path: string, bo
   }
 }
 
+/** How long the relay of a batch of observations may take before Claude Code stops it, in milliseconds. */
+const RELAY_MS = 32000
+
 /**
- * Relays the batch `sent` of observations in one run of the relay, which reads it whole and posts
- * the events it comes to: whether it did, and the places in the batch of the observations it
- * refused it for. A batch refused with no such place may be taken when it is sent again.
+ * What became of a batch of observations: whether the relay posted the events it comes to, or the
+ * places in it of the observations it refused it for; or, where Claude Code did not run the relay to
+ * its end, why, and whether that was for the time it took.
  */
-async function observed($: EngineInterface, box: Outbox, relay: Settings, sent: Event[]): Promise<{ posted: boolean; invalid: Set<number> }> {
+type Observed = { posted: boolean; invalid: Set<number>; unrun?: string; isLate: boolean }
+
+/**
+ * Relays the batch `sent` of observations in one run of the relay, which reads it whole. A batch
+ * refused with no place in it may be taken when it is sent again.
+ */
+async function observed($: EngineInterface, box: Outbox, relay: Settings, sent: Event[]): Promise<Observed> {
   const batch = { version: box.observations, observations: sent }
-  const doc = await runHook($, box, relay, ['--observations'], batch, 32000)
+  // A clock that tells nothing, as once the session has ended, tells of no lateness.
+  const now = () => $.clock.now().catch(() => Number.NaN)
+  const started = await now()
+  const { doc, unrun } = await runHook($, box, relay, ['--observations'], batch, RELAY_MS)
+  const isLate = unrun !== undefined && (await now()) - started >= RELAY_MS
   const sites = records(doc?.errors).flatMap(error => records(error.sites))
   const places = sites.map(site => /^\/observations\/(\d+)$/.exec(String(site.path))?.[1])
   const invalid = places.filter(place => place !== undefined).map(Number)
-  return { posted: doc?.outcome === 'posted', invalid: new Set(invalid.filter(place => place < sent.length)) }
+  return { posted: doc?.outcome === 'posted', invalid: new Set(invalid.filter(place => place < sent.length)), unrun, isLate }
+}
+
+/**
+ * Relays `sent` in its order, and gives back what of it still waits. An observation the relay names as
+ * invalid is dropped, and the rest sent again at once. Where Claude Code refuses to run the relay with
+ * them and runs it with none, one of them is what it refuses, as its guard does the name of a settings
+ * file: it is sought by halves, so that the others go meanwhile, and dropped alone once it was refused
+ * twice by itself, `again` the second time. Where the relay runs with none neither, or was stopped for
+ * the time it took, nothing says that an observation is at fault, and all of them wait.
+ */
+async function deliver($: EngineInterface, box: Outbox, relay: Settings, sent: Event[], again = false): Promise<Event[]> {
+  const { posted, invalid, unrun, isLate } = await observed($, box, relay, sent)
+  if (posted) return []
+  if (invalid.size > 0) {
+    drop(box, sent.filter((_, place) => invalid.has(place)))
+    const rest = sent.filter((_, place) => !invalid.has(place))
+    return rest.length > 0 ? deliver($, box, relay, rest) : []
+  }
+  if (unrun === undefined || isLate) return sent
+  if (again) {
+    drop(box, sent)
+    return []
+  }
+  if ((await observed($, box, relay, [])).unrun !== undefined) return sent
+  if (sent.length === 1) return deliver($, box, relay, sent, true)
+  const half = Math.ceil(sent.length / 2)
+  const left = await deliver($, box, relay, sent.slice(0, half))
+  const later = sent.slice(half)
+  return left.length > 0 ? [...left, ...later] : deliver($, box, relay, later)
 }
 
 /** `text` as a JSON object, or an empty one. */
@@ -175,7 +221,7 @@ function identify(box: Outbox, sent: Event[]) {
 /**
  * Posts every kept event in order; those the page server does not take stay kept. A post takes its
  * events out of the queue while it is under way, so an event kept meanwhile waits behind them. An
- * observation the relay names as invalid is dropped, and the rest sent again at once.
+ * observation that can never be posted is dropped alone (`deliver`).
  */
 export async function flush($: EngineInterface, box: Outbox): Promise<void> {
   if (box.isPosting) return
@@ -190,13 +236,11 @@ export async function flush($: EngineInterface, box: Outbox): Promise<void> {
       identify(box, sent)
       if (box.relay) for (const event of sent) relayed.add(event)
       if (box.relay && box.observations !== undefined) {
-        const { posted, invalid } = await observed($, box, box.relay, sent)
-        if (posted) continue
-        drop(box, sent.filter((_, place) => invalid.has(place)))
-        box.queue.unshift(...sent.filter((_, place) => !invalid.has(place)))
+        const left = await deliver($, box, box.relay, sent)
+        if (left.length === 0) continue
+        box.queue.unshift(...left)
         trim(box)
-        if (invalid.size === 0) return
-        continue
+        return
       }
       if (!(await postToServer($, box, '/api/events', sent))) {
         box.queue.unshift(...sent)

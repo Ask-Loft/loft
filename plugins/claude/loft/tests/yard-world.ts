@@ -23,6 +23,12 @@ export const OUTSIDE = { usesLoft: false }
 /** A directory of a repository that does not use Loft. */
 export const PLAIN = '/work/plain'
 
+/**
+ * What Claude Code's built-in guard refuses to run a mod's command with, in an argument or on its
+ * standard input: the name of one of its settings files, as Claude Code 2.1.358 was seen to.
+ */
+export const GUARDED = /\.claude[\\/]+(?:settings(?:\.local)?|cowork_settings|keybindings)\.json/i
+
 type Doc = Record<string, unknown>
 
 /** A block as `loft yard` documents give it. */
@@ -197,6 +203,8 @@ export function world(
      */
     printed: {} as Record<string, { stdout: string; truncated?: boolean; stderr?: string; exitCode?: number }>,
     runs: [] as Run[],
+    /** How many runs Claude Code's guard refused, as {@link GUARDED} tells. */
+    guarded: 0,
     /** Optional per-write contract response, used to exercise concurrent task updates. */
     writing: undefined as ((run: Run) => { doc?: Doc; exitCode?: number } | undefined) | undefined,
     /**
@@ -411,6 +419,10 @@ export function world(
 
   on('process.run', async ($, e) => {
     state.runs.push({ argv: e.argv, cwd: e.init?.cwd, env: e.init?.env, stdin: e.init?.stdin, timeoutMs: e.init?.timeoutMs, spawned: false })
+    if ([...e.argv, e.init?.stdin ?? ''].some(text => GUARDED.test(text))) {
+      state.guarded += 1
+      return { deny: 'a Claude Code settings file is not for plugins outside policy to write; read settings with $.settings.read' }
+    }
     if (cannotRun(e.argv)) return { deny: `${e.argv[0] ?? ''}: no such file` }
     if (!e.argv.includes('yard')) return out(undefined, 0, '')
     if (state.protocol === 'unrunnable') return { deny: 'loft is not on PATH' }

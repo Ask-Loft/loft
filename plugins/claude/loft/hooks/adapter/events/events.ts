@@ -8,6 +8,7 @@
 
 import type { EngineInterface, ModelUsage, On } from 'claude-code'
 
+import { withoutSettings } from '../../loft'
 import type { ToolCallAnswer, ToolCallEvent, ToolCallNext, TurnCompleteEvent, TurnStartEvent, TurnStartNext } from '../../shared'
 import { classOf, nearest, resolve, shellReads, type Class } from './consult'
 import { HOST } from '../contract'
@@ -89,7 +90,8 @@ function own<T>(table: Record<string, T>, name: string): T | undefined {
 /**
  * What of the tool call `e`'s input an observation keeps: the one field that names what an edit
  * or a reading tool reaches, with a `Glob`'s pattern, which narrows where it reads, and a shell
- * call's command; nothing of any other tool, and no other field.
+ * call's command; nothing of any other tool, and no other field. The path of a Claude Code settings
+ * file is left out of each: Claude Code would run no relay with it.
  */
 function observedInput(e: Record<string, unknown>): Record<string, string> | undefined {
   const tool = String(e.tool)
@@ -98,7 +100,7 @@ function observedInput(e: Record<string, unknown>): Record<string, string> | und
   const kept = Object.fromEntries(
     [own(EDITED, tool), own(READ, tool)?.field, pattern, command].flatMap(field => {
       const value = field === undefined ? undefined : own(e, field)
-      return typeof value === 'string' ? [[field, value]] : []
+      return typeof value === 'string' ? [[field, withoutSettings(value)]] : []
     }),
   )
   return Object.keys(kept).length > 0 ? kept : undefined

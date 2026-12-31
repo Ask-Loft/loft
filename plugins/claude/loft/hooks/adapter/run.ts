@@ -3,7 +3,7 @@
 
 import type { EngineInterface } from 'claude-code'
 
-import { bytesOf, loftArgv, QUIET, runLoft, type Doc, type Ran, type Settings } from '../loft'
+import { bytesOf, loftArgv, QUIET, runLoft, settingsFileIn, type Doc, type Ran, type Settings } from '../loft'
 import { parseDocument } from '../model'
 import { HOST } from './contract'
 
@@ -48,6 +48,18 @@ export function failureOf(ran: Ran): string {
     return said ? `${unread}: ${said}` : unread
   }
   return said || `exit ${ran.exitCode}`
+}
+
+/**
+ * Why the run of a tool's call did not succeed, as {@link failureOf} says it; and where Claude Code did
+ * not run it, and `given`, its arguments and standard input, names one of Claude Code's settings files
+ * by its path, that this is why, and what to write instead.
+ */
+export function refusalOf(ran: Ran, given: readonly string[]): string {
+  const why = failureOf(ran)
+  const path = ran.unrun === undefined ? undefined : given.map(settingsFileIn).find(each => each !== undefined)
+  if (path === undefined) return why
+  return `${why}. The call names \`${path}\`, and Claude Code runs no command of a mod's with the path of one of its settings files. Name the file in words that do not give its path, such as "the project's Claude Code settings", and call the tool again.`
 }
 
 /**

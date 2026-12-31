@@ -33797,7 +33797,7 @@ links:
         body: 990e4349c061af4fecce6222f11303a99addfc7d0242f970ceb347470ae0c032
       - file: "plugins/claude/loft/tests/events/yard-refusal.test.ts"
         name: "what may still be taken beside an invalid observation waits its turn, and goes with what came since"
-        body: df6d3cd98327c029edec807e9ffdcb4e0e0455454d392fae2400e390d1ddcb78
+        body: 6db6c04c32ec62fb3e6c6cc9cf9607641350148c7ecab3513d77274b7febddc1
       - file: "crates/loft-cli/tests/yard/claude/observations/rejected.rs"
         name: "only_what_is_never_taken_is_named_beside_what_may_be_taken_later_and_what_was"
         body: 8b78b581627c18bb620c13233ed4d281573e9adc81cc52dcb276a3a642fcdd2d
@@ -34409,7 +34409,7 @@ links:
         body: c1fcd83adb6c054017083a01ddf7de96078fa454dd6a72d6968eeefa52011ad4
       - file: "plugins/claude/loft/tests/events/yard-observations.test.ts"
         name: "a retry after a lost reply keeps the order, identity and payload of each observation and the counts of those dropped"
-        body: f596f69a0531e780278d7d3df4ad05d87cb5b15944045471e12cea3337b9053f
+        body: b7493c310177d6eb19621c4ee1d352e8a22ed13aa04e53c6a2c28ce6c4b5a034
       - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
         name: "the_files_of_sessions_long_idle_that_hold_nothing_to_send_again_are_removed"
         body: 92ee07e4aed32dbc7c3aa90d4adba05bc36f66b5c51498c6a0561b4c173b0f1b
@@ -34428,6 +34428,39 @@ links:
       - file: "crates/loft-cli/tests/yard/claude/observations/counted.rs"
         name: "what_was_dropped_before_an_observation_that_came_to_no_event_is_said_once_by_the_next_event"
         body: 31ea9461272fcc228242340773979ec23c1909ad52e41033d2d8a220c639aa9a
+  - node: 01a2cb98-8361-74b9-9dbc-649ca8195825
+    reviewed: 1d1235ba623afcf44ae2a713db00136cb72f90bc6e008d3c14b0bc2d338ae551
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a settings file’s path is left out from its .claude directory on, and every other word stays"
+        body: 642d2a1596095120fc65c279925c1cf2ccee49f94ef95fcced61b601e83dd463
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a session whose agent names a settings file is recorded whole, with the path left out"
+        body: 2a32e91a1d66cfc9cdbb0a84ff4c54cfe42be5f1d9e5db431a1b8863bc5f8850
+  - node: 01a2cb98-8361-74b9-9dbc-649d1a7857c4
+    reviewed: 26d9b4466c8abfb0245b7ffd42e0ffbdead59141bf14f8aa16bb8ad107767814
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a session whose agent names a settings file is recorded whole, with the path left out"
+        body: 2a32e91a1d66cfc9cdbb0a84ff4c54cfe42be5f1d9e5db431a1b8863bc5f8850
+  - node: 01a2cb98-8361-74b9-9dbc-649e9f0f7ae2
+    reviewed: 45c123fe167b157960f74d873fe50d9ed038136066d5f5e790e5a2ac792b5086
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a call that names a settings file is classed as the file’s own path would class it"
+        body: 45c5c57cc475df0330bc31ccc52f46fc7aff7aa1d483932b6728f64b709c96d2
+  - node: 01a2cb98-8361-74b9-9dbc-649f873ea6a0
+    reviewed: 1ca45a62f5f91ab1261d18dd498f1e87a06eafdcb3d97187a59407505573c1f8
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a settings file’s path is left out from its .claude directory on, and every other word stays"
+        body: 642d2a1596095120fc65c279925c1cf2ccee49f94ef95fcced61b601e83dd463
+  - node: 01a2cb98-8361-74b9-9dbc-64a0944395e9
+    reviewed: 47408689d186319ee4ee67293a1a2e7b72881b329bc66fc05166cadae2abddeb
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a settings file’s path is left out from its .claude directory on, and every other word stays"
+        body: 642d2a1596095120fc65c279925c1cf2ccee49f94ef95fcced61b601e83dd463
   - node: 01a29670-1e73-77dd-8509-2d61beba666b
     reviewed: b183148c486d2eca17ff4d818dec5efb82d0b8cf29beaf418148beb87a2a8d63
     tests:
@@ -57534,6 +57567,57 @@ links:
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "an event kept while a full post is under way is posted after it, and is not counted as dropped"
         body: 268aec92d7ceb18a376c232b822acf8ae81abfc7e75a85bd1e7fc249944d8018
+  - node: 01a2cb98-8363-7269-a33a-1b02aac6cc59
+    reviewed: 15ea2e0b2ff7a7c225492ccf3b3ca351de395a170b278ca51d476bbb164c1f30
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "an observation Claude Code refuses is dropped alone, and those kept with it are posted in order"
+        body: 1fecfef81c066aaca25ee3f0b6638ee67f81b6824fbf0d2d6d5aa862240bf637
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "several refused among as many as are kept hold up none of the others, in few runs"
+        body: f27c2ffeef2417fdeb4fc46ace67170c6852bda3e837fcd06ec1a6a74859d0c6
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "where the page server takes no more once the refused one is sought, the rest waits in order"
+        body: 2b3a2f6cf48a5952470dbf80cfbec43b1aa19f75686643164d729b270a961dbd
+  - node: 01a2cb98-8363-7269-a33a-1b037993a9cd
+    reviewed: 974aabc104d7c50a5dc2127f92506e1e2f9008015c98d42a7ab10b3924a9970f
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "an observation Claude Code refuses is dropped alone, and those kept with it are posted in order"
+        body: 1fecfef81c066aaca25ee3f0b6638ee67f81b6824fbf0d2d6d5aa862240bf637
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "several refused among as many as are kept hold up none of the others, in few runs"
+        body: f27c2ffeef2417fdeb4fc46ace67170c6852bda3e837fcd06ec1a6a74859d0c6
+  - node: 01a2cb98-8363-7269-a33a-1b04af93e991
+    reviewed: 7a99fcd13b15ca1eac4d24d2eab28b01086ca34ae4d5d86ed562b71be2a7833a
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a refused model request counts among the model requests dropped"
+        body: e582e19a328ce70106ac40ba28154537239ece1bb504ae13570ff1e07b863d30
+  - node: 01a2cb98-8363-7269-a33a-1b055b320acf
+    reviewed: bc62a9b5d01f9811f89399240e854fdd1af522b5a0ecd95f2fbe04246798123e
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "an observation is dropped only once it was refused twice by itself with a run without it in between"
+        body: 32b42a2b850622aa250371086425d90a08244ec0f9f96577ba117aa6989c4d1c
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "an observation Claude Code could not run the relay with once is posted, and nothing is dropped"
+        body: 4fd35225d05a242d4fb0e8f501ef079573d2c1ed8ca2f496e5110558cc70c004
+  - node: 01a2cb98-8363-7269-a33a-1b065229572f
+    reviewed: 598ca0de25a704510d2194cbfde55675e0ebd7fdb39e9e2269ddc536027f75e4
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "where Claude Code cannot run the relay at all, every event is kept in order, however often it is tried"
+        body: bb1a31ff722909602aaea9f650acbd07abc70e05f821ca8cd97e04f48401c958
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "where the relay can no longer be run once the refused one is sought, what is left is kept in order"
+        body: 58cbafdbd3eff35de2652e52464a98f2475c4017684b451f32e28dc3204b8dd5
+  - node: 01a2cb98-8363-7269-a33a-1b07ba4e252e
+    reviewed: 7b79b91e166d613c5153d1b108fed3098fd2073ff7ba43e477262e294063c3c4
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a run stopped because it took too long drops nothing, for a batch and for one observation alone"
+        body: 952e42f8cb6b05644d8fd369e1083a6eeed2347985aa2ba810642141f0f3eef2
   - node: 01a1646f-546d-7042-befd-eb11fb7e4314
     reviewed: 227f1c9404a955be715a8952f93aa64fd5d9cd258a91f6bbdbf5f4e2f17a36c8
     tests:
@@ -61851,6 +61935,30 @@ links:
       - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
         name: "a yard command loft refuses as a usage error gives what loft printed on standard error, says to bring loft up to date, and changes nothing"
         body: 1234e678900080f8702c8f56313afdff3373f53ac26e6929cd454a74d41013d7
+  - node: 01a2cb98-8362-7592-b0b8-2325a35a2dd9
+    reviewed: c8b3cf8a50c9b5817a95d8d3d4baaed0f4094e41f224cee1e89a2fa3276a521a
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a tool call whose text names a settings file is refused with Claude Code’s reason and what to change"
+        body: 562b40a304d98a39db71036eb7ab081dc4da532f11cbf3b9e479985f0411a169
+  - node: 01a2cb98-8362-7592-b0b8-2326a9e1c89c
+    reviewed: ed6e633bf24b9700708d1179826aa4effcdc11cb4d7c2ef81b8b6e2fdc5290f4
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a tool call whose text names a settings file is refused with Claude Code’s reason and what to change"
+        body: 562b40a304d98a39db71036eb7ab081dc4da532f11cbf3b9e479985f0411a169
+  - node: 01a2cb98-8362-7592-b0b8-2327f73850eb
+    reviewed: 8d1adc48fd43e2480e9cfac6e2d29bf988fb82a8eb81ba0245d8ead32dd0d494
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a tool call whose text names a settings file is refused with Claude Code’s reason and what to change"
+        body: 562b40a304d98a39db71036eb7ab081dc4da532f11cbf3b9e479985f0411a169
+  - node: 01a2cb98-8362-7592-b0b8-2328d7d53458
+    reviewed: 1033425c330e0d80aa784b2f53cd640853b7be85817a584b12327df7bb96a52c
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a tool call that cannot be run for another reason gives that reason alone"
+        body: 3d172b92f59693aa4c667b533764b5fe1cce7bec5f2759d88d4e4d21d8aa37fe
   - node: 01a2bc0a-10bc-7633-9fb1-b7e2f9f67dcc
     reviewed: 3692c1ce15f2ef274d35a1c62ca058d5e9427b3cb507871dfc3548b1f18b9f1a
     tests:

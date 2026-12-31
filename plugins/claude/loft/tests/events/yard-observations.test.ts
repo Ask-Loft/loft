@@ -149,11 +149,15 @@ test('a retry after a lost reply keeps the order, identity and payload of each o
   box.observations = 1
   const sent: { version: number; observations: Observation[] }[] = []
   const argvs: string[][] = []
+  // The page server records the batch, and Claude Code stops the relay before it hears so.
+  let now = 0
   const $ = {
     session: { cwd: async () => TREE },
-    process: { run: async (argv: string[], init: { stdin: string }) => {
+    clock: { now: async () => now },
+    process: { run: async (argv: string[], init: { stdin: string; timeoutMs: number }) => {
       argvs.push(argv)
       sent.push(JSON.parse(init.stdin))
+      now += init.timeoutMs
       throw new Error('answer lost')
     } },
   } as unknown as Parameters<typeof flush>[0]

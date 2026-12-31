@@ -29,7 +29,7 @@ import { flushAtBeat, startFlush } from './flushing'
 import { flush } from './outbox'
 import { registerDraw } from './pane/draw'
 import { registerCommand, registerPane, showBeside } from './pane/follow'
-import { failureOf, succeeded, yard } from './run'
+import { refusalOf, succeeded, yard } from './run'
 import { beat, BEAT } from './server'
 import { callerOf, checkKey, continued, pageNoted, PLUGIN, prepare, reset, run, state } from './state'
 import { mirrorCreated, mirrorUpdated } from './tasks'
@@ -314,15 +314,16 @@ async function callTool($: EngineInterface, name: ToolName, e: Record<string, un
     const named = typeof checked.args.tree === 'string' ? { tree: checked.args.tree } : {}
     const caller = { ...(await callerOf($, agentId)), ...named }
     checkCapture(signal)
-    if (name === 'yard_wait') return { kind: 'wait' as const, cwd, caller }
+    if (name === 'yard_wait') return { kind: 'wait' as const, cwd, caller, given: [] }
     const command = commandOf(name, checked.args, caller)
-    return { kind: 'result' as const, ran: await run($, cwd, command.args, command.stdin) }
+    const given = [...command.args, command.stdin ?? '']
+    return { kind: 'result' as const, given, ran: await run($, cwd, command.args, command.stdin) }
   })
   const ready = await prepared
   const ran = ready.kind === 'wait'
     ? await waitOn($, ready.cwd, ready.caller, String(checked.args.submission), signal)
     : ready.ran
-  if (!succeeded(ran)) return { deny: failureOf(ran) }
+  if (!succeeded(ran)) return { deny: refusalOf(ran, ready.given) }
   // A started Assembly is shown on the page, as the page is shown beside the session; a
   // sub-assembly started from its main's session is not (`startedPage`).
   const page = name === 'yard_assembly' ? startedPage(ran.doc) : undefined
