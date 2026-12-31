@@ -6,7 +6,8 @@
 //! whose Yard Log an agent may have closed already: the command records the drop with the reason and
 //! the branch's head commit, and the cycle the Assembly was in ends as dropped. A drop of a plain
 //! Yard Log, with no reason or of an Assembly that is shipped or dropped already is refused and
-//! changes nothing.
+//! records nothing itself, though the command first records a merge that the base branch shows and
+//! Yard Log does not hold.
 
 use std::path::Path;
 
@@ -20,6 +21,7 @@ use crate::yard::args::CloseArgs;
 use crate::yard::branch::{self, Branch, Unapplied};
 use crate::yard::caller::Caller;
 use crate::yard::failure::{self, Failure};
+use crate::yard::session::carry_on::model_of;
 use crate::yard::working_tree::{Follows, target, wrote};
 
 pub const SCHEMA: &str = "loft-yard-close/2";
@@ -44,7 +46,7 @@ pub fn run(root: &Path, args: CloseArgs) -> Finished {
     failure::end(SCHEMA, as_json, done, |outcome, fields| {
         if outcome == DROPPED {
             format!(
-                "Dropped the Assembly at {}; Yard Log is closed at revision {}",
+                "Dropped the Assembly at {}, at revision {}; its Yard Log is closed",
                 fields["dropped"]["station"].as_str().unwrap_or_default(),
                 fields["revision"]
             )
@@ -71,9 +73,10 @@ fn dropped(dir: &Path, args: CloseArgs, reason: &str) -> Result<Value, Failure> 
     let held = branch.open(at, || Ok(Actor::Agent(settler)))?;
     // The drop itself records the interruption it ends, so that a refused one records nothing.
     branch.refuse_if_merged(&held)?;
+    let model = model_of(&agent);
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
-        let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
+        let facts = (branch.facts(Some(&log), model.clone())).map_err(Unapplied::Failed)?;
         let revision = drop(&mut log, reason, (agent.clone(), at), &facts)
             .map_err(|undropped| Unapplied::Refused(refusal(&log, &undropped)))?;
         let assembly = log.assembly().expect("only an Assembly is dropped");

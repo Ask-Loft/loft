@@ -183,22 +183,20 @@ struct Section {
 }
 
 /// What the agent is told of Yard Log `log`, given as closed: how to end an Assembly that waits for
-/// its merge, or that it takes no more writes; and whether the person can still drop the Assembly.
-/// Yard Log given as closed though it is open is one whose Assembly the base branch holds, which
-/// takes no drop.
-fn closed(log: &YardLog) -> String {
-    let takes = if ship::waits_for_merge(log) {
+/// its merge, how one that waits for none can still end, or that it takes no more writes. Yard Log
+/// given as closed though it is open is one whose Assembly the base branch holds, which has ended.
+fn closed(log: &YardLog) -> &'static str {
+    if ship::waits_for_merge(log) {
         "Yard Log is closed, and the Assembly waits for its merge: once its pull request is \
          merged, record it as merged, with its merge commit, which closed Yard Log still takes. \
          Where the forge closed a pull request recorded as `open` without a merge, record it as \
-         `closed` instead."
+         `closed` instead. The person can still drop the Assembly, with a reason."
+    } else if log.is_closed() && log.assembly().is_some_and(Assembly::is_under_way) {
+        "Yard Log is closed, and takes only how the Assembly ends: the person's drop, with a \
+         reason, or its merge, where the person approved its ship request or for a pull request \
+         recorded before. More work goes on a branch of its own."
     } else {
         "Yard Log is closed: it takes no more writes, so more work goes on a branch of its own."
-    };
-    if log.is_closed() && log.assembly().is_some_and(Assembly::is_under_way) {
-        format!("{takes} The person can still drop the Assembly, with a reason.")
-    } else {
-        takes.to_owned()
     }
 }
 
@@ -217,7 +215,7 @@ fn text(fields: &Value, at: &Where, log: &YardLog) -> String {
         "Yard Log is committed with the work: commit `.yard/` beside it.".to_owned()
     });
     if at.closed {
-        head.push(closed(log));
+        head.push(closed(log).to_owned());
         return clipped(&head.join("\n"), LIMIT);
     }
     head.push(format!(

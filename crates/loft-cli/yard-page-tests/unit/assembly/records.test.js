@@ -490,6 +490,18 @@ test('an interruption the merge ended reads as ended with the merge when the Ass
   assert.deepEqual([...pause.querySelectorAll('time')].map((time) => time.getAttribute('datetime')), [T('14:12'), T('14:25')]);
 });
 
+test('an interruption the drop ended reads as ended with the drop when the Assembly was dropped, and as resumed by no one', () => {
+  const made = delivered();
+  const act = { ...made.assembly.merged.act, at: T('14:40') };
+  delete made.assembly.merged;
+  made.assembly.dropped = { act, reason: 'Not wanted.' };
+  made.assembly.pauses.push({ key: 'idle', cause: 'interruption', paused: { act }, since: T('14:12'), resumed: { act, model: 'claude-opus-5-5' } });
+  const pause = view(made, 'ship', 'c9').shown.querySelector('.cycle-pauses li');
+  assert.match(heard(pause), /^Paused by an interruption, .* ?Ended with the drop/);
+  assert.doesNotMatch(heard(pause), /Resumed| in session /);
+  assert.deepEqual([...pause.querySelectorAll('time')].map((time) => time.getAttribute('datetime')), [T('14:12'), T('14:40')]);
+});
+
 test('each commit of a cycle shows its hash, subject, author, time and the lines it added and removed', () => {
   const made = delivered();
   const commits = view(made, 'build', 'c5').shown.querySelector('.cycle-commits');

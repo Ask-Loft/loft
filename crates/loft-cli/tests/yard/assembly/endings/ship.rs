@@ -224,18 +224,23 @@ const WAITS: &str = "the Assembly waits for its merge: once its pull request is 
 const OR_CLOSED: &str = "Where the forge closed a pull request recorded as `open` without a merge, \
                          record it as `closed`";
 
+/// What it adds there of the drop.
+const DROPPABLE: &str = "The person can still drop the Assembly, with a reason.";
+
+/// What it says of closed Yard Log whose Assembly has not ended and waits for no merge.
+const TAKES_THE_END: &str = "Yard Log is closed, and takes only how the Assembly ends: the \
+                             person's drop, with a reason, or its merge, where the person approved \
+                             its ship request or for a pull request recorded before.";
+
 /// What it says of any other closed Yard Log.
 const TAKES_NOTHING: &str = "Yard Log is closed: it takes no more writes";
-
-/// What it adds to either where the Assembly has not ended.
-const DROPPABLE: &str = "The person can still drop the Assembly, with a reason.";
 
 /// Asserts that the briefing of session `s1` in `yard` says each of `said`, and none of the other
 /// lines on closed Yard Log.
 fn briefed(yard: &Yard, said: &[&str]) {
     let context = yard.read("s1", &["--context"])["context"].clone();
     let text = context["text"].as_str().unwrap();
-    for line in [WAITS, OR_CLOSED, TAKES_NOTHING, DROPPABLE] {
+    for line in [WAITS, OR_CLOSED, DROPPABLE, TAKES_THE_END, TAKES_NOTHING] {
         assert_eq!(text.contains(line), said.contains(&line), "{line}: {text}");
     }
 }
@@ -291,7 +296,7 @@ fn the_briefing_of_closed_yard_log_whose_assembly_waits_for_no_merge_says_it_can
     briefed(&pull_closed, &[WAITS, OR_CLOSED, DROPPABLE]);
     pr(&pull_closed, "closed", &[]);
     for yard in [before_approval, pull_closed] {
-        briefed(&yard, &[TAKES_NOTHING, DROPPABLE]);
+        briefed(&yard, &[TAKES_THE_END]);
         let (output, drop) = dropped(&yard, &["The shelf is no longer wanted."]);
         assert!(output.status.success(), "{drop}");
         briefed(&yard, &[TAKES_NOTHING]);

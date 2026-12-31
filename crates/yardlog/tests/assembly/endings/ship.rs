@@ -147,15 +147,23 @@ fn a_pull_request_recorded_as_merged_in_yard_log_its_agent_closed_ships_it_keepi
 
 #[test]
 fn closed_yard_log_waits_for_a_merge_until_its_pull_request_is_recorded_as_closed() {
-    // A new ship request, approved after the first one's pull request was closed, waits for another.
-    let approved_again = || {
+    // A ship request approved after the pull request of the one before it was closed, whether sent
+    // as a new block or as the same one, waits for another.
+    let approved_again = |id| {
         let mut log = recorded(&["open", "closed"]);
         back(&mut log, &asked("qa", "A gap.", 14), &facts()).unwrap();
         move_to(&mut log, "ship", "qa", 15);
         prove(&mut log, "proof-again", 15);
-        let request = json!([gated("again", "ship", "ship-approved", "Ready.")]);
+        let request = json!([gated(id, "ship", "ship-approved", "Ready.")]);
         send(&mut log, &request, 16);
-        decide(&mut log, "again", Verdict::Approved, 17, &facts());
+        decide(&mut log, id, Verdict::Approved, 17, &facts());
+        log
+    };
+    let served_again = || {
+        let mut log = approved_again("ship-request");
+        for state in ["open", "closed"] {
+            pull(&mut log, &forge(state, 18), &facts()).unwrap();
+        }
         log
     };
     // Another pull request is still open though the last one recorded is closed.
@@ -175,7 +183,9 @@ fn closed_yard_log_waits_for_a_merge_until_its_pull_request_is_recorded_as_close
         (recorded(&["open"]), true, "an open pull request"),
         (recorded(&["open", "closed"]), false, "a closed one"),
         (another_open(), true, "a closed one beside an open one"),
-        (approved_again(), true, "a closed one of an earlier request"),
+        (approved_again("again"), true, "a closed one, then another"),
+        (approved_again("ship-request"), true, "one approved again"),
+        (served_again(), false, "one approved again, its own closed"),
         (planned(), false, "no approved ship request"),
     ] {
         assert!(!waits_for_merge(&log), "{of}: Yard Log is open");

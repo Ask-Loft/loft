@@ -3,7 +3,7 @@
 //! the idle time until the merge is paused and not at work, though a session is heard again before
 //! then. A drop does the same.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use software_plant::Clock;
 
 use super::{
@@ -11,8 +11,9 @@ use super::{
     publish, read_at,
 };
 use crate::common::EPOCH;
-use crate::common::served::hear;
+use crate::common::served::{Served, hear};
 use crate::common::yard::Yard;
+use crate::common::yard::events::{event, post};
 use crate::yard::assembly::started;
 
 /// When session `s1` was last heard: 300 seconds after the epoch the Assembly was made at.
@@ -65,6 +66,22 @@ fn a_drop_records_the_interruption_it_ended_once_whether_or_not_an_agent_closed_
         let read = read_at(&mut yard, MERGED + 90_000);
         paused_until_it_ended(&read, "dropped");
     }
+}
+
+#[test]
+fn the_interruption_a_drop_ended_names_the_model_of_the_session_that_recorded_the_drop() {
+    let mut yard = started();
+    let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
+    let request = json!({"model": "claude-opus-5-5", "tokens": {"input": 1, "output": 1}});
+    post(&served, &[event(&yard, "request", 1, &request)]);
+    drop(served);
+    yard.heard(&[("s1", HEARD)]);
+    yard.clock = Clock::fixed(EPOCH + MERGED);
+    let (output, recorded) = dropped(&yard, &["Not wanted."]);
+    assert!(output.status.success(), "{recorded}");
+    let read = yard.read("s1", &[]);
+    let pauses = &read["yardLog"]["assembly"]["pauses"];
+    assert_eq!(pauses[0]["resumed"]["model"], "claude-opus-5-5", "{pauses}");
 }
 
 #[test]

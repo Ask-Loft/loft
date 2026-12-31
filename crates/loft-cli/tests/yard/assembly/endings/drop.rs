@@ -44,6 +44,24 @@ fn an_assembly_whose_agent_closed_yard_log_is_dropped_at_its_station_keeping_the
 }
 
 #[test]
+fn a_drop_tells_the_person_its_own_revision_whether_or_not_an_agent_closed_yard_log_before() {
+    for closed_first in [false, true] {
+        let yard = started();
+        if closed_first {
+            closed(&yard);
+        }
+        let args = ["yard", "close", "--session", "s1", "--drop", "Not wanted."];
+        let output = (yard.scratch).loft_with(&args, Some(&yard.git), &yard.clock);
+        let act = &assembly(&yard)["dropped"]["act"];
+        let said = format!(
+            "Dropped the Assembly at order, at revision {}; its Yard Log is closed\n",
+            act["revision"]
+        );
+        assert_eq!(String::from_utf8_lossy(&output.stdout), said);
+    }
+}
+
+#[test]
 fn a_drop_of_an_assembly_that_has_ended_is_refused_saying_how_and_changes_nothing() {
     let gone = started();
     dropped(&gone, &["Not wanted."]);

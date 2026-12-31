@@ -19,7 +19,7 @@ use crate::assembly::figures::last_change;
 use crate::assembly::gates::passing;
 use crate::assembly::heard::interrupted_by;
 use crate::assembly::standing::{State, standing};
-use crate::log::YardLog;
+use crate::log::{Block, Response, YardLog, order};
 use crate::record::assembly::{Assembly, Dropped, Ending, Merged, PullRequest};
 use crate::record::body::words;
 use crate::record::keys::{BlockKey, PullKey};
@@ -124,8 +124,9 @@ pub enum Undropped {
 /// one recorded as open, as after a merge made by hand, which leaves a merge recorded as it is and
 /// else records the one shown. The end of one recorded as open is taken once the person sent the
 /// Assembly back too, and so is, in closed Yard Log, the merge of one recorded as closed, as where
-/// the forge opened it again; each keeps the ship request it was recorded for. Gives the record's
-/// key and Yard Log's revision.
+/// the forge opened it again. A record names the ship request the person approved, else the one the
+/// pull request was recorded for before; in a dropped Assembly the latter comes first. Gives the
+/// record's key and Yard Log's revision.
 ///
 /// # Errors
 ///
@@ -262,18 +263,22 @@ pub type Shown = (Seen, Option<String>);
 /// Whether the Assembly whose Yard Log its agent closed still waits for its merge, which that
 /// closed Yard Log takes as a pull request recorded as merged: the Assembly is neither shipped nor
 /// dropped, and one of its pull requests is recorded as open, as where the person sent it back
-/// since, or the person approved its ship request and no pull request is recorded for that one yet.
-/// Where the forge closed the last one without a merge, none is expected, though Yard Log takes the
-/// record of one all the same, as where the forge opened it again.
+/// since, or the person approved its ship request and no pull request is recorded since. One
+/// recorded before that approval served an earlier one, though the ship request may be the same
+/// block, sent again. Where the forge closed the last one without a merge, none is expected, though
+/// Yard Log takes the record of one all the same, as where the forge opened it again.
 #[must_use]
 pub fn waits_for_merge(log: &YardLog) -> bool {
     log.assembly().is_some_and(|assembly| {
-        let mut pulls = assembly.pulls.iter();
-        let has_none = |request| assembly.pulls.iter().all(|pull| pull.request != request);
+        let pulls = || assembly.pulls.iter();
+        let is_unserved = |(_, approval): (_, &Response)| {
+            let approved = order(&approval.act, approval.key.key());
+            pulls().all(|pull| order(&pull.act, pull.key.key()) < approved)
+        };
         log.is_closed()
             && assembly.is_under_way()
-            && (pulls.any(|pull| open_request(log, pull.number).is_some())
-                || approved_request(log).is_some_and(has_none))
+            && (pulls().any(|pull| open_request(log, pull.number).is_some())
+                || approval(log).is_some_and(is_unserved))
     })
 }
 
@@ -377,8 +382,13 @@ fn open_request(log: &YardLog, number: u64) -> Option<BlockKey> {
 /// The ship request the person approved: the block that passes the gate ship approved. None where
 /// it does not pass, as before the approval or once the person sent the Assembly back.
 fn approved_request(log: &YardLog) -> Option<BlockKey> {
+    approval(log).map(|(block, _)| block.key)
+}
+
+/// The approval that passes the gate ship approved, with the ship request it approved.
+fn approval(log: &YardLog) -> Option<(&Block, &Response)> {
     let gate = GateId::parse(SHIP_APPROVED).expect("the gate of Ship");
-    passing(log, &gate).map(|(block, _)| block.key)
+    passing(log, &gate)
 }
 
 /// Drops the Assembly whose Yard Log is `log` for the person's `reason`, by `agent` at `at`: records
