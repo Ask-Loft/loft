@@ -621,12 +621,12 @@ requirements:
 ## Rules of monitoring bindings
 
 A monitoring binding of `spec/berth.yaml` says how events become one number for a Quality
-Attribute, as `format.md` says. One that these rules report does not apply: it reads no events, so
-the promise it was written for goes unmeasured. A finding stands at the line of the file to put
-right, not at a node's; its `term` is the name of the binding, and its subject the key that
-`qualityAttribute` gives. A suppression with that key silences the rule for every binding of the
-Quality Attribute. None refuses a publish, and a monitored Quality Attribute that no binding reads
-is no finding.
+Attribute, as `format.md` says. One that `V2-015` to `V2-019` report does not apply: it reads no
+events, so the promise it was written for goes unmeasured. A finding stands at the line of that
+file to put right. Its `term` is the name of the binding and its subject the key that
+`qualityAttribute` gives, so a suppression with that key silences the rule for every binding of
+the Quality Attribute. None refuses a publish, and a monitored Quality Attribute that no binding
+reads is no finding.
 
 | Rule | Default | Reports | Usual fix |
 |---|---|---|---|
@@ -635,6 +635,7 @@ is no finding.
 | `V2-017` | warning | A `reading` that the `aggregation` of the Quality Attribute does not take, which for `each` depends on the `kind` of its band: `format.md` lists what takes what | Give the binding a reading that the aggregation takes. Where the reading is the one meant, the promise is worded wrong: change its `aggregation` |
 | `V2-018` | warning | A `unit` of the target that does not agree with the number the reading gives: `share` and `share_over` give `%`, and any other reading is in the unit its measure's name ends in. Units are compared as they are written, so `seconds` agrees with no measure | Read a measure in a unit that agrees, or write the target's unit as `format.md` lists it |
 | `V2-019` | warning | Bindings of one Quality Attribute that do not go together, so that none of them applies: a `window` that differs from that of its first binding in the file, or an `aggregation` that takes both `maximum` and `minimum` and a binding with only one of the two | Give every binding of the Quality Attribute one window, and write the binding with the reading that is missing |
+| `V2-020` | warning | A value listed in `reads` or `counts` that looks like a pattern and is none: `5XX` in capitals, another sign or letter that looks like `x`, or a space or an invisible character beside a pattern. The binding applies, and the value stands for itself alone | Write the pattern with digits and the letter `x`. Where the system does send the value as it is written, suppress the finding with that reason |
 
 The key below is the Note store's own, not its Quality Attribute's.
 
@@ -741,6 +742,30 @@ bindings:
       - dimension: device
         is:
           - phone
+```
+
+The binding below means to leave out the saves that failed, and leaves out none.
+
+```yaml rule=V2-020 path=spec/berth.yaml
+sources:
+  - name: notes-app
+events:
+  - name: note_saved
+    dimensions:
+      - status
+    measures:
+      - name: duration_ms
+bindings:
+  - name: time_to_save
+    qualityAttribute: 00000000-0000-7000-8000-000000000102
+    event: note_saved
+    reading: p95
+    measure: duration_ms
+    window: 24h
+    reads:
+      - dimension: status
+        not:
+          - 5XX
 ```
 
 ## Rules of the term report

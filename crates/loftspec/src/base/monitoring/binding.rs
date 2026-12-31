@@ -192,6 +192,16 @@ pub enum Values {
     Not(Vec<ListedValue>),
 }
 
+impl Values {
+    /// The values listed, whichever way an event matches by them.
+    #[must_use]
+    pub fn listed(&self) -> &[ListedValue] {
+        match self {
+            Self::Is(values) | Self::Not(values) => values,
+        }
+    }
+}
+
 /// One value that an entry lists.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]

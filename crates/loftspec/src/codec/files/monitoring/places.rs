@@ -88,12 +88,17 @@ impl BindingPlaces {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ChoicePlaces {
     pub dimension: Position,
+    /// One for each of the values it lists.
+    pub values: Vec<Position>,
 }
 
 impl ChoicePlaces {
     fn of(choice: &Node) -> Self {
+        // An entry holds one of the two.
+        let listed = items(choice, "is").iter().chain(items(choice, "not"));
         Self {
             dimension: place(choice, "dimension"),
+            values: listed.map(|value| value.position).collect(),
         }
     }
 }

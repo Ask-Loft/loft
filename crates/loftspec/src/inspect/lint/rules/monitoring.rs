@@ -3,10 +3,11 @@
 //! (`V2-015`), whether the declaration declares each name it gives (`V2-016`), whether its reading
 //! and its unit fit the target (`V2-017`, `V2-018`), and whether the bindings of one Quality
 //! Attribute go together (`V2-019`). A binding that they report does not apply, and reads no
-//! events.
+//! events. One more reports a listed value that looks like a pattern and is none (`V2-020`).
 
 mod fit;
 mod names;
+mod patterns;
 mod together;
 
 use crate::base::content::attributes::{QualityAggregation, QualityTarget, VerificationFate};
@@ -79,6 +80,7 @@ pub(super) fn check(context: &Context<'_>, declaration: &SitedDeclaration, out: 
         out.extend(takes_none(context, judged));
         names::check(judged, out);
         fit::check(judged, out);
+        patterns::check(judged, out);
     }
     together::check(&bindings, out);
 }

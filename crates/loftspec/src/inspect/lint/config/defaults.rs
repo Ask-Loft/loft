@@ -423,7 +423,8 @@ impl RuleId {
             | Self::V2016
             | Self::V2017
             | Self::V2018
-            | Self::V2019 => Severity::Warning,
+            | Self::V2019
+            | Self::V2020 => Severity::Warning,
             Self::Sh002
             | Self::Sh005
             | Self::Sh006

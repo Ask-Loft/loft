@@ -5,6 +5,7 @@
 mod attributes;
 mod findings;
 mod names;
+mod patterns;
 mod readings;
 mod together;
 mod units;
@@ -22,12 +23,13 @@ use crate::common::merge::with;
 use crate::common::small_document;
 
 /// The rules that read the declaration.
-const RULES: [RuleId; 5] = [
+const RULES: [RuleId; 6] = [
     RuleId::V2015,
     RuleId::V2016,
     RuleId::V2017,
     RuleId::V2018,
     RuleId::V2019,
+    RuleId::V2020,
 ];
 
 /// A declaration whose every monitoring binding applies over [`document`].
