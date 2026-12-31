@@ -9,7 +9,7 @@
 use serde_json::json;
 use software_plant::Clock;
 
-use super::{approved_to_ship, at_qa, dropped, last_cycle, merged_into_base, pr, says_shipped};
+use super::{approved_to_ship, closed, dropped, last_cycle, merged_into_base, pr, says_shipped};
 use crate::common::EPOCH;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{ASK, Yard, document};
@@ -17,20 +17,10 @@ use crate::yard::assembly::{ASK_AT_ORDER, STARTED, assembly, started};
 
 #[test]
 fn an_assembly_whose_agent_closed_yard_log_is_dropped_at_its_station_keeping_the_agent_s_close() {
-    let recorded = |states: &[&str]| {
-        let yard = approved_to_ship();
-        for state in states {
-            pr(&yard, state, &[]);
-        }
-        yard
-    };
-    for (mut yard, station) in [
-        (at_qa(), "qa"),
-        (recorded(&[]), "ship"),
-        (recorded(&["open"]), "ship"),
-        (recorded(&["open", "closed"]), "ship"),
-    ] {
-        assert!(yard.run(&["close", "--session", "s1"]).status.success());
+    let pull_open = approved_to_ship();
+    pr(&pull_open, "open", &[]);
+    for (mut yard, station) in [(started(), "order"), (pull_open, "ship")] {
+        closed(&yard);
         let closed = yard.read("s1", &[])["yardLog"]["closed"].clone();
         yard.clock = Clock::fixed(EPOCH + 5_000);
         let (output, drop) = dropped(&yard, &["The forge closed it."]);
@@ -55,26 +45,25 @@ fn an_assembly_whose_agent_closed_yard_log_is_dropped_at_its_station_keeping_the
 
 #[test]
 fn a_drop_of_an_assembly_that_has_ended_is_refused_saying_how_and_changes_nothing() {
-    let gone = approved_to_ship();
+    let gone = started();
     dropped(&gone, &["Not wanted."]);
-    let mut merged = approved_to_ship();
-    assert!(merged.run(&["close", "--session", "s1"]).status.success());
+    let mut merged = started();
+    closed(&merged);
     merged_into_base(&mut merged);
     // The drop that meets the merge first records it, and a later one changes nothing.
     let (_, met) = dropped(&merged, &["Not wanted."]);
     says_shipped(&met);
     assert!(assembly(&merged)["merged"].is_object(), "{met}");
-    for (yard, is_shipped) in [(gone, false), (merged, true)] {
+    for (yard, how) in [
+        (gone, "it is dropped already"),
+        (merged, "the Assembly is shipped"),
+    ] {
         let before = snapshot(&yard.scratch.0);
         let (output, refused) = dropped(&yard, &["Not wanted."]);
         assert_eq!(output.status.code(), Some(1), "{refused}");
-        if is_shipped {
-            says_shipped(&refused);
-        } else {
-            assert_eq!(refused["errors"][0]["kind"], "closed", "{refused}");
-            let message = refused["errors"][0]["message"].as_str().unwrap();
-            assert!(message.contains("it is dropped already"), "{message}");
-        }
+        assert_eq!(refused["errors"][0]["kind"], "closed", "{refused}");
+        let message = refused["errors"][0]["message"].as_str().unwrap();
+        assert!(message.contains(how), "{message}");
         assert!(snapshot(&yard.scratch.0) == before, "a file changed");
     }
 }
@@ -114,7 +103,10 @@ fn a_drop_of_a_plain_yard_log_or_with_no_reason_is_refused_and_changes_nothing()
     let message = refused["errors"][0]["message"].as_str().unwrap();
     assert!(message.contains("only an Assembly"), "{message}");
     assert!(snapshot(&plain.scratch.0) == before, "a file changed");
-    let yard = started();
+    // Its agents have all gone unheard, which the refused drop leaves for a later command to record.
+    let mut yard = started();
+    yard.heard(&[("s1", "2026-01-01T00:05:00Z")]);
+    yard.clock = Clock::fixed(EPOCH + 5_000);
     let before = snapshot(&yard.scratch.0);
     let (output, refused) = dropped(&yard, &[]);
     assert_eq!(output.status.code(), Some(1));

@@ -18,9 +18,9 @@ use yardlog::write::ship::{
 };
 use yardlog::{Actor, YardLog};
 
-use super::{approved, merged_pull, pull as forge, refuses};
+use super::{approved, merged_pull, pull as forge, recorded, refuses};
 use crate::assembly::cycles::planned;
-use crate::assembly::{asked, decide, facts, gated, move_to, prove_as, send, try_write};
+use crate::assembly::{asked, decide, facts, gated, move_to, prove, send, try_write};
 use crate::common::{at, context, handle, main_agent};
 
 #[test]
@@ -54,8 +54,7 @@ fn a_pull_request_recorded_before_the_ship_request_is_approved_is_refused_and_no
 
 /// An Assembly at Ship whose pull request is recorded in `state`, sent back to Build since.
 fn sent_back(state: &str) -> YardLog {
-    let mut log = approved();
-    pull(&mut log, &forge(state, 13), &facts()).unwrap();
+    let mut log = recorded(&[state]);
     back(&mut log, &asked("build", "A gap.", 14), &facts()).unwrap();
     log
 }
@@ -129,14 +128,9 @@ fn a_merged_pull_request_records_the_merge_ends_the_cycle_as_merged_and_closes_y
 
 #[test]
 fn a_pull_request_recorded_as_merged_in_yard_log_its_agent_closed_ships_it_keeping_the_close() {
-    let recorded = |state: &str| {
-        let mut log = approved();
-        pull(&mut log, &forge(state, 13), &facts()).unwrap();
-        log
-    };
     for (mut log, recorded_before) in [
-        (recorded("open"), "an open pull request"),
-        (recorded("closed"), "a closed pull request"),
+        (recorded(&["open"]), "an open pull request"),
+        (recorded(&["closed"]), "a closed pull request"),
         (approved(), "none"),
     ] {
         close(&mut log, main_agent(), at(25)).unwrap();
@@ -160,19 +154,12 @@ fn a_pull_request_recorded_as_merged_in_yard_log_its_agent_closed_ships_it_keepi
 
 #[test]
 fn closed_yard_log_waits_for_a_merge_until_its_pull_request_is_recorded_as_closed() {
-    let recorded = |states: &[&str]| {
-        let mut log = approved();
-        for state in states {
-            pull(&mut log, &forge(state, 13), &facts()).unwrap();
-        }
-        log
-    };
     // A new ship request, approved after the first one's pull request was closed, waits for another.
     let approved_again = || {
         let mut log = recorded(&["open", "closed"]);
         back(&mut log, &asked("qa", "A gap.", 14), &facts()).unwrap();
         move_to(&mut log, "ship", "qa", 15);
-        prove_as(&mut log, "proof-again", 15);
+        prove(&mut log, "proof-again", 15);
         let request = json!([gated("again", "ship", "ship-approved", "Ready.")]);
         send(&mut log, &request, 16);
         decide(&mut log, "again", Verdict::Approved, 17, &facts());

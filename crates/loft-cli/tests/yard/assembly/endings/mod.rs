@@ -74,6 +74,13 @@ pub fn recorded(yard: &Yard, args: &[&str]) -> (Output, Value) {
     (output, recorded)
 }
 
+/// Closes the Yard Log of `yard` as session `s1`'s main agent, after asserting that it was closed.
+pub fn closed(yard: &Yard) {
+    let output = yard.run(&["close", "--session", "s1"]);
+    let closed = document("close", &output);
+    assert_eq!(closed["outcome"], "closed", "{closed}");
+}
+
 /// Runs `loft yard close` as session `s1`'s main agent with `--drop` and `extra` arguments.
 pub fn dropped(yard: &Yard, extra: &[&str]) -> (Output, Value) {
     let mut args = vec!["close", "--session", "s1", "--drop"];
@@ -212,18 +219,25 @@ pub fn says_shipped(refused: &Value) {
 /// Asserts that the Yard Log of `yard`, closed before ship approval, refuses a pull request in any
 /// state, changing no file, and names no later record that it would take.
 pub fn takes_no_pull_request(yard: &Yard) {
-    let before = snapshot(&yard.scratch.0);
     let merge = ["--merge-commit", "m5m5m5m"];
     for (state, extra) in [("open", &[][..]), ("closed", &[]), ("merged", &merge)] {
-        let (output, refused) = pr(yard, state, extra);
-        assert_eq!(output.status.code(), Some(1), "{state}");
-        assert_eq!(refused["errors"][0]["kind"], "closed", "{state}: {refused}");
-        let message = refused["errors"][0]["message"].as_str().unwrap();
+        let message = closed_refusal(yard, state, extra);
         assert!(message.contains("takes no pull request"), "{message}");
         assert!(!message.contains("once it is merged"), "{message}");
-        let kept = snapshot(&yard.scratch.0) == before;
-        assert!(kept, "{state}: a file changed");
     }
+}
+
+/// What the closed Yard Log of `yard` says as it refuses the pull request [`pr`] records in `state`
+/// with `extra` arguments, after asserting that it does and changes no file.
+pub fn closed_refusal(yard: &Yard, state: &str, extra: &[&str]) -> String {
+    let before = snapshot(&yard.scratch.0);
+    let (output, refused) = pr(yard, state, extra);
+    assert_eq!(output.status.code(), Some(1), "{state}");
+    assert_eq!(refused["errors"][0]["kind"], "closed", "{state}: {refused}");
+    let kept = snapshot(&yard.scratch.0) == before;
+    assert!(kept, "{state}: a file changed");
+    let message = refused["errors"][0]["message"].as_str().unwrap();
+    message.to_owned()
 }
 
 /// The last cycle of the Assembly a read gives.

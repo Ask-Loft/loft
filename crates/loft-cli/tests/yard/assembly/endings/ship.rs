@@ -10,14 +10,14 @@ use serde_json::json;
 use software_plant::Clock;
 
 use super::{
-    approved_to_ship, at_qa, dropped, fast_forwarded, last_cycle, merged_by, merged_into_base, pr,
-    read_at, recorded, says_shipped, takes_no_pull_request,
+    approved_to_ship, at_qa, closed, closed_refusal, dropped, fast_forwarded, last_cycle,
+    merged_by, merged_into_base, pr, read_at, recorded, says_shipped, takes_no_pull_request,
 };
 use crate::common::EPOCH;
 use crate::common::snapshot::snapshot;
 use crate::common::stderr;
 use crate::common::yard::{Yard, block, document};
-use crate::yard::assembly::{ASK_AT_ORDER, STARTED, assembly, gate_states};
+use crate::yard::assembly::{ASK_AT_ORDER, STARTED, assembly, gate_states, started};
 
 /// The address of the pull request [`pr`] records.
 const URL: &str = "https://forge.example/shelf/pull/7";
@@ -180,16 +180,10 @@ fn an_assembly_whose_agent_closed_yard_log_with_its_pull_request_open_ships_on_i
 /// The pull request in `state` is refused by the Yard Log of `yard`, which its agent closed; the
 /// refusal says what that Yard Log takes, and changes no file.
 fn refused_as_closed(yard: &Yard, state: &str) {
-    let before = snapshot(&yard.scratch.0);
-    let (output, refused) = pr(yard, state, &[]);
-    assert_eq!(output.status.code(), Some(1), "{state}");
-    assert_eq!(refused["errors"][0]["kind"], "closed", "{refused}");
-    let message = refused["errors"][0]["message"].as_str().unwrap();
+    let message = closed_refusal(yard, state, &[]);
     let taken = "Yard Log is closed, and takes only the record of the merge or the closing of a \
                  pull request recorded as `open`";
     assert!(message.contains(taken), "{message}");
-    let kept = snapshot(&yard.scratch.0) == before;
-    assert!(kept, "{state}: a refusal changed a file");
 }
 
 #[test]
@@ -197,7 +191,7 @@ fn an_open_pull_request_the_forge_closed_is_recorded_in_yard_log_its_agent_close
  {
     let mut yard = approved_to_ship();
     pr(&yard, "open", &[]);
-    assert!(yard.run(&["close", "--session", "s1"]).status.success());
+    closed(&yard);
     let before = yard.read("s1", &[]);
     yard.clock = Clock::fixed(EPOCH + 5_000);
     let (output, recorded) = pr(&yard, "closed", &[]);
@@ -240,34 +234,27 @@ fn briefed(yard: &Yard, said: &[&str]) {
     }
 }
 
-/// The agent of `yard` closes its Yard Log.
-fn closed(yard: &Yard) {
-    assert!(yard.run(&["close", "--session", "s1"]).status.success());
-}
-
 #[test]
 fn the_briefing_of_yard_log_an_agent_closed_while_its_assembly_waits_for_its_merge_says_to_record_it()
  {
-    let waiting = [approved_to_ship(), approved_to_ship(), approved_to_ship()];
-    for yard in &waiting[1..] {
-        pr(yard, "open", &[]);
-    }
+    let sent_back = approved_to_ship();
+    pr(&sent_back, "open", &[]);
     let to_build = ["--to", "build", "--reason", "Review found a gap."];
     let args = [&["assembly", "back", "--session", "s1"], &to_build[..]].concat();
-    assert!(waiting[2].run(&args).status.success(), "sent back");
-    for yard in &waiting {
-        closed(yard);
-        briefed(yard, &[WAITS, OR_CLOSED]);
-        let (output, shipped) = pr(yard, "merged", &["--merge-commit", "m5m5m5m"]);
+    assert!(sent_back.run(&args).status.success(), "sent back");
+    for yard in [approved_to_ship(), sent_back] {
+        closed(&yard);
+        briefed(&yard, &[WAITS, OR_CLOSED]);
+        let (output, shipped) = pr(&yard, "merged", &["--merge-commit", "m5m5m5m"]);
         assert!(output.status.success(), "{shipped}");
-        briefed(yard, &[TAKES_NOTHING]);
+        briefed(&yard, &[TAKES_NOTHING]);
     }
 }
 
 #[test]
 fn the_briefing_of_closed_yard_log_whose_assembly_waits_for_no_merge_says_it_can_still_be_dropped()
 {
-    let before_approval = at_qa();
+    let before_approval = started();
     closed(&before_approval);
     let pull_closed = approved_to_ship();
     pr(&pull_closed, "open", &[]);
@@ -284,16 +271,17 @@ fn the_briefing_of_closed_yard_log_whose_assembly_waits_for_no_merge_says_it_can
 
 #[test]
 fn the_briefing_of_closed_yard_log_whose_assembly_has_ended_asks_for_no_merge_and_no_drop() {
-    let dropped_after_approval = approved_to_ship();
-    let (output, drop) = dropped(&dropped_after_approval, &["The shelf is no longer wanted."]);
-    assert!(output.status.success(), "{drop}");
-    briefed(&dropped_after_approval, &[TAKES_NOTHING]);
     // The base branch took it in though its ship request was never approved.
-    let mut merged = at_qa();
-    closed(&merged);
-    merged_into_base(&mut merged);
-    briefed(&merged, &[TAKES_NOTHING]);
-    assert_eq!(assembly(&merged)["state"], "shipped");
+    let agent_closed = started();
+    closed(&agent_closed);
+    // Its merge closed it, and is left to the agent to record from the forge.
+    let pull_open = approved_to_ship();
+    pr(&pull_open, "open", &[]);
+    for mut yard in [agent_closed, pull_open] {
+        merged_into_base(&mut yard);
+        briefed(&yard, &[TAKES_NOTHING]);
+        assert_eq!(assembly(&yard)["state"], "shipped");
+    }
 }
 
 #[test]

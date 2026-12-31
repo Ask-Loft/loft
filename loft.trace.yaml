@@ -36896,46 +36896,46 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/endings/drop.rs"
         name: "an_assembly_whose_agent_closed_yard_log_is_dropped_ending_its_cycle_and_keeping_the_close"
-        body: 709e30552f3d68c4cc657baaf65a315224aec591b50d14c344127e6dec05b4fc
+        body: d58dfdb438125110fc10aae397f2f332e4a7fd814b5ee9a4710e78de5e1f60bc
       - file: "crates/loft-cli/tests/yard/assembly/endings/drop.rs"
         name: "an_assembly_whose_agent_closed_yard_log_is_dropped_at_its_station_keeping_the_agent_s_close"
-        body: a27cfff53b8c894db9c66f8c57a256ef8d8a943ca8052d36882e619ea1fee1c8
+        body: 10592a876861074d61aacb249cbfe238173a179fdb33132f17ee258422700d43
   - node: 01a2caf0-4161-7477-a603-5ea5e724cfe2
     reviewed: 6dbcaa51a59d034f3d2f39c5c97f5a4d27ef7ab8562bc038cc2ff970e5cf1e38
     tests:
       - file: "crates/yardlog/tests/assembly/endings/drop.rs"
         name: "an_assembly_whose_agent_closed_yard_log_is_dropped_ending_its_cycle_and_keeping_the_close"
-        body: 709e30552f3d68c4cc657baaf65a315224aec591b50d14c344127e6dec05b4fc
+        body: d58dfdb438125110fc10aae397f2f332e4a7fd814b5ee9a4710e78de5e1f60bc
       - file: "crates/loft-cli/tests/yard/assembly/endings/drop.rs"
         name: "an_assembly_whose_agent_closed_yard_log_is_dropped_at_its_station_keeping_the_agent_s_close"
-        body: a27cfff53b8c894db9c66f8c57a256ef8d8a943ca8052d36882e619ea1fee1c8
+        body: 10592a876861074d61aacb249cbfe238173a179fdb33132f17ee258422700d43
   - node: 01a2caf0-4161-7477-a603-5ea6c3a3b434
     reviewed: 92253f8dbc8c9977d023ff8ee91eafe038affa08e50060d5d01f8c37d0ce6ba5
     tests:
       - file: "crates/yardlog/tests/assembly/endings/drop.rs"
         name: "an_assembly_whose_agent_closed_yard_log_is_dropped_ending_its_cycle_and_keeping_the_close"
-        body: 709e30552f3d68c4cc657baaf65a315224aec591b50d14c344127e6dec05b4fc
+        body: d58dfdb438125110fc10aae397f2f332e4a7fd814b5ee9a4710e78de5e1f60bc
       - file: "crates/loft-cli/tests/yard/assembly/endings/drop.rs"
         name: "an_assembly_whose_agent_closed_yard_log_is_dropped_at_its_station_keeping_the_agent_s_close"
-        body: a27cfff53b8c894db9c66f8c57a256ef8d8a943ca8052d36882e619ea1fee1c8
+        body: 10592a876861074d61aacb249cbfe238173a179fdb33132f17ee258422700d43
   - node: 01a2caf0-4161-7477-a603-5ea73539af09
     reviewed: 0dea151ea7ece0dcb1fa8805c5ed453894cf5f920ef1508f3e865991f20a756e
     tests:
       - file: "crates/yardlog/tests/assembly/endings/drop.rs"
         name: "an_assembly_whose_agent_closed_yard_log_is_dropped_ending_its_cycle_and_keeping_the_close"
-        body: 709e30552f3d68c4cc657baaf65a315224aec591b50d14c344127e6dec05b4fc
+        body: d58dfdb438125110fc10aae397f2f332e4a7fd814b5ee9a4710e78de5e1f60bc
       - file: "crates/loft-cli/tests/yard/assembly/endings/drop.rs"
         name: "an_assembly_whose_agent_closed_yard_log_is_dropped_at_its_station_keeping_the_agent_s_close"
-        body: a27cfff53b8c894db9c66f8c57a256ef8d8a943ca8052d36882e619ea1fee1c8
+        body: 10592a876861074d61aacb249cbfe238173a179fdb33132f17ee258422700d43
   - node: 01a2caf0-4161-7477-a603-5ea8cd7dec19
     reviewed: 4731a304119b97d7da1dcbeece8b13a809473932f5aeaa5ab567213f75237acc
     tests:
       - file: "crates/yardlog/tests/assembly/endings/drop.rs"
         name: "an_assembly_whose_agent_closed_yard_log_is_dropped_ending_its_cycle_and_keeping_the_close"
-        body: 709e30552f3d68c4cc657baaf65a315224aec591b50d14c344127e6dec05b4fc
+        body: d58dfdb438125110fc10aae397f2f332e4a7fd814b5ee9a4710e78de5e1f60bc
       - file: "crates/loft-cli/tests/yard/assembly/endings/drop.rs"
         name: "an_assembly_whose_agent_closed_yard_log_is_dropped_at_its_station_keeping_the_agent_s_close"
-        body: a27cfff53b8c894db9c66f8c57a256ef8d8a943ca8052d36882e619ea1fee1c8
+        body: 10592a876861074d61aacb249cbfe238173a179fdb33132f17ee258422700d43
   - node: 01a23be9-04b6-7011-83c3-f7a1cff9a756
     reviewed: 9a2d40d264d473fce7ba6c720435511249fa20feea1ae31f75b0ca7c588e6893
     tests:
@@ -36962,7 +36962,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/endings/drop.rs"
         name: "the_closing_of_its_pull_request_is_the_only_record_a_dropped_assembly_takes"
-        body: 7b275a34e50840f7008b15a76a2a2949dc2c7b1ddac65084e49c400911091862
+        body: 6676aea7835aca0e732ffaf9108a1afc9c501c9cad0749003da44c53b3f5acc8
       - file: "crates/loft-cli/tests/yard/assembly/endings/drop.rs"
         name: "the_closing_of_its_pull_request_is_the_only_record_a_dropped_assembly_takes"
         body: 9819ab6a00eb6281ebeb5d26f7b1259eb916e689996aebab67d84ec7a59e0292
@@ -36974,7 +36974,7 @@ links:
         body: 10d899f70c6c7885d0e753a7295aea843f7f74a044dcb7d9ffe9172e00333629
       - file: "crates/loft-cli/tests/yard/assembly/endings/drop.rs"
         name: "a_drop_of_a_plain_yard_log_or_with_no_reason_is_refused_and_changes_nothing"
-        body: a569851a0b732484d407ea837f576ce40c2edc172f3601fa15b974f24966117f
+        body: 3a31a2351af08709193805b7ae6c8ba920899223ab98a95a717bad0cb3208e68
   - node: 01a23be9-04b6-7011-83c3-f7a9122df0bc
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
@@ -36983,7 +36983,7 @@ links:
         body: 10d899f70c6c7885d0e753a7295aea843f7f74a044dcb7d9ffe9172e00333629
       - file: "crates/loft-cli/tests/yard/assembly/endings/drop.rs"
         name: "a_drop_of_a_plain_yard_log_or_with_no_reason_is_refused_and_changes_nothing"
-        body: a569851a0b732484d407ea837f576ce40c2edc172f3601fa15b974f24966117f
+        body: 3a31a2351af08709193805b7ae6c8ba920899223ab98a95a717bad0cb3208e68
   - node: 01a2caf0-4161-7477-a603-5eaa3f004c9a
     reviewed: 34c48ef0b882aaa169fe802024f9d64ce4595bd45053b9556812de3c01ac4755
     tests:
@@ -36992,7 +36992,7 @@ links:
         body: f64d44830fd2307e46349b6e12b8d127d7cc5242bdae2f369ba5a53fe366fd32
       - file: "crates/loft-cli/tests/yard/assembly/endings/drop.rs"
         name: "a_drop_of_an_assembly_that_has_ended_is_refused_saying_how_and_changes_nothing"
-        body: a69391290d30ad8764200c92f7b7d849b73a5d9567c02fb402ada657d024af16
+        body: 71ff983247e393158de3755cfca8e96d4730538c43f330bc6b793a63c87c018f
   - node: 01a23be7-429d-77c1-ae82-145e539dcf54
     reviewed: 0d2f5bf9436a9ebdc8c146c44b5fe0826efeaec5458278dc929c3afccea61a03
     tests:
@@ -37703,7 +37703,7 @@ links:
         body: 890090a45365808e83b0a9a880a9e5cacda880240b86745ae305ed8ad8771659
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "an_open_pull_request_the_forge_closed_is_recorded_in_yard_log_its_agent_closed_keeping_the_close"
-        body: 34bba62d3eac9d04c7c147e5ae39cce2b91ae441d33c4c0a5b0800af5bd2fc13
+        body: 5b5175112ffd88313eb98888e474af71138b469f2d1b6e0d5bdc1c9d091eaeba
   - node: 01a2caf0-4161-7477-a603-5eac98f29560
     reviewed: 28e70ba9684178a98ccc345d5b00752a55aff2424c475e8722df2f168f78bfc7
     tests:
@@ -37712,7 +37712,7 @@ links:
         body: ea33854488384095aae792db3d7d30904197c003af0dff6d83374c4068bdf4ae
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "an_open_pull_request_the_forge_closed_is_recorded_in_yard_log_its_agent_closed_keeping_the_close"
-        body: 34bba62d3eac9d04c7c147e5ae39cce2b91ae441d33c4c0a5b0800af5bd2fc13
+        body: 5b5175112ffd88313eb98888e474af71138b469f2d1b6e0d5bdc1c9d091eaeba
   - node: 01a278f2-4c35-7293-b39e-09a55bd50b3b
     reviewed: 425355bf9cb6a8f3daec1efbf748062f4268e1852301ed70cef1f985065c75f2
     tests:
@@ -38204,7 +38204,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/endings/ship.rs"
         name: "a_pull_request_recorded_as_merged_in_yard_log_its_agent_closed_ships_it_keeping_the_close"
-        body: 59d41cb560ccbff9c01e5300b8db99482ab1abf9a326475b28b263bbb9365a7f
+        body: a9aea2981330e46d640a76870e5687bd5ddab047f73ed906b6343bd84a2c4e0d
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "an_assembly_whose_agent_closed_yard_log_with_its_pull_request_open_ships_on_its_merge"
         body: f53b7cfd0cbff1ac31ac8da253132f0d390d1c931c013ac2709426a33f746cd6
@@ -38213,7 +38213,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/endings/ship.rs"
         name: "a_pull_request_recorded_as_merged_in_yard_log_its_agent_closed_ships_it_keeping_the_close"
-        body: 59d41cb560ccbff9c01e5300b8db99482ab1abf9a326475b28b263bbb9365a7f
+        body: a9aea2981330e46d640a76870e5687bd5ddab047f73ed906b6343bd84a2c4e0d
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "an_assembly_whose_agent_closed_yard_log_with_its_pull_request_open_ships_on_its_merge"
         body: f53b7cfd0cbff1ac31ac8da253132f0d390d1c931c013ac2709426a33f746cd6
@@ -39317,7 +39317,7 @@ links:
         body: 6478a88d3261c45d8acf6be1f1c9ce1d31f672c19e934f86f1aed283006c9295
       - file: "crates/loft-cli/tests/yard/assembly/endings/idle.rs"
         name: "a_drop_records_the_interruption_it_ended_once_whether_or_not_an_agent_closed_yard_log_before"
-        body: 3de4d5e6828307b37a60492336115fdb1aca01a5e164b3612824f2b51019861a
+        body: 44a14b28a95ed8c7dad692128161059ddb3de5e65e382dcaecb72a63630480b9
   - node: 01a23da4-e4df-70ac-ab2e-02722498a02a
     reviewed: 4b7c2a45d0298e8b60952187545a198321e0437772ade384f09c217d32f21cf7
     tests:
@@ -40934,34 +40934,34 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "the_briefing_of_yard_log_an_agent_closed_while_its_assembly_waits_for_its_merge_says_to_record_it"
-        body: 811071075c69268bba7871b3b81e87057f39a6f23a5fe22c5bfe46b8298458a2
+        body: 73281a44e1bc18982c33c3330e70a3434039bedc585a69e48ea5af57f8821f12
       - file: "crates/yardlog/tests/assembly/endings/ship.rs"
         name: "closed_yard_log_waits_for_a_merge_until_its_pull_request_is_recorded_as_closed"
-        body: 6b46adf7b54fbe2fd530b65068f57195d37b265d212efe0947324b8576139fca
+        body: f1bf80aa68b6ba775d70c38a196200e84a8c950b4d3edc3fa73f059f9beba6f0
   - node: 01a2caf0-4163-7504-9bb8-6aaf216aee76
     reviewed: 59ac714c4ed49b417abd454c0a61e6de04aca2e184c6095640459ebff866165b
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "the_briefing_of_yard_log_an_agent_closed_while_its_assembly_waits_for_its_merge_says_to_record_it"
-        body: 811071075c69268bba7871b3b81e87057f39a6f23a5fe22c5bfe46b8298458a2
+        body: 73281a44e1bc18982c33c3330e70a3434039bedc585a69e48ea5af57f8821f12
   - node: 01a2caf0-4163-7504-9bb8-6ab034c47267
     reviewed: d533fa4e5373e0516a24df717d0c87634285ae4677100c67580f5b9866647768
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "the_briefing_of_closed_yard_log_whose_assembly_waits_for_no_merge_says_it_can_still_be_dropped"
-        body: f38fc1cd1163be4c2be2212848d18dceb625dbf7d4b2790a0bed9acccbdd7670
+        body: bb49d4675bfb0afe28740548d402a6531fad16771be353232a010241f1434893
       - file: "crates/yardlog/tests/assembly/endings/ship.rs"
         name: "closed_yard_log_waits_for_a_merge_until_its_pull_request_is_recorded_as_closed"
-        body: 6b46adf7b54fbe2fd530b65068f57195d37b265d212efe0947324b8576139fca
+        body: f1bf80aa68b6ba775d70c38a196200e84a8c950b4d3edc3fa73f059f9beba6f0
   - node: 01a2caf0-4163-7504-9bb8-6ab156b3c9eb
     reviewed: 733b12370ef50147b8198c082b55cfbe34e3082d0c79f49d812985e1aa934b65
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "the_briefing_of_closed_yard_log_whose_assembly_waits_for_no_merge_says_it_can_still_be_dropped"
-        body: f38fc1cd1163be4c2be2212848d18dceb625dbf7d4b2790a0bed9acccbdd7670
+        body: bb49d4675bfb0afe28740548d402a6531fad16771be353232a010241f1434893
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "the_briefing_of_closed_yard_log_whose_assembly_has_ended_asks_for_no_merge_and_no_drop"
-        body: 669b4cca6a2afb6cc1a70172b73cd73df506f4cc6330b72a9f4d09559625a026
+        body: 0d4e9226de02ef1321b313be34a83b79d0feefced196497d2bb77110fe0d806b
   - node: 01a182b6-3c59-766a-a80e-37e925896ef9
     reviewed: f814073b351143f67aac346e32d86435b7275935b7f3354af82142cb126976f1
     tests:

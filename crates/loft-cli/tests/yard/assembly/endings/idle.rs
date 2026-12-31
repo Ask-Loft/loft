@@ -7,12 +7,13 @@ use serde_json::Value;
 use software_plant::Clock;
 
 use super::{
-    approved_to_ship, dropped, last_cycle, merged_by, on_its_base, page_read, paths, pr, publish,
-    read_at,
+    approved_to_ship, closed, dropped, last_cycle, merged_by, on_its_base, page_read, paths, pr,
+    publish, read_at,
 };
 use crate::common::EPOCH;
 use crate::common::served::hear;
 use crate::common::yard::{Yard, document};
+use crate::yard::assembly::started;
 
 /// When session `s1` was last heard: 300 seconds after the epoch the Assembly was made at.
 const HEARD: &str = "2026-01-01T00:05:00Z";
@@ -30,14 +31,13 @@ fn left_idle() -> Yard {
 /// Asserts that the Assembly `read` gives was at work until [`HEARD`], and paused by one
 /// interruption, which the record of the merge recorded, from then until [`MERGED`].
 fn paused_until_the_merge(read: &Value) {
-    let assembly = paused_until_it_ended(read, "merged");
-    let resumed = &assembly["pauses"][0]["resumed"];
-    assert_eq!(resumed["act"], assembly["merged"]["act"]);
+    paused_until_it_ended(read, "merged");
 }
 
-/// Asserts that the Assembly `read` gives ended as `how` at [`MERGED`], at work until [`HEARD`]
-/// and paused by one interruption from then on, and gives the Assembly.
-fn paused_until_it_ended<'a>(read: &'a Value, how: &str) -> &'a Value {
+/// Asserts that the Assembly `read` gives ended as `how`, `merged` or `dropped`, at [`MERGED`], at
+/// work until [`HEARD`] and paused from then on by one interruption, which the record of its end
+/// recorded.
+fn paused_until_it_ended(read: &Value, how: &str) {
     let assembly = &read["yardLog"]["assembly"];
     let ship = last_cycle(read);
     assert_eq!(ship["end"]["how"], how, "{assembly}");
@@ -47,20 +47,18 @@ fn paused_until_it_ended<'a>(read: &'a Value, how: &str) -> &'a Value {
     assert_eq!(pauses.len(), 1, "{assembly}");
     assert_eq!(pauses[0]["cause"], "interruption");
     assert_eq!(pauses[0]["since"], HEARD);
-    assembly
+    assert_eq!(pauses[0]["resumed"]["act"], assembly[how]["act"]);
 }
 
 #[test]
 fn a_drop_records_the_interruption_it_ended_once_whether_or_not_an_agent_closed_yard_log_before() {
     for closed_first in [false, true] {
-        let mut yard = left_idle();
+        let mut yard = started();
         if closed_first {
             yard.clock = Clock::fixed(EPOCH + 200);
-            let closed = document("close", &yard.run(&["close", "--session", "s1"]));
-            assert_eq!(closed["outcome"], "closed", "{closed}");
-            // Closing is heard too, so the last beat is told again.
-            yard.heard(&[("s1", HEARD)]);
+            closed(&yard);
         }
+        yard.heard(&[("s1", HEARD)]);
         yard.clock = Clock::fixed(EPOCH + MERGED);
         let (output, drop) = dropped(&yard, &["Not wanted."]);
         assert!(output.status.success(), "{drop}");

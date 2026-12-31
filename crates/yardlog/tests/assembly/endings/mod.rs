@@ -24,7 +24,7 @@ use crate::merge::three_way::as_git_merges;
 pub fn approved() -> YardLog {
     let mut log = planned();
     move_to(&mut log, "build", "qa", 9);
-    prove(&mut log, 9);
+    prove(&mut log, "proof", 9);
     send(
         &mut log,
         &json!([gated("ship-request", "ship", "ship-approved", "Ready.")]),
@@ -32,6 +32,15 @@ pub fn approved() -> YardLog {
     );
     decide(&mut log, "ship-request", Verdict::Approved, 11, &facts());
     move_to(&mut log, "qa", "ship", 12);
+    log
+}
+
+/// An [`approved`] Assembly whose pull request numbered 7 is recorded in each of `states` in turn.
+pub fn recorded(states: &[&str]) -> YardLog {
+    let mut log = approved();
+    for state in states {
+        record(&mut log, &pull(state, 13), &facts()).unwrap();
+    }
     log
 }
 

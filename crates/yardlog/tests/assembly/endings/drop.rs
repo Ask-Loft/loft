@@ -14,9 +14,9 @@ use yardlog::record::assembly::Ending;
 use yardlog::record::line::StationId;
 use yardlog::write::Refusal;
 use yardlog::write::respond::{self, Refused, Reply, close};
-use yardlog::write::ship::{Undropped, Unshipped, drop, pull};
+use yardlog::write::ship::{Undropped, Unshipped, drop, pull, waits_for_merge};
 
-use super::{approved, merged_pull, pull as forge};
+use super::{approved, merged_pull, pull as forge, recorded};
 use crate::assembly::cycles::planned;
 use crate::assembly::{facts, send, try_write};
 use crate::common::{at, context, handle, main_agent, person, planned as plain};
@@ -50,13 +50,6 @@ fn a_drop_closes_yard_log_withdrawing_its_submissions_and_keeps_the_reason_the_h
 
 #[test]
 fn an_assembly_whose_agent_closed_yard_log_is_dropped_ending_its_cycle_and_keeping_the_close() {
-    let recorded = |states: &[&str]| {
-        let mut log = approved();
-        for state in states {
-            pull(&mut log, &forge(state, 13), &facts()).unwrap();
-        }
-        log
-    };
     for (mut log, station, closed_at) in [
         (planned(), "build", "before the ship request was approved"),
         (approved(), "ship", "with no pull request"),
@@ -78,6 +71,7 @@ fn an_assembly_whose_agent_closed_yard_log_is_dropped_ending_its_cycle_and_keepi
         let standing = standing(&log, false).unwrap();
         assert_eq!(standing.state, State::Dropped, "{closed_at}");
         assert_eq!(standing.station.map(StationId::as_str), Some(station));
+        assert!(!waits_for_merge(&log), "{closed_at}: dropped");
     }
 }
 
@@ -141,8 +135,7 @@ fn writes_and_answers_to_a_dropped_assembly_are_refused_as_for_closed_yard_log()
 
 #[test]
 fn the_closing_of_its_pull_request_is_the_only_record_a_dropped_assembly_takes() {
-    let mut open = approved();
-    pull(&mut open, &forge("open", 13), &facts()).unwrap();
+    let open = recorded(&["open"]);
     let mut agent_closed = open.clone();
     close(&mut agent_closed, main_agent(), at(13)).unwrap();
     for mut log in [open, agent_closed] {

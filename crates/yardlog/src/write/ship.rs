@@ -142,13 +142,11 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
     let (approved, open) = (approved_request(log), open_request(log, pull.number));
     let shipped = assembly.merged.is_some() || pull.shown.is_some();
     let by_forge = source(assembly) == MergeSource::Forge;
-    let follows = shipped
-        && match pull.state {
-            PullState::Merged => !by_forge,
-            PullState::Closed => open.is_some(),
-            PullState::Open => false,
-        };
     let ended = open.filter(|_| pull.state != PullState::Open);
+    let follows = match pull.state {
+        PullState::Merged => !by_forge,
+        PullState::Open | PullState::Closed => ended.is_some(),
+    };
     let request = if assembly.dropped.is_some() {
         if pull.state != PullState::Closed {
             return Err(Unshipped::Dropped);
@@ -266,11 +264,12 @@ pub type Shown = (Seen, Option<String>);
 #[must_use]
 pub fn waits_for_merge(log: &YardLog) -> bool {
     log.assembly().is_some_and(|assembly| {
-        let pulls = || assembly.pulls.iter();
-        let open = pulls().any(|pull| open_request(log, pull.number).is_some());
-        let has_none = |request| pulls().all(|pull| pull.request != request);
-        let to_come = open || approved_request(log).is_some_and(has_none);
-        log.is_closed() && assembly.is_under_way() && to_come
+        let mut pulls = assembly.pulls.iter();
+        let has_none = |request| assembly.pulls.iter().all(|pull| pull.request != request);
+        log.is_closed()
+            && assembly.is_under_way()
+            && (pulls.any(|pull| open_request(log, pull.number).is_some())
+                || approved_request(log).is_some_and(has_none))
     })
 }
 

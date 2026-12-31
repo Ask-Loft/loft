@@ -182,21 +182,27 @@ struct Section {
     lines: Vec<String>,
 }
 
-/// What closed Yard Log `log` still takes: where its Assembly waits for its merge, the record of
-/// that merge or of its pull request's closing; else nothing but the person's drop of an Assembly
-/// that has not ended.
-fn closed(log: &YardLog) -> &'static str {
+/// What Yard Log `log`, given as closed, still takes: where its Assembly waits for its merge, the
+/// record of that merge or of its pull request's closing; else nothing but the person's drop of an
+/// Assembly that has not ended. Yard Log given as closed though it is open is one whose Assembly the
+/// base branch holds, which takes no drop.
+fn closed(log: &YardLog) -> String {
     if ship::waits_for_merge(log) {
-        "Yard Log is closed, and the Assembly waits for its merge: once its pull request is \
-         merged, record it as merged, with its merge commit, which closed Yard Log still takes. \
-         Where the forge closed a pull request recorded as `open` without a merge, record it as \
-         `closed` instead."
-    } else if log.assembly().is_some_and(Assembly::is_under_way) {
-        "Yard Log is closed: it takes no more writes, so more work goes on a branch of its own. \
-         Its Assembly has not ended: the person can still drop it, with a reason."
-    } else {
-        "Yard Log is closed: it takes no more writes, so more work goes on a branch of its own."
+        return "Yard Log is closed, and the Assembly waits for its merge: once its pull request \
+                is merged, record it as merged, with its merge commit, which closed Yard Log still \
+                takes. Where the forge closed a pull request recorded as `open` without a merge, \
+                record it as `closed` instead."
+            .to_owned();
     }
+    let droppable = log.is_closed() && log.assembly().is_some_and(Assembly::is_under_way);
+    format!(
+        "Yard Log is closed: it takes no more writes, so more work goes on a branch of its own.{}",
+        if droppable {
+            " Its Assembly has not ended: the person can still drop it, with a reason."
+        } else {
+            ""
+        }
+    )
 }
 
 /// The text of the briefing on Yard Log `log`, whose `fields` it gives.
@@ -214,7 +220,7 @@ fn text(fields: &Value, at: &Where, log: &YardLog) -> String {
         "Yard Log is committed with the work: commit `.yard/` beside it.".to_owned()
     });
     if at.closed {
-        head.push(closed(log).to_owned());
+        head.push(closed(log));
         return clipped(&head.join("\n"), LIMIT);
     }
     head.push(format!(
