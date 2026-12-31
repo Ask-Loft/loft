@@ -57658,6 +57658,9 @@ links:
         name: "a call that closes a Yard Log runs after 5 seconds where no post is answered, and says what the Yard Log leaves out"
         body: a1e054c776b6c8ed4fa937343b8616184e97f04ccf98c1a7024623d752e56a51
       - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "what is left out as a post by halves goes on counts no event posted, and one dropped once"
+        body: a7ddd2e5959176f45ca486dd233fab3e93ea6679a9ff0452d2c60465693bcdc0
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
         name: "no notice is given where the call closed nothing"
         body: 1ece70e854fcc0bbe51bb858c0083505953b3dbe54cbb301ea692faba2bb871a
   - node: 01a2cbf2-6694-7035-b7d0-4b01c0cbd276

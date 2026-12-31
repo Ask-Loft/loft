@@ -1,6 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
-import { closesLog } from '../../hooks/adapter/events/closing'
+import { closesLog, postBeforeClosing } from '../../hooks/adapter/events/closing'
+import { relaying, turns } from './relay'
 import { deferred, eventPosts, observed, start, subOf, world, type Engine, type World } from '../yard-world'
 
 type Call = Record<string, unknown> & { tool: string }
@@ -184,6 +185,24 @@ test('a call that closes a Yard Log runs after 5 seconds where no post is answer
   expect(w.state.toasts).toHaveLength(1)
   expect(w.state.toasts[0]).toContain('2 events')
   expect(w.state.toasts[0]).toContain('no page server answered within 5 seconds')
+})
+
+test('what is left out as a post by halves goes on counts no event posted, and one dropped once', async () => {
+  // The relay takes the first half, then finds the observation Claude Code refuses, and hangs after it.
+  const { $, box, good, taken } = relaying([], new Set(['guarded']))
+  for (const turn of ['t1', 't2', 'guarded', 't3']) good(turn, 'request')
+  const run = $.process.run
+  Object.assign($.process, {
+    run: async (...call: Parameters<typeof run>) => (box.dropped > 0 ? new Promise<never>(() => {}) : run(...call)),
+  })
+  let expire!: () => void
+  Object.assign($.clock, { after: (_ms: number, then: () => void) => ((expire = then), { cancel: () => {} }) })
+  const left = postBeforeClosing($, box, Promise.resolve())
+  while (box.dropped === 0) await Promise.resolve()
+  expect(turns(taken)).toEqual(['t1', 't2'])
+  expire()
+  // The one dropped, and the last, whose post is under way.
+  expect(await left).toMatchObject({ events: 2, requests: 2 })
 })
 
 test('where the page server takes nothing the call runs at once, and a notice gives the events and requests left out and why', async ($, on) => {
