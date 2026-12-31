@@ -150,6 +150,7 @@ fn the_assembly_skill_tells_the_agent_to_record_a_pull_request_closed_unmerged_a
  {
     says(&[
         "Where the forge closed the pull request without a merge, record it as `closed` and ask the person\n  how the Assembly goes on",
+        "while its Yard Log is open, sent back to an earlier",
     ]);
 }
 

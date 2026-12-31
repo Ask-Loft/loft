@@ -12,7 +12,7 @@ use super::{
 };
 use crate::common::EPOCH;
 use crate::common::served::hear;
-use crate::common::yard::{Yard, document};
+use crate::common::yard::Yard;
 use crate::yard::assembly::started;
 
 /// When session `s1` was last heard: 300 seconds after the epoch the Assembly was made at.
@@ -90,8 +90,7 @@ fn a_session_heard_again_after_the_merge_changes_nothing_of_the_interruption_the
 fn a_session_heard_again_on_closed_yard_log_before_its_merge_changes_nothing_of_the_interruption() {
     let mut yard = left_idle();
     yard.clock = Clock::fixed(EPOCH + 200);
-    let closed = document("close", &yard.run(&["close", "--session", "s1"]));
-    assert_eq!(closed["outcome"], "closed", "{closed}");
+    closed(&yard);
     hear(&mut yard, "s1", 20_000);
     merged_by(&mut yard, "5e5e5e5", EPOCH + MERGED);
     paused_until_the_merge(&read_at(&mut yard, MERGED + 110));

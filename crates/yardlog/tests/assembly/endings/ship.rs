@@ -5,6 +5,7 @@
 //! shipped unless it is dropped.
 
 use serde_json::json;
+use yardlog::Actor;
 use yardlog::assembly::gates::{GateState, state};
 use yardlog::assembly::standing::{State, standing};
 use yardlog::record::assembly::Ending;
@@ -16,9 +17,8 @@ use yardlog::write::respond::close;
 use yardlog::write::ship::{
     MergeSource, Pull, PullState, Unshipped, closed_by_seen_merge, pull, source, waits_for_merge,
 };
-use yardlog::{Actor, YardLog};
 
-use super::{approved, merged_pull, pull as forge, recorded, refuses};
+use super::{approved, merged_pull, pull as forge, recorded, refuses, sent_back};
 use crate::assembly::cycles::planned;
 use crate::assembly::{asked, decide, facts, gated, move_to, prove, send, try_write};
 use crate::common::{at, context, handle, main_agent};
@@ -50,13 +50,6 @@ fn a_pull_request_recorded_before_the_ship_request_is_approved_is_refused_and_no
     let refused = pull(&mut log, &forge("open", 13), &facts());
     assert_eq!(refused, Err(Unshipped::Unapproved));
     assert_eq!(log, before);
-}
-
-/// An Assembly at Ship whose pull request is recorded in `state`, sent back to Build since.
-fn sent_back(state: &str) -> YardLog {
-    let mut log = recorded(&[state]);
-    back(&mut log, &asked("build", "A gap.", 14), &facts()).unwrap();
-    log
 }
 
 #[test]
@@ -194,7 +187,7 @@ fn closed_yard_log_waits_for_a_merge_until_its_pull_request_is_recorded_as_close
 #[test]
 fn a_pull_request_in_any_state_recorded_in_yard_log_closed_while_ship_approval_had_not_passed_is_refused_and_nothing_changes()
  {
-    let sent_back = || {
+    let with_no_pull_request = || {
         let mut log = approved();
         back(
             &mut log,
@@ -206,7 +199,7 @@ fn a_pull_request_in_any_state_recorded_in_yard_log_closed_while_ship_approval_h
     };
     for (mut log, closed) in [
         (planned(), "never approved"),
-        (sent_back(), "approved, then sent back"),
+        (with_no_pull_request(), "approved, then sent back"),
     ] {
         close(&mut log, main_agent(), at(25)).unwrap();
         assert!(!waits_for_merge(&log), "{closed}");
@@ -219,7 +212,8 @@ fn a_pull_request_in_any_state_recorded_in_yard_log_closed_while_ship_approval_h
         said.contains("the gate `ship-approved` had not passed"),
         "{said}"
     );
-    assert!(said.contains("takes no pull request"), "{said}");
+    let taken = "takes no pull request but one it holds already";
+    assert!(said.contains(taken), "{said}");
     assert!(said.contains("not even the record of the merge"), "{said}");
     assert!(!said.contains("once it is merged"), "{said}");
 }
@@ -291,6 +285,28 @@ fn yard_log_closed_after_a_send_back_takes_the_end_of_the_pull_request_recorded_
     assert_eq!(log.root.closed, closed, "the close is kept");
     assert_eq!(standing(&log, false).unwrap().state, State::Shipped);
     assert!(!waits_for_merge(&log));
+}
+
+#[test]
+fn closed_yard_log_of_a_sent_back_assembly_takes_the_merge_of_a_pull_request_recorded_as_closed() {
+    let mut log = sent_back("open");
+    let request = log.find(&handle("ship-request")).unwrap().key;
+    close(&mut log, main_agent(), at(25)).unwrap();
+    let closing = log.root.closed.clone();
+    pull(&mut log, &forge("closed", 30), &facts()).unwrap();
+    let again = [forge("open", 40), forge("closed", 40)];
+    refuses(&log, again, &Unshipped::Closed);
+    let another = Pull {
+        number: 8,
+        ..merged_pull(40, None)
+    };
+    refuses(&log, [another], &Unshipped::ClosedUnapproved);
+    pull(&mut log, &merged_pull(40, Some(at(38))), &facts()).unwrap();
+    let assembly = log.assembly().unwrap();
+    assert_eq!(assembly.pulls.last().unwrap().request, request);
+    assert_eq!(assembly.merged.as_ref().unwrap().commit, "m1");
+    assert_eq!(log.root.closed, closing, "the close is kept");
+    assert_eq!(standing(&log, false).unwrap().state, State::Shipped);
 }
 
 #[test]

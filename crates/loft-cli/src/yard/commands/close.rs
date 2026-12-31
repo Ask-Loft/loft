@@ -1,8 +1,7 @@
 //! `loft yard close` (the Close Yard Log Feature): marks the branch's Yard Log closed with the
 //! Act of the close, withdrawing every open submission; closed Yard Log takes no more writes or
-//! answers, but for the record of the publish that follows its merge, the record of an Assembly's
-//! merge, from the forge once the person approved its ship request or for a pull request recorded
-//! as open, the closing of an Assembly's pull request recorded as open, and an Assembly's drop. With
+//! answers, but for the record of the publish that follows its merge and, in an Assembly's Yard Log,
+//! the record of how the Assembly ended, as `loft yard assembly pr` takes it, and its drop. With
 //! `--drop` and the person's reason it drops the branch's Assembly (the Feature "Drop an Assembly"),
 //! whose Yard Log an agent may have closed already: the command records the drop with the reason and
 //! the branch's head commit, and the cycle the Assembly was in ends as dropped. A drop of a plain

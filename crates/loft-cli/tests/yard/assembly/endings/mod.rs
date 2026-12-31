@@ -74,6 +74,14 @@ pub fn recorded(yard: &Yard, args: &[&str]) -> (Output, Value) {
     (output, recorded)
 }
 
+/// Runs `loft yard assembly back` as session `s1`'s main agent with `args`.
+pub fn back(yard: &Yard, args: &[&str]) -> (Output, Value) {
+    let all = [&["assembly", "back", "--session", "s1"], args].concat();
+    let output = yard.run(&all);
+    let document = document("assembly-back", &output);
+    (output, document)
+}
+
 /// Closes the Yard Log of `yard` as session `s1`'s main agent, after asserting that it was closed.
 pub fn closed(yard: &Yard) {
     let output = yard.run(&["close", "--session", "s1"]);

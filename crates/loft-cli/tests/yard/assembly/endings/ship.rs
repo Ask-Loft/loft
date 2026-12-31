@@ -2,15 +2,16 @@
 //! pull request of the ship request the person approved, as it read it from the forge; a merged
 //! one, with its merge commit, ships the Assembly, as the base branch holding its Yard Log does.
 //! Yard Log its agent closed takes the end of its open pull request, its merge or its closing, and
-//! each session is told what it still takes. A shipped Assembly is at no station, takes no write but its merge, the closing of its open pull
-//! request, which records a merge made by hand, and its publish, and reads as not yet published
-//! until a publish is recorded.
+//! the merge of one recorded as closed, and each session is told what it still takes. A shipped
+//! Assembly is at no station, takes no write but its merge, the closing of its open pull request,
+//! which records a merge made by hand, and its publish, and reads as not yet published until a
+//! publish is recorded.
 
 use serde_json::json;
 use software_plant::Clock;
 
 use super::{
-    approved_to_ship, at_qa, closed, closed_refusal, dropped, fast_forwarded, last_cycle,
+    approved_to_ship, at_qa, back, closed, closed_refusal, dropped, fast_forwarded, last_cycle,
     merged_by, merged_into_base, pr, read_at, recorded, says_shipped, takes_no_pull_request,
 };
 use crate::common::EPOCH;
@@ -63,7 +64,7 @@ fn a_pull_request_recorded_before_the_ship_request_is_approved_is_refused_and_ch
     assert_eq!(refused["outcome"], "refused");
     assert_eq!(refused["errors"][0]["kind"], "gate", "{refused}");
     assert!(snapshot(&yard.scratch.0) == before, "a file changed");
-    assert!(yard.run(&["close", "--session", "s1"]).status.success());
+    closed(&yard);
     takes_no_pull_request(&yard);
 }
 
@@ -152,13 +153,18 @@ fn a_merged_pull_request_ships_the_assembly_at_no_station_with_every_gate_passed
     let (output, again) = pr(&yard, "open", &[]);
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(again["errors"][0]["kind"], "shipped", "{again}");
+    let before = snapshot(&yard.scratch.0);
+    let (output, refused) = dropped(&yard, &["Not wanted."]);
+    assert_eq!(output.status.code(), Some(1));
+    says_shipped(&refused);
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
 }
 
 #[test]
 fn an_assembly_whose_agent_closed_yard_log_with_its_pull_request_open_ships_on_its_merge() {
     let yard = approved_to_ship();
     pr(&yard, "open", &[]);
-    assert!(yard.run(&["close", "--session", "s1"]).status.success());
+    closed(&yard);
     let closed = yard.read("s1", &[])["yardLog"]["closed"].clone();
     refused_as_closed(&yard, "open");
     let (output, shipped) = pr(&yard, "merged", &["--merge-commit", "m5m5m5m"]);
@@ -221,8 +227,8 @@ const OR_CLOSED: &str = "Where the forge closed a pull request recorded as `open
 /// What it says of any other closed Yard Log.
 const TAKES_NOTHING: &str = "Yard Log is closed: it takes no more writes";
 
-/// What it adds there where the Assembly has not ended.
-const DROPPABLE: &str = "the person can still drop it";
+/// What it adds to either where the Assembly has not ended.
+const DROPPABLE: &str = "The person can still drop the Assembly, with a reason.";
 
 /// Asserts that the briefing of session `s1` in `yard` says each of `said`, and none of the other
 /// lines on closed Yard Log.
@@ -234,21 +240,44 @@ fn briefed(yard: &Yard, said: &[&str]) {
     }
 }
 
+/// An Assembly whose pull request is recorded as open, sent back to Build since, its Yard Log
+/// closed by its agent.
+fn closed_once_sent_back() -> Yard {
+    let yard = with_its_pull_request_open();
+    let to_build = ["--to", "build", "--reason", "Review found a gap."];
+    let (output, returned) = back(&yard, &to_build);
+    assert!(output.status.success(), "{returned}");
+    closed(&yard);
+    yard
+}
+
 #[test]
 fn the_briefing_of_yard_log_an_agent_closed_while_its_assembly_waits_for_its_merge_says_to_record_it()
  {
-    let sent_back = approved_to_ship();
-    pr(&sent_back, "open", &[]);
-    let to_build = ["--to", "build", "--reason", "Review found a gap."];
-    let args = [&["assembly", "back", "--session", "s1"], &to_build[..]].concat();
-    assert!(sent_back.run(&args).status.success(), "sent back");
-    for yard in [approved_to_ship(), sent_back] {
-        closed(&yard);
-        briefed(&yard, &[WAITS, OR_CLOSED]);
+    let with_no_pull_request = approved_to_ship();
+    closed(&with_no_pull_request);
+    for yard in [with_no_pull_request, closed_once_sent_back()] {
+        briefed(&yard, &[WAITS, OR_CLOSED, DROPPABLE]);
         let (output, shipped) = pr(&yard, "merged", &["--merge-commit", "m5m5m5m"]);
         assert!(output.status.success(), "{shipped}");
         briefed(&yard, &[TAKES_NOTHING]);
     }
+}
+
+#[test]
+fn a_sent_back_assembly_ships_in_closed_yard_log_though_its_pull_request_was_closed_before_its_merge()
+ {
+    let yard = closed_once_sent_back();
+    let (output, ended) = pr(&yard, "closed", &[]);
+    assert!(output.status.success(), "{ended}");
+    let (output, shipped) = pr(&yard, "merged", &["--merge-commit", "m5m5m5m"]);
+    assert!(output.status.success(), "{shipped}");
+    assert_eq!(shipped["outcome"], "shipped", "{shipped}");
+    let read = yard.read("s1", &[]);
+    assert_eq!(read["yardLog"]["closedBy"], "agent", "the close is kept");
+    let assembly = &read["yardLog"]["assembly"];
+    assert_eq!(assembly["state"], "shipped", "{assembly}");
+    assert_eq!(assembly["merged"]["commit"], "m5m5m5m", "{assembly}");
 }
 
 #[test]
@@ -259,7 +288,7 @@ fn the_briefing_of_closed_yard_log_whose_assembly_waits_for_no_merge_says_it_can
     let pull_closed = approved_to_ship();
     pr(&pull_closed, "open", &[]);
     closed(&pull_closed);
-    briefed(&pull_closed, &[WAITS, OR_CLOSED]);
+    briefed(&pull_closed, &[WAITS, OR_CLOSED, DROPPABLE]);
     pr(&pull_closed, "closed", &[]);
     for yard in [before_approval, pull_closed] {
         briefed(&yard, &[TAKES_NOTHING, DROPPABLE]);
@@ -367,7 +396,7 @@ fn closing_a_pull_request_after_a_fast_forward_dates_the_merge_by_the_change_bef
 #[test]
 fn a_pull_request_closed_after_the_merge_was_recorded_leaves_that_merge_as_it_was() {
     let mut yard = with_its_pull_request_open();
-    assert!(yard.run(&["close", "--session", "s1"]).status.success());
+    closed(&yard);
     merged_by(&mut yard, "4d4d4d4", EPOCH + 500);
     let before = read_at(&mut yard, 900);
     let held = &before["yardLog"]["assembly"];

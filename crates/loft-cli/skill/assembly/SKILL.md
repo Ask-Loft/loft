@@ -348,7 +348,8 @@ command line, such as `gh`.
   review. Once the forge's command line reports the pull request merged, record the merge with its
   merge commit and when it was merged. That ships the Assembly and closes its Yard Log.
 - Where the forge closed the pull request without a merge, record it as `closed` and ask the person
-  how the Assembly goes on, such as sent back to an earlier station or dropped.
+  how the Assembly goes on, such as dropped or, while its Yard Log is open, sent back to an earlier
+  station.
 - An Assembly whose base branch holds its Yard Log reads as shipped already, and takes no record
   but its merge, the closing of its open pull request and its publish. Where the person merged the
   branch by hand, the forge may show the pull request closed and not merged: record it as `closed`,
