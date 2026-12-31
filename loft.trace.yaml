@@ -59119,8 +59119,11 @@ links:
     reviewed: 7140cb24758f097fe3c17c636958fb3e0dcaab4e3c774d7b531b99a34a5d593a
     tests:
       - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "a_beat_that_does_not_say_plainly_whether_its_session_has_ended_is_refused"
+        body: 63956265295837bd8f86c651e7d06fa6b6aa90cdccc46e62b8197c1ebb96a0ff
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
         name: "telling_of_none_for_a_session_that_has_ended_removes_what_is_kept_and_does_not_hear_it"
-        body: f3719b5d6512d833369e554444c35663d509df47db61e748eff951a2a8d7bb91
+        body: 7e535b1daf59ef9251bf2fd0323ef1dcbc6b6c2d4977402bf5f98e30ba59604c
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
         name: "events that wait as the session goes on under a new id after /clear are told under that id, and once under the old one, as ended, as none"
         body: 182100685c9d2bd0823a44df8d7f1cdb81f97291b0ec537b0ad86d601f52915d

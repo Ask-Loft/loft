@@ -107,12 +107,33 @@ fn telling_of_none_for_a_session_that_has_ended_removes_what_is_kept_and_does_no
     beat(&served, "s1", &told());
     let before = "2025-12-31T23:58:00Z";
     yard.heard(&[("s1", before)]);
-    let ended = json!({"session": "s1", "host": "claude-code", "ended": true});
-    let answer = served.post_as_mod("/api/heard", &ended);
-    assert_eq!(answer.status, 200);
-    assert!(answer.json().get("heard").is_none());
-    assert_eq!(kept(&yard), [] as [String; 0]);
-    assert_eq!(yard.home_file("sessions.json"), json!({"s1": before}));
+    // Whatever it tells of events, none of them is of a session that goes on.
+    for unposted in [told(), json!(null)] {
+        let ended = json!({"session": "s1", "ended": true, "unposted": unposted});
+        let answer = served.post_as_mod("/api/heard", &ended);
+        assert_eq!(answer.status, 200);
+        assert!(answer.json().get("heard").is_none());
+        assert_eq!(kept(&yard), [] as [String; 0], "{unposted}");
+        assert_eq!(yard.home_file("sessions.json"), json!({"s1": before}));
+    }
+}
+
+#[test]
+fn a_beat_that_does_not_say_plainly_whether_its_session_has_ended_is_refused() {
+    let (yard, served) = open();
+    beat(&served, "s1", &told());
+    yard.heard(&[]);
+    for ended in [json!("true"), json!(1), json!([])] {
+        let beat = json!({"session": "s1", "ended": ended});
+        let answer = served.post_as_mod("/api/heard", &beat);
+        assert_eq!(answer.status, 400, "{ended}");
+        assert_eq!(answer.json()["errors"][0]["kind"], "ended");
+    }
+    assert_eq!(kept(&yard), ["s1"]);
+    assert_eq!(yard.home_file("sessions.json"), json!({}));
+    let going_on = json!({"session": "s1", "ended": false});
+    assert_eq!(served.post_as_mod("/api/heard", &going_on).status, 200);
+    assert!(yard.home_file("sessions.json")["s1"].is_string());
 }
 
 #[test]
