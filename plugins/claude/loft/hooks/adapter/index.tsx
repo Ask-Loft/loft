@@ -26,7 +26,7 @@ import { capture, checkCapture } from './asking/capture'
 import { descriptor, INDEPENDENT, LISTENS, OBSERVATIONS } from './contract'
 import { registerEvents } from './events/events'
 import { flushAtBeat, startFlush } from './flushing'
-import { flush } from './outbox'
+import { flush, resume } from './outbox'
 import { registerDraw } from './pane/draw'
 import { registerCommand, registerPane, showBeside } from './pane/follow'
 import { refusalOf, succeeded, yard } from './run'
@@ -184,6 +184,8 @@ async function turnOn($: EngineInterface, cwd: string, doc: Doc, protocol: numbe
   if (protocol < LISTENS && state.settings.listen.length > 0) {
     $.ui.toast(`The loft plugin's yardListen setting waits for a newer loft: loft ${String(doc.loft ?? '')} speaks the yard protocol ${protocol}, so the page opens on this machine alone until loft is brought up to date.`, { timeoutMs: 15000 })
   }
+  // The first beat tells of what the session's last process left unposted.
+  await resume($, state.box)
   void beat($, state.settings, state.server, state.box, await continued($), cwd)
   startFlush($, state.settings, state.flushing, cwd)
   $.clock.every(BEAT, async () => {

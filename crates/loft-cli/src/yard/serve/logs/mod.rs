@@ -4,7 +4,8 @@
 //! inherited, and takes no answer or decision. Answers are recorded through the same rules as
 //! `loft yard answer`, on the channel `page`, and so are the person's comments (`comment`). Each
 //! session's activity says whether the session has stopped, unheard for a minute, so that the
-//! page ends what it left going on.
+//! page ends what it left going on, and the events of a session that are not recorded are told of
+//! beside it (`unposted`).
 
 pub mod assembly;
 pub mod comment;
@@ -12,6 +13,7 @@ mod intent;
 pub mod markdown;
 mod sub_assemblies;
 pub mod token_sums;
+mod unposted;
 
 use std::path::{Path, PathBuf};
 
@@ -107,6 +109,7 @@ pub fn read(
     match read {
         Ok(mut fields) => {
             mark_stopped(&mut fields["activity"], home);
+            fields["unposted"] = Value::Array(unposted::of(home, &fields));
             if fields["yardLog"]["assembly"].is_object() {
                 fields["taskSteps"] = sessions.steps(home, &fields);
             }

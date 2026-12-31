@@ -60,6 +60,13 @@
             "$ref": "#/$defs/activityFile"
           }
         },
+        "unposted": {
+          "description": "The page server's only: the events that are not recorded of each session that worked on Yard Log, by what the session's Loft mod last told the page server of them",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/unposted"
+          }
+        },
         "tokenSums": {
           "description": "The page server's only: Yard Log's token sums, from every session's totals file",
           "$ref": "#/$defs/tokenSums"
@@ -3871,6 +3878,49 @@
         },
         "tokens": {
           "$ref": "#/$defs/counts"
+        }
+      }
+    },
+    "unposted": {
+      "description": "A session's events that are not recorded, which the token sums, the consultation sums and the activity leave out",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "session",
+        "events",
+        "requests",
+        "since",
+        "reason",
+        "stopped"
+      ],
+      "properties": {
+        "host": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "events": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "requests": {
+          "description": "The number of model requests among the events",
+          "type": "integer",
+          "minimum": 0
+        },
+        "since": {
+          "description": "When the first try to post the events failed",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why the last try failed, as one line",
+          "type": "string"
+        },
+        "stopped": {
+          "description": "Whether the session has stopped, never heard or not heard for 60 seconds, which leaves the events lost",
+          "type": "boolean"
         }
       }
     },

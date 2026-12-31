@@ -6,7 +6,7 @@
 // Gantt chart, the tokens it took or what its agents consulted.
 
 import { add, h, svg } from '../dom.js';
-import { base, count, place, when } from '../format.js';
+import { base, count, hostName, place, when } from '../format.js';
 import * as kept from '../drawing/kept.js';
 import * as prefs from '../prefs.js';
 import {
@@ -310,8 +310,9 @@ function answeringIn(log, context) {
 }
 
 /**
- * Whether the Yard Log shown is closed, carried from another branch or of a newer format. An
- * Assembly on a branch its worktree is not on says how the person can answer it.
+ * Whether the Yard Log shown is closed, carried from another branch or of a newer format, and the
+ * events of each of its sessions that are not recorded. An Assembly on a branch its worktree is not
+ * on says how the person can answer it.
  * @param {any} log
  */
 export function banners(log) {
@@ -335,8 +336,28 @@ export function banners(log) {
           `Written in the format ${yardLog.format}, newer than this loft reads: a newer loft is needed to show it whole and to answer here. ${count(log.leftOut, 'record')} left out.`,
         )
       : null,
+    ...(log.unposted ?? []).map(unpostedWords),
   ].filter(Boolean);
   return shown.length ? h('div', { class: 'banners' }, shown) : null;
+}
+
+/**
+ * The events of a session that are not recorded, which no count of the Yard Log holds: lost where
+ * the session has stopped, else ones its mod goes on trying to post.
+ * @param {{ host: string, session: string, events: number, requests: number, since: string, reason: string, stopped: boolean }} of
+ */
+function unpostedWords({ host, session, events, requests, since, reason, stopped }) {
+  return h(
+    'p',
+    { class: 'banner banner--unposted' },
+    'Not recorded since ',
+    h('time', { datetime: since }, when(since)),
+    `: ${count(events, 'event')} of the ${hostName(host)} session `,
+    h('code', { title: session }, session.slice(0, 8)),
+    `, ${count(requests, 'model request')} among them. The last try to post them failed: ${reason.replace(/\.$/, '')}. `,
+    'The tokens and the activity shown here leave them out. ',
+    stopped ? 'The session has stopped, so they are lost.' : 'The Loft plugin goes on trying.',
+  );
 }
 
 /**

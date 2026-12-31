@@ -44709,6 +44709,12 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/lifetime.rs"
         name: "the_page_server_records_a_session_its_mod_says_is_live_as_heard"
         body: 112d53eca2285873bf42fa81fdd5c29e76d680c7723e99151bce42222e5c19b1
+  - node: 01a2cbb6-69d8-76a6-ae43-19a379c5865c
+    reviewed: 56ac5d17b09659a65fc3f756dd062be046a2885b27b7783a6c468117753cf58f
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "what_a_beat_tells_is_kept_and_outlasts_the_page_server_until_a_beat_tells_of_none"
+        body: fa34dde14e5826ffab0458348b28f81a9b9d72cf71227d35faf70c8248b5dda0
   - node: 01a1649f-62f0-7320-902c-7d8ed7da2988
     reviewed: 4921d8a78fc72756d4d914668bbdc94a696542bbf9a8f1df79c47b25948be2a7
     tests:
@@ -58878,6 +58884,204 @@ links:
       - file: "crates/yardlog/tests/agents/consult.rs"
         name: "the_sums_leave_out_a_file_of_another_format_and_are_partial"
         body: 883b8c75013e76cfc553f46bc7bf4699886f3ee2414dde61657f51263cad9508
+  - node: 01a2cbb6-69d7-74ff-b99f-7350c5bfb7a1
+    reviewed: a497b85c95c6078db01e4eebb0333402beb0ffc0530448c876cdd93b80a1449d
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "once tries have failed for 60 seconds the session is told once of the events, the requests among them and why"
+        body: bae9a9ef212a2d2a4da9d413dcbc46e311086252d83fce1576f2d8bc3b3f6e18
+  - node: 01a2cbb6-69d7-74ff-b99f-7351b8f44980
+    reviewed: dfd3c4da378bb5ced86f21ae75512b64772ece1f1bf51922f49a9cc392a86e6b
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "the number of events told counts those dropped that no post has told of yet"
+        body: 0df6a077b7dedd557e88a0ebb6cb0eb9d4a9566adf428d30c36c72fbb5eb99a8
+  - node: 01a2cbb6-69d7-74ff-b99f-735213b0fa3a
+    reviewed: 7c3b8b5b7adc56f8f897511e212b8e84c7461039c36ea1bbef687746a1f2e60a
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "once tries have failed for 60 seconds the session is told once of the events, the requests among them and why"
+        body: bae9a9ef212a2d2a4da9d413dcbc46e311086252d83fce1576f2d8bc3b3f6e18
+  - node: 01a2cbb6-69d7-74ff-b99f-7353dddfae12
+    reviewed: 88050ac27500f4c9d318cae440124908d82a10d958076556a20a148031dd4ec1
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "the notice gives the reason loft gives where loft ran and did not post the events"
+        body: 319ff180da95692dca23e9343a6c42a943c64349b5377b6b88f4809bf873328d
+  - node: 01a2cbb6-69d7-74ff-b99f-7354176be5a8
+    reviewed: 2819c0e604c55e3a632a54cc306cc3abc460e4764276796980444f8a9ab6149c
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "once tries have failed for 60 seconds the session is told once of the events, the requests among them and why"
+        body: bae9a9ef212a2d2a4da9d413dcbc46e311086252d83fce1576f2d8bc3b3f6e18
+  - node: 01a2cbb6-69d7-74ff-b99f-7355b4c8dc05
+    reviewed: 251ee3ed33e43e0831b2d41707e67fa42b284d4c9a7590ad7edffdb07962ffba
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "once tries have failed for 60 seconds the session is told once of the events, the requests among them and why"
+        body: bae9a9ef212a2d2a4da9d413dcbc46e311086252d83fce1576f2d8bc3b3f6e18
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "once every event was posted, tries that fail for another 60 seconds are told of again"
+        body: 595d43db938d9cf8252e3178e6d41a2bfa2a5845a2399719534c6e08e2b7341e
+  - node: 01a2cbb6-69d7-74ff-b99f-73566f38bf4a
+    reviewed: 6d7dd6e2b0ebd77395c7b394d94cdcdb96e3f7ba9241ac07c1d5dad359338611
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "events posted within 60 seconds of the first failed try are told of by no notice, however often that happens"
+        body: 5bb1030bc308d2d47bb2d8763d4b2b118e4b1ce172206899991cfb32eb1a15af
+  - node: 01a2cbb6-69d7-74ff-b99f-73583ff8cd86
+    reviewed: 82754d5ad2f9f5fb4bcaa98f277e30fd8de78dd8f1fc8de42956b47e84ec0f48
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a beat tells the page server of the events once tries have failed for 60 seconds, and of none once they are posted"
+        body: 34d52f0371b8f25792482e5952f0edb32f68b445f3d9d48db803575900f5e686
+  - node: 01a2cbb6-69d7-74ff-b99f-735995f24df2
+    reviewed: d6e58bdf55fd183df19aa27df8dcd61b550dad471f7233d96a93ac763cd1ca2c
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a reason told is one line of at most 300 characters that names no settings file by its path"
+        body: 40c0b5b465a4e7349a92364f842c70b2627b77c1c8a00d59f6af237c4374e31f
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "a_reason_is_kept_as_one_line_of_at_most_300_characters"
+        body: 11385608644a17cd3fcf4f340299ba36ccde5f9d4f343f543aa2507de5b54128
+  - node: 01a2cbb6-69d7-74ff-b99f-735a7010aa97
+    reviewed: 3c79608f24e6f44068693049fb3ccb270bdcd0137b330c709dda54f4cfcd0332
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a beat tells the page server of the events once tries have failed for 60 seconds, and of none once they are posted"
+        body: 34d52f0371b8f25792482e5952f0edb32f68b445f3d9d48db803575900f5e686
+  - node: 01a2cbbf-eee4-7593-ba52-9ad64815b4aa
+    reviewed: 8d0f577cf8142d2efa5f6d36c6f4cb2b8e902aaa26cb0b0b6e00ce727a92e283
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "events that wait as the session goes on under a new id after /clear are told under that id, and once under the old one as none"
+        body: 73cbf1ac148f2db812297383dbad83b0a861adc76a349207832c1dcfb7d4b853
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "what waits as the session goes on under a new id after /clear is left to that id alone"
+        body: fec3aa3a81e6f20c3f05b550ae7609cea32463f1d1e6fb3263bffcc39047143d
+  - node: 01a2cbb6-69d7-74ff-b99f-735ce842c304
+    reviewed: 5c69222d48cbab208965cf24aef03321bb1d552ed43fe42768121fc00394d73a
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "what_a_beat_tells_is_kept_and_outlasts_the_page_server_until_a_beat_tells_of_none"
+        body: fa34dde14e5826ffab0458348b28f81a9b9d72cf71227d35faf70c8248b5dda0
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "a_yard_log_gives_the_events_of_each_session_that_worked_on_it_and_whether_the_session_stopped"
+        body: 7d98864ea71d8ba28bc40e4d5e59bfdbdcebf8d35293589b39e2311ae381db03
+  - node: 01a2cbb6-69d7-74ff-b99f-735de5a883bb
+    reviewed: 3947acf7a5882411a5ceb30ee91011ee6ebb60bb34e0ba7babf6999f88adcba3
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "what_a_beat_tells_is_kept_and_outlasts_the_page_server_until_a_beat_tells_of_none"
+        body: fa34dde14e5826ffab0458348b28f81a9b9d72cf71227d35faf70c8248b5dda0
+  - node: 01a2cbb6-69d7-74ff-b99f-735e09eea578
+    reviewed: 71a66cd54442842540c2c63b2e0d3e4f736500f59b791c333deb5e53aa3f8d88
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "what_was_kept_of_a_session_more_than_90_days_ago_is_dropped_as_the_next_is_kept"
+        body: 53bf8060cddc1a8b21e3e0a4ee02872fe97e3645e04dd5f1a2331a9909c2356c
+  - node: 01a2cbb6-69d7-74ff-b99f-735fc6cb2ba6
+    reviewed: 8a5bffb2a7f13ea50e05a0accd42084e62ff19c5e9436650dc18319287b84ea9
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "a_beat_whose_account_does_not_read_is_heard_and_tells_of_none"
+        body: afcc0805732ff82ccf082bb78a669d24b728ee2b634c5f162371a8b1c5463ee1
+  - node: 01a2cbb6-69d7-74ff-b99f-736116d8aa6a
+    reviewed: d76ab125e1f1740d67adcd01c4a89685d722a5966756ea797405281fbcf03a6a
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a session that goes on in a new process counts on its first event what the last process left unposted"
+        body: 8abd6ee30b534d6905d01ba7aaea2abbfaf857b7f6ba22f4570f258d53aee04e
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "the first beat of a new process tells of what the last one lost, until a post has carried it"
+        body: fb8801faf4f6c159fca43cc8f5f6594d3708966288c5ab7ca532c6c7d173d606
+  - node: 01a2cbb6-69d7-74ff-b99f-736237351e41
+    reviewed: 17fc0a3a5ff17a85196a0671b41696a6d9483c25ea01cd2913a120eddbe62e46
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a session that goes on in a new process counts on its first event what the last process left unposted"
+        body: 8abd6ee30b534d6905d01ba7aaea2abbfaf857b7f6ba22f4570f258d53aee04e
+  - node: 01a2cbb6-69d7-74ff-b99f-7363373a9f69
+    reviewed: 96ec45d45bcf9a33d7a35e4734f3ec6e5e9c3a9e2cc691fae55be2b0174f2077
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a session whose events were all posted leaves none to count, and another session counts none of what one left"
+        body: 486b9aa9fdc13b444be96eda331cb50a4fac6cab4bf3822d9db0311a555a52ff
+  - node: 01a2cbb6-69d7-74ff-b99f-7364522d51d1
+    reviewed: 32e9ef2ddcf8756ff438320dbab531e1377dbbc2dcd5163444f614d7609c7dd9
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a session whose events were all posted leaves none to count, and another session counts none of what one left"
+        body: 486b9aa9fdc13b444be96eda331cb50a4fac6cab4bf3822d9db0311a555a52ff
+  - node: 01a2cbb6-69d7-74ff-b99f-736654d2abca
+    reviewed: bacea64a2cc11313f12325fe85804614a2107347719b57e4ec91604c13371dbd
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/unposted.test.js"
+        name: "events not recorded are told of with their session, their number, the model requests among them, since when and why"
+        body: fbed87b9e700d752d383ddf57109b71a510d66a5667dc1b07b696c444016f076
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "a_yard_log_gives_the_events_of_each_session_that_worked_on_it_and_whether_the_session_stopped"
+        body: 7d98864ea71d8ba28bc40e4d5e59bfdbdcebf8d35293589b39e2311ae381db03
+  - node: 01a2cbb6-69d7-74ff-b99f-7367a97ac141
+    reviewed: a0e79c950eff72d6159264a7698704fff512ec0bf3ce63976a50fbdbbbd16991
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/unposted.test.js"
+        name: "events not recorded are told of with their session, their number, the model requests among them, since when and why"
+        body: fbed87b9e700d752d383ddf57109b71a510d66a5667dc1b07b696c444016f076
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/unposted.test.js"
+        name: "every view of the Yard Log shows the notice of each session above it, and none where every event was recorded"
+        body: 7ab140a568b1f1d56e0e2eb17c02735f23bda0dc31db98625b10f7027c7eee86
+  - node: 01a2cbb6-69d7-74ff-b99f-73681028acae
+    reviewed: b0e3e7def98304157f7c59215dcc71b16834a46568997621116f1ec3257c04c1
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/unposted.test.js"
+        name: "the events of a session that has stopped are told of as lost"
+        body: 9071c47b66f401c8d4432c2a44beb86f1e28cd2cc04f2cd424af8f5cb67cf03a
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "a_yard_log_gives_the_events_of_each_session_that_worked_on_it_and_whether_the_session_stopped"
+        body: 7d98864ea71d8ba28bc40e4d5e59bfdbdcebf8d35293589b39e2311ae381db03
+  - node: 01a2cbb6-69d7-74ff-b99f-73692be93c96
+    reviewed: 13a998f2882c6c10fabde198b6326f93faa855216cb0dc68c1da40d691158b53
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/unposted.test.js"
+        name: "an Assembly shows the notice once, above its line"
+        body: 1f371be77b44ce6de9fd76da38e13741417dc21a616a4788a9e132e3e1c6af66
+  - node: 01a2cbb6-69d7-74ff-b99f-736a04cd17d1
+    reviewed: 4d84d53a5df767740be82333571e92bf4d2038dcc8a9cdfd9d54da01e2192519
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "a_session_with_no_recorded_event_is_named_where_it_or_one_it_continues_owns_a_stage"
+        body: 8bcae7256241adb0335da16a18518bdde4141af1af31922ddfa523aff7665b96
+  - node: 01a2cbb6-69d7-74ff-b99f-736b34c2ae12
+    reviewed: a036e749fe8745ba5ec249fa4c7fa9b367bb3cbaf3d09207cb681084ff72c316
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "an_open_page_hears_as_events_are_told_of_and_as_they_are_recorded_after_all"
+        body: 2abcd4fbc77f156a04e6c581176d90bd76fa81a164711717406ec4edb07b771c
+  - node: 01a2cbb6-69d7-74ff-b99f-736d6daf42d4
+    reviewed: 18ebd58a3ffed2d777ea9a3a750198b129032c69080eb1001cffd4e59dada21d
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/doctor/unposted.rs"
+        name: "events_of_a_running_session_that_are_not_recorded_are_a_fault_with_their_numbers_since_and_why"
+        body: d36dd813297cfa1f997a5fd169990cc6ec9757be2da439e4d13c755262e634ef
+  - node: 01a2cbb6-69d7-74ff-b99f-736e4f4590bd
+    reviewed: 5eab4358726d9fe6d888a56fd99ad4256047c6d7ddefa842b02bbe8b813dd87d
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/doctor/unposted.rs"
+        name: "events_of_a_running_session_that_are_not_recorded_are_a_fault_with_their_numbers_since_and_why"
+        body: d36dd813297cfa1f997a5fd169990cc6ec9757be2da439e4d13c755262e634ef
+  - node: 01a2cbb6-69d7-74ff-b99f-736fbd146203
+    reviewed: 1969e07c1782aaf6f2b915182f232e3238e7377b35cc989914ef89f7d019253c
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/doctor/unposted.rs"
+        name: "events_lost_with_a_session_that_has_stopped_are_told_of_and_are_no_fault"
+        body: 58d7293a84334cc6c1555596dd753886dc4213cf495832ed416f74becb899b53
+  - node: 01a2cbb6-69d7-74ff-b99f-7370a708cdd0
+    reviewed: 8e1d312417aad21b0ebcdadc5e8e4ceb8955e8c9d2a99cbf73f8640cb95c865e
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/doctor/unposted.rs"
+        name: "a_session_nothing_is_kept_of_reads_so_with_where_a_mod_that_reaches_no_page_server_tells"
+        body: bcb0766fe25bcaca82537ddbe953af9caca5a24e7e96571aa043ceb6f836aa0a
   - node: 01a21e01-0049-7466-8c54-e5206ee871ed
     reviewed: 682c08ba6f1d8f80cba87eb8d612777e2c6c7478e523d5a67344a8276de52342
     tests:

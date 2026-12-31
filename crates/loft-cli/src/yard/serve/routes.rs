@@ -15,8 +15,9 @@
 //!   of an Assembly, `{ tree, branch, reason }`, a return with `to`, the station it goes back to.
 //! - `POST /api/register`: a tree to serve, `{ tree }`, answered with the top of its worktree by
 //!   its real path and as the request spelled it, and the real path of each tree served.
-//! - `POST /api/heard`: a session live, `{ session, host }`, answered with the real path of each
-//!   tree served.
+//! - `POST /api/heard`: a session live, `{ session, host, unposted }`, answered with the real path
+//!   of each tree served; `unposted` tells of the session's events that are not recorded, `{ events,
+//!   requests, since, reason }`, where it has any.
 //! - `POST /api/events`: one of the mod's events, or a list of them.
 //!
 //! Each `POST` changes something, so it is taken only from the page or with the control token.
@@ -204,7 +205,8 @@ fn assembly(server: &Server, asked: Asked, body: &[u8]) -> Response {
     logs::assembly::act(&server.home, asked, body, server.port)
 }
 
-/// Records that the session a mod names is live: its beat, every 5 seconds.
+/// Records that the session a mod names is live, and what the mod tells of its events that are not
+/// recorded: its beat, every 5 seconds.
 fn heard(server: &Server, body: &[u8]) -> Response {
     let sent: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
     let Some(session) = sent["session"]
@@ -217,13 +219,10 @@ fn heard(server: &Server, body: &[u8]) -> Response {
         Ok(host) => host,
         Err(message) => return Response::refused(400, "host", message),
     };
+    let key = yardlog::actor::identity::session_key(host, session);
     let heard = crate::yard::now().and_then(|at| {
-        sessions::heard(
-            &server.home,
-            &yardlog::actor::identity::session_key(host, session),
-            at,
-            None,
-        )?;
+        sessions::heard(&server.home, &key, at, None)?;
+        sessions::unposted::note(&server.home, &key, &sent["unposted"], at)?;
         Ok(at)
     });
     match heard {

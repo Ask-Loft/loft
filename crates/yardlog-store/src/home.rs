@@ -1,6 +1,6 @@
 //! What belongs to the machine and not to a branch, in `~/.yard/` in the person's home
-//! directory: the running page server, the trees it serves, when each session was last heard,
-//! the revision each agent last read, the sessions that continue others, the launches of T3
+//! directory: the running page server, the trees it serves, when each session was last heard and
+//! what its mod told of its events that are not recorded, the revision each agent last read, the sessions that continue others, the launches of T3
 //! delegates, the worktrees each session wrote Yard Log in, the directory of each session's main
 //! agent, the sessions that asked for Yard, the notices kept for each session about the other side
 //! of a split, the control token, each session's events, the record of each Assembly that shipped
@@ -34,6 +34,8 @@ pub enum HomeFile {
     Trees,
     /// When each session was last heard.
     Sessions,
+    /// What each session's mod last told of its events that are not recorded.
+    Unposted,
     /// The revision each agent last read.
     LastRead,
     /// The person's comments each agent's wait returned to it, by submission.
@@ -69,6 +71,7 @@ impl HomeFile {
             Self::Server => "server.json",
             Self::Trees => "trees.json",
             Self::Sessions => "sessions.json",
+            Self::Unposted => "unposted.json",
             Self::LastRead => "last-read.json",
             Self::Comments => "comments.json",
             Self::Continuations => "continuations.json",

@@ -1,6 +1,8 @@
-//! Report the available settings and manifests separately from native hook approval, and whether
-//! Claude Code shows a session the Loft mod's Yard tools ([`tools`]).
+//! Report the available settings and manifests separately from native hook approval, whether
+//! Claude Code shows a session the Loft mod's Yard tools ([`tools`]) and whether the session's
+//! events are recorded ([`events`]).
 mod claude;
+mod events;
 mod tools;
 use super::{Report, VERSION, safe_version};
 use crate::machine::environment::directory;
@@ -22,8 +24,8 @@ pub(super) fn loft_source(name: &str) -> bool {
 }
 
 /// Checks the hosts' plugins and settings for the working directory `cwd`, and the launcher, then
-/// whether the Claude Code `session`, where one is named, sees Yard's tools; the Codex plugins'
-/// data directories.
+/// whether the Claude Code `session`, where one is named, sees Yard's tools and has its events
+/// recorded; the Codex plugins' data directories.
 pub(super) fn inspect(
     report: &mut Report,
     (cwd, session): (&Path, Option<&str>),
@@ -43,6 +45,7 @@ pub(super) fn inspect(
     };
     inspect_launcher(report, cwd, needs_path, &launch);
     tools::inspect(report, cwd, session);
+    events::inspect(report, session);
     roots
 }
 

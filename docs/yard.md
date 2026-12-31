@@ -182,6 +182,11 @@ tools: seen once the session called one, registered where the mod registered the
 session called none, and unknown where the Yard home keeps nothing of it. Claude Code may hold
 registered tools back until a tool search names them, and doctor gives a search that loads them.
 
+With `--session ID`, doctor also reports the session's events that aren't recorded, as the page
+server last heard of them: how many, how many of them were model requests, since when and why.
+They are a fault while the session runs, and lost once it has stopped. A plugin that reaches no
+page server can only tell of them in the session itself.
+
 After recovery, run `loft yard page` again in the original worktree and use the address
 it prints. A pending question keeps its original submission. Reconnect to it instead of
 sending a duplicate. The page can work even while automatic notifications are unavailable.
@@ -277,6 +282,12 @@ rest. It names an observation the same way where the page server can't read its 
 holds another event under its id; any other event the server rejects names none, and is sent again. A `loft` that reports no observation format, or another one, gets the mod's own events, as
 before. Once a session has worked where Loft is used, `loft` goes on hearing of it wherever it
 moves, until it ends.
+
+Where the mod's tries to post its events have failed for a minute, a notice in the session says
+once how many events aren't recorded and why. The Yard page then shows the same above the
+branch's Yard Log, until every event is recorded: the tokens and the activity there leave those
+events out. The mod goes on trying, but what it still keeps when the session's process ends is
+lost. A session that goes on in a new process counts what the last one lost as dropped.
 
 `loft yard protocol` also lists, in `assemblyActions` (from `loft-yard-protocol/6`), each action
 `loft yard assembly` runs. The mod's `yard_assembly` offers only those, or, for a `loft` that lists

@@ -165,10 +165,13 @@ export function world(
      */
     assemblyActions?: readonly string[] | 'unreported'
     denials?: boolean
+    /** What the mod kept across sessions before this one started. */
+    stored?: Readonly<Record<string, unknown>>
   } = {},
 ) {
   const clock = mock.clock(on, { now: Date.UTC(2026, 9, 22, 9, 30, 0) })
   mock.env(on, { HOME, ...options.env })
+  mock.store(on, options.stored)
   const state = {
     session: SESSION,
     cwd: TREE,

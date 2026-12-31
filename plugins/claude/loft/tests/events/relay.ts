@@ -18,18 +18,25 @@ const UNRUNNABLE = "loft: $.process.run(loft) failed to start: ENOENT: no such f
 /**
  * A relay that names as invalid each observation whose agent has no type, and answers the rest in
  * turn. Claude Code refuses to run it with an observation whose turn `guards` holds, each time.
+ * `stored` is what the mod keeps across sessions, which another process is given to go on with.
  */
-export function relaying(answers: Answer[] = [], guards: ReadonlySet<string> = new Set()) {
+export function relaying(answers: Answer[] = [], guards: ReadonlySet<string> = new Set(), stored = new Map<string, unknown>()) {
   const box: Outbox = outboxOf(7411)
   box.relay = { protocol: 5, words: ['loft'], port: 7411, listen: [], base: 'develop' }
   box.observations = 1
   /** The batches given to the relay, in order, those Claude Code refused to run it with included. */
   const runs: Observation[][] = []
   const taken: Observation[] = []
-  const world = { now: 0, isRunnable: true }
+  const world = { now: 0, isRunnable: true, session: 's1', toasts: [] as string[] }
   const $ = {
-    session: { cwd: async () => '/work' },
+    session: { cwd: async () => '/work', id: async () => world.session },
     clock: { now: async () => world.now },
+    ui: { toast: async (text: string) => void world.toasts.push(text) },
+    store: {
+      get: async (key: string) => structuredClone(stored.get(key)),
+      set: async (key: string, value: unknown) => void stored.set(key, structuredClone(value)),
+      delete: async (key: string) => void stored.delete(key),
+    },
     process: {
       run: async (_argv: string[], init: { stdin: string; timeoutMs: number }) => {
         const { observations } = JSON.parse(init.stdin) as { observations: Observation[] }
@@ -58,7 +65,7 @@ export function relaying(answers: Answer[] = [], guards: ReadonlySet<string> = n
   const common = { session: 's1', dir: '/work', at: '2026-01-01T10:00:07Z' }
   const good = (turn: string, kind = 'turn.start') => keep(box, { ...common, kind, turn })
   const bad = () => keep(box, { ...common, kind: 'subagent.start', agent: { id: 'a1', type: '' } })
-  return { $, box, runs, taken, good, bad, world }
+  return { $, box, runs, taken, good, bad, world, stored }
 }
 
 export const turns = (observations: readonly Record<string, unknown>[]) => observations.map(observation => observation.turn)

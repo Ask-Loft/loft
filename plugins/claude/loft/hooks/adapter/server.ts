@@ -15,8 +15,9 @@ import type { EngineInterface } from 'claude-code'
 import { QUIET, runLoft, type Settings } from '../loft'
 import { parseDocument } from '../model'
 import { HOST, INDEPENDENT, LISTENS } from './contract'
-import { answerOf, type Outbox } from './outbox'
+import { answerOf, timeOf, type Outbox } from './outbox'
 import { argvOf } from './run'
+import { told } from './unposted'
 
 /** How often the mod tells the page server its session is live, in milliseconds. */
 export const BEAT = 5000
@@ -125,11 +126,26 @@ export function serve($: EngineInterface, settings: Settings, server: Server, bo
   })
 }
 
-/** Tells the page server that `session` is live, learning the trees it serves; whether it took it. */
+/**
+ * Tells the page server that `session` is live, and of its events that are not recorded once that is
+ * due, learning the trees it serves; whether it took it. What waits as the session goes on under
+ * another id, as after `/clear`, is told under that id alone: a last beat under the old one tells
+ * of none.
+ */
 async function hear($: EngineInterface, box: Outbox, server: Server, session: string, protocol = 1): Promise<boolean> {
-  const answer = await answerOf($, box, '/api/heard', { session, ...(protocol >= 2 ? { host: HOST } : {}) })
-  if (answer !== undefined) learn(server, answer)
-  return answer !== undefined
+  const { toldAs } = box.unposted
+  const host = protocol >= 2 ? { host: HOST } : {}
+  for (const earlier of [...toldAs].filter(each => each !== session)) {
+    if ((await answerOf($, box, '/api/heard', { session: earlier, ...host })) !== undefined) toldAs.delete(earlier)
+  }
+  const left = told(box.unposted, await $.clock.now())
+  const unposted = left && { unposted: { ...left, since: timeOf(left.since) } }
+  const answer = await answerOf($, box, '/api/heard', { session, ...host, ...unposted })
+  if (answer === undefined) return false
+  if (unposted) toldAs.add(session)
+  else toldAs.delete(session)
+  learn(server, answer)
+  return true
 }
 
 /**
