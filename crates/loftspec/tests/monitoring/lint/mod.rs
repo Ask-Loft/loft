@@ -10,6 +10,8 @@ mod readings;
 mod together;
 mod units;
 
+use std::collections::BTreeSet;
+
 use loftspec::base::content::attributes::{
     BandKind, QualityAggregation, QualityBand, QualityTarget, VerificationFate,
 };
@@ -152,7 +154,8 @@ fn band(kind: BandKind) -> QualityBand {
     }
 }
 
-/// What the rules of the declaration `text` report over `document` under `config`.
+/// What the rules of the declaration `text` report over `document` under `config`: no two findings
+/// of it the same, as a comparison with a base would take them.
 #[track_caller]
 fn configured(document: &Document, text: &str, config: &LintConfig) -> Vec<Finding> {
     let declaration =
@@ -164,6 +167,8 @@ fn configured(document: &Document, text: &str, config: &LintConfig) -> Vec<Findi
     };
     let mut findings = lint(version, config);
     findings.retain(|finding| RULES.contains(&finding.rule));
+    let told_apart: BTreeSet<_> = findings.iter().map(Finding::identity).collect();
+    assert_eq!(told_apart.len(), findings.len(), "{findings:#?}");
     findings
 }
 
