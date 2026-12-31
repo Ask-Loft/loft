@@ -148,7 +148,7 @@ requirements:
       - key: 01a2caf0-4163-7504-9bb8-6ab034c47267
         name: "The briefing of any other closed Yard Log whose Assembly is neither shipped nor dropped, as where its pull request was recorded as `closed`, asks for no record of a merge."
       - key: 01a2caf0-4163-7504-9bb8-6ab156b3c9eb
-        name: "The briefing of closed Yard Log whose Assembly is neither shipped nor dropped and waits for no merge says that the person can still drop the Assembly."
+        name: "The briefing of closed Yard Log whose Assembly is neither shipped nor dropped says that the person can still drop the Assembly, whether or not the Assembly waits for its merge."
       - key: 01a182b6-3c59-766a-a80e-37e925896ef9
         name: "`--context` given without `--session` exits 2 and names `--session`."
       - key: 01a182b6-3c59-766a-a80e-37ead56f7f2d
