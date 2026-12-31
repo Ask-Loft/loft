@@ -21,6 +21,8 @@ requirements:
         name: "A finding carries the file path of each element it names."
       - key: d22eae7d-d2eb-4ee2-a4e3-d3b80d1a7de1
         name: "A finding carries the line and column where one applies."
+      - key: 01a2c7d9-bb46-70cc-b54f-4da590bc4fa2
+        name: "A finding about a line of `spec/berth.yaml`, where no element stands, carries the file path, line and column of that line."
   - key: b355127b-b3e1-4a43-869f-d3bb6c05d9f2
     statement:
       form: ubiquitous
@@ -29,5 +31,7 @@ requirements:
     criteria:
       - key: 6b8845ec-2d3e-4793-b21b-bfb03c1f23b8
         name: "Findings are ordered by file path, then line, then column, then rule id, then the keys they name."
+      - key: 01a2c7e7-03d4-7624-b1fc-d272c68d330f
+        name: "A finding about a line of `spec/berth.yaml` is ordered by that line."
       - key: 5d1fb070-cd33-4b8f-8d79-ce80c4bf40a2
         name: "Two runs over one tree emit byte-identical reports."

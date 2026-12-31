@@ -51,7 +51,7 @@ components:
         verificationFate: proved
   - key: 845fe937-28e9-4c37-883a-1fbdf18c4a1f
     name: "Linter"
-    body: "Structural, language and v2 lint rules, their findings and reports, and the lint configuration kept in the repository. The linter takes `spec/lint.yaml` as part of the tree it is given and reads no file itself, and takes a base version, where it is given one, in memory as well."
+    body: "Structural, language and v2 lint rules, their findings and reports, and the lint configuration kept in the repository. The linter takes `spec/lint.yaml` and `spec/berth.yaml` as part of the tree it is given and reads no file itself, and takes a base version, where it is given one, in memory as well."
     constraints:
       - key: 1eda8d1e-9912-4986-86ce-1549c052be78
         name: "The linter shall change nothing in the document it lints."

@@ -84,6 +84,7 @@ featureGroups:
       - 7423387f-468f-4155-965a-a5893ff1e43c
       - 01a14b3d-fd78-7612-94d1-5dfd823a0275
       - 01a156a9-2bee-7416-a139-23543d833c52
+      - 01a2c7e7-03d4-7624-b1fc-d273abf1bc56
   - key: 04e8ae21-1edb-4170-a13f-ec1101ec3306
     slug: projections
     name: "Projections"
@@ -166,6 +167,7 @@ featureGroups:
     features:
       - 01a2bbfa-c1d6-73ab-811b-535482c5520c
       - 01a2bbfa-c1d6-73ab-811b-538e2194d038
+      - 01a2c7e7-03d3-76cd-a87f-27961e3e89c6
 constraints:
   - key: 01a1d600-053b-77ad-8132-b98169820900
     name: "The Loft Specification Format's specification, code, tests and documentation in this repository shall be written in American English."

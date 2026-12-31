@@ -90,6 +90,8 @@ requirements:
         name: "The base commit's tree is read from git, not from the working tree."
       - key: 01a154a3-4f92-72c0-97ef-63560b33d579
         name: "Both trees are linted under the working tree's `spec/lint.yaml`."
+      - key: 01a2c7d9-bb43-76d2-8540-ab4b1c6ca889
+        name: "Each tree's `spec/berth.yaml` is judged against the Quality Attributes of that tree."
       - key: 01a154a3-4f92-72c0-97ef-635820cd8e8b
         name: "The text output prints each introduced finding and no preexisting one."
       - key: 01a154a3-4f92-72c0-97ef-63590eac4367

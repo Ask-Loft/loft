@@ -47,7 +47,7 @@ requirements:
       - key: 01a154c3-02c1-74da-a483-d4943837bce3
         name: "The workflow tells the agent to say what a lint finding means for the text rather than repeat its message."
       - key: 01a2bdf9-4a1d-73e2-b008-6d494618fe7c
-        name: "The workflow tells the agent to compare each key and each name that a monitoring binding gives with what declares it."
+        name: "The workflow tells the agent to compare what each monitoring binding reads with what its Quality Attribute promises."
   - key: 01a13654-6e12-74a1-ad7f-e80b547d12bf
     statement:
       form: ubiquitous
