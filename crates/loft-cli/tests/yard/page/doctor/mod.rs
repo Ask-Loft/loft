@@ -3,6 +3,7 @@ mod activation;
 mod evidence;
 mod legacy;
 mod tools;
+mod unposted;
 use std::fs;
 use std::process::Command;
 
@@ -35,6 +36,15 @@ fn report(mut command: Command, fault: bool) -> Value {
     let doc = document("doctor", &output);
     assert_eq!(doc["outcome"], if fault { "failed" } else { "checked" });
     doc
+}
+
+/// The doctor's report in `yard`'s tree, of the session `session` where one is named.
+fn doctored(yard: &Yard, session: Option<&str>, fault: bool) -> Value {
+    let mut command = doctor(&yard.scratch, free_port());
+    if let Some(session) = session {
+        command.args(["--session", session]);
+    }
+    report(command, fault)
 }
 
 fn check<'a>(doc: &'a Value, name: &str) -> &'a Value {

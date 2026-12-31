@@ -2,7 +2,10 @@
 //! the page server hears from its adapter, on the adapter's beat or with an event it posts, when
 //! its adapter joins the page server as `loft yard serve` does, and when a leased `loft yard wait
 //! --heartbeat` ends pending; no other command records it. A session not heard for 60 seconds has
-//! stopped, and the submissions it sent may be taken up.
+//! stopped, and the submissions it sent may be taken up. What a beat tells of the session's events
+//! that are not recorded is kept beside it ([`unposted`]).
+
+pub mod unposted;
 
 use std::time::Duration;
 

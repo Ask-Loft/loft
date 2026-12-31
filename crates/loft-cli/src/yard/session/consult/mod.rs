@@ -6,7 +6,7 @@
 //! Claude mod's `consult.ts` and `shell.ts` follow the same rules, and both are held to the cases
 //! in `plugins/claude/loft/tests/events/consult-cases.ts`. For the Claude Yard hook alone it also
 //! tells whom a command's `loft yard` writes act for, and for an Assembly which declared check a
-//! command runs; and for the guards, the commit and the rebases, merges and pulls a command runs,
+//! command runs and which programs one that runs none does; and for the guards, the commit and the rebases, merges and pulls a command runs,
 //! whether it only reads, and where it acts.
 //! Pure: no file is read.
 
@@ -18,6 +18,7 @@ mod only_reads;
 mod patch;
 mod paths;
 mod places;
+mod programs;
 mod readers;
 mod words;
 mod writes;
@@ -30,9 +31,10 @@ pub use only_reads::only_reads;
 pub use patch::patched;
 pub use paths::{Class, class_in, class_of, ordered};
 pub use places::acts_at;
+pub use programs::programs;
 pub use readers::{read_paths, runs_in};
 pub use words::{Word, commands_of, loft_names};
-pub use writes::{Target, checker, programs, shell_work};
+pub use writes::{Target, checker, shell_work};
 
 #[cfg(test)]
 mod tests;

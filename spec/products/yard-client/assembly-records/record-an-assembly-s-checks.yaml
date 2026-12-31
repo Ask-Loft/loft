@@ -72,7 +72,13 @@ requirements:
       - key: 01a23be9-04b6-7011-83c3-f7dc9e2aea9a
         name: "No command line of a shell command that runs no declared check is written under `.yard/`."
       - key: 01a23da4-e4df-70ac-ab2e-0273d1e4c84f
-        name: "A command's program is its first word after any environment assignments, and none of its arguments is kept."
+        name: "A command's program is its first word after any environment assignments and redirections, and none of its arguments is kept."
+      - key: 01a2cbcb-142e-748f-ab60-efc24310d266
+        name: "A word of the shell's own grammar, such as `for`, `do`, `if`, `[`, `{` or `time`, is no program, and the command that follows it counts by its own program."
+      - key: 01a2cbcb-142e-748f-ab60-efc3c8f9625c
+        name: "A word that follows a `$(…)`, a `<(…)` or backquotes in a command is an argument of that command, and each command within them counts by its own program."
+      - key: 01a2cbcb-142e-748f-ab60-efc4cdd85cb9
+        name: "An element of an array, a pattern of a `case` and the name of a function that the command defines are no programs."
       - key: 01a23e6c-84f6-76f5-b536-7bbc91f57cdb
         name: "The consultation file holds, under each stage and each agent within it, the number of shell commands that ran each program, a command that runs two programs counting once for each."
       - key: 01a23e6c-84f6-76f5-b536-7bbd04d86df2

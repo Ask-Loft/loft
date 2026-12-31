@@ -33797,7 +33797,7 @@ links:
         body: 990e4349c061af4fecce6222f11303a99addfc7d0242f970ceb347470ae0c032
       - file: "plugins/claude/loft/tests/events/yard-refusal.test.ts"
         name: "what may still be taken beside an invalid observation waits its turn, and goes with what came since"
-        body: df6d3cd98327c029edec807e9ffdcb4e0e0455454d392fae2400e390d1ddcb78
+        body: 6db6c04c32ec62fb3e6c6cc9cf9607641350148c7ecab3513d77274b7febddc1
       - file: "crates/loft-cli/tests/yard/claude/observations/rejected.rs"
         name: "only_what_is_never_taken_is_named_beside_what_may_be_taken_later_and_what_was"
         body: 8b78b581627c18bb620c13233ed4d281573e9adc81cc52dcb276a3a642fcdd2d
@@ -34409,7 +34409,7 @@ links:
         body: c1fcd83adb6c054017083a01ddf7de96078fa454dd6a72d6968eeefa52011ad4
       - file: "plugins/claude/loft/tests/events/yard-observations.test.ts"
         name: "a retry after a lost reply keeps the order, identity and payload of each observation and the counts of those dropped"
-        body: f596f69a0531e780278d7d3df4ad05d87cb5b15944045471e12cea3337b9053f
+        body: b7493c310177d6eb19621c4ee1d352e8a22ed13aa04e53c6a2c28ce6c4b5a034
       - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
         name: "the_files_of_sessions_long_idle_that_hold_nothing_to_send_again_are_removed"
         body: 92ee07e4aed32dbc7c3aa90d4adba05bc36f66b5c51498c6a0561b4c173b0f1b
@@ -34428,6 +34428,39 @@ links:
       - file: "crates/loft-cli/tests/yard/claude/observations/counted.rs"
         name: "what_was_dropped_before_an_observation_that_came_to_no_event_is_said_once_by_the_next_event"
         body: 31ea9461272fcc228242340773979ec23c1909ad52e41033d2d8a220c639aa9a
+  - node: 01a2cb98-8361-74b9-9dbc-649ca8195825
+    reviewed: 1d1235ba623afcf44ae2a713db00136cb72f90bc6e008d3c14b0bc2d338ae551
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a settings file’s path is left out from its .claude directory on, and every other word stays"
+        body: 642d2a1596095120fc65c279925c1cf2ccee49f94ef95fcced61b601e83dd463
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a session whose agent names a settings file is recorded whole, with the path left out"
+        body: 2a32e91a1d66cfc9cdbb0a84ff4c54cfe42be5f1d9e5db431a1b8863bc5f8850
+  - node: 01a2cb98-8361-74b9-9dbc-649d1a7857c4
+    reviewed: 26d9b4466c8abfb0245b7ffd42e0ffbdead59141bf14f8aa16bb8ad107767814
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a session whose agent names a settings file is recorded whole, with the path left out"
+        body: 2a32e91a1d66cfc9cdbb0a84ff4c54cfe42be5f1d9e5db431a1b8863bc5f8850
+  - node: 01a2cb98-8361-74b9-9dbc-649e9f0f7ae2
+    reviewed: 45c123fe167b157960f74d873fe50d9ed038136066d5f5e790e5a2ac792b5086
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a call that names a settings file is classed as the file’s own path would class it"
+        body: 45c5c57cc475df0330bc31ccc52f46fc7aff7aa1d483932b6728f64b709c96d2
+  - node: 01a2cb98-8361-74b9-9dbc-649f873ea6a0
+    reviewed: 1ca45a62f5f91ab1261d18dd498f1e87a06eafdcb3d97187a59407505573c1f8
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a settings file’s path is left out from its .claude directory on, and every other word stays"
+        body: 642d2a1596095120fc65c279925c1cf2ccee49f94ef95fcced61b601e83dd463
+  - node: 01a2cb98-8361-74b9-9dbc-64a0944395e9
+    reviewed: 47408689d186319ee4ee67293a1a2e7b72881b329bc66fc05166cadae2abddeb
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a settings file’s path is left out from its .claude directory on, and every other word stays"
+        body: 642d2a1596095120fc65c279925c1cf2ccee49f94ef95fcced61b601e83dd463
   - node: 01a29670-1e73-77dd-8509-2d61beba666b
     reviewed: b183148c486d2eca17ff4d818dec5efb82d0b8cf29beaf418148beb87a2a8d63
     tests:
@@ -35508,9 +35541,9 @@ links:
       - file: "crates/loft-cli/tests/yard/grok_build/activity/usage/page.rs"
         name: "a_turn_s_tokens_are_the_stage_s_that_is_active_as_it_ends_and_none_s_where_none_is"
         body: 869ed114bab48e9bf8f0f08c212a27945a2c793b315ef350f0f5b251e6821cec
-      - file: "crates/loft-cli/tests/yard/serve/costs/placed.rs"
-        name: "only_a_turn_s_group_of_requests_of_the_main_agent_counts_where_that_stood_as_the_turn_ended"
-        body: f41643f4cb0d9df7e6e08c8724d1d8806b42dfb76425982787d7220f8e54a6b9
+      - file: "crates/loft-cli/tests/yard/serve/events/late.rs"
+        name: "a_late_event_of_any_kind_and_agent_counts_where_that_agent_stood"
+        body: f1665b6c82aee5e8a65207dd3deab09f46ab4f3c6d7265719ef3da3f2cfd09fe
       - file: "crates/yardlog/tests/agents/past.rs"
         name: "an_agent_stands_as_of_a_moment_where_it_stood_then_whatever_was_written_since"
         body: 285c5d6bb53c4ae3812873b2755eff156d8f9a95aaa8077e277a1e7da590df57
@@ -35519,13 +35552,13 @@ links:
         body: cc272b1fa95ceca3fd93dee3e08fbe32e074a7b0618310e1e1dd770b4ed71b11
       - file: "crates/yardlog/tests/agents/past.rs"
         name: "the_moments_between_two_changes_are_one_and_after_the_last_there_is_none"
-        body: 7008ac54ab77f4c5655b8cebecadb32def311a2cd0a8744351eaeff9d05ae416
+        body: 0721fe5234bfc86563cf0b1d2df5d8789f6a569f07a3a393891596cfa7759fd4
       - file: "crates/yardlog/tests/agents/past.rs"
         name: "a_return_made_since_opens_no_round_of_a_gate_that_had_passed"
         body: be584418d54aa27842196695463efaa713fcd03b9fc2710f00c06dd2771378d2
       - file: "crates/yardlog/tests/agents/past.rs"
-        name: "there_is_no_telling_before_yard_log_was_opened_or_across_a_merge"
-        body: fec67b175c52e6be53d7708ed6ee76222ed5fd41539f6228c188f8bedca38d84
+        name: "there_is_no_telling_across_a_merge"
+        body: 64f7d00a2f7245c630a479088f464147b7cd3731ec4aaa9ebe9050bdf6f2d4fb
   - node: 01a2a2e0-7a9c-74e0-bcab-fa0c99c80485
     reviewed: a0b3af837d85fdf44075ae6f24b30897ee42c615c7fb05de2f1ea5254e062526
     tests:
@@ -39976,14 +40009,35 @@ links:
         name: "no_command_line_but_the_declared_check_s_is_written_under_yard"
         body: d046906d08b3fc132bc77ca0c8ba20193e8e345e97f678b70c13204c335948db
   - node: 01a23da4-e4df-70ac-ab2e-0273d1e4c84f
-    reviewed: 79e83385649f3bd784c85814d6a3b24da1822809b8e7ba991b8539cb1304f037
+    reviewed: 17e87e0405b0cbb98d2a9aea9b470aed400415eba1d0a37783a3338783115368
     tests:
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
         name: "a_command_s_program_is_its_first_word_after_its_assignments_and_no_argument_is_kept"
-        body: cea0afcf81a99c45ccfdd548b4a1b445ea5a589f2d50f2a92a4a8a93345bb2ff
+        body: 07118f706dae93e7b17c702b5982d3b2d7ccd3b3e3e11e32006a6c411ca9cf31
+      - file: "crates/loft-cli/src/yard/session/consult/programs.rs"
+        name: "a_command_after_a_value_that_another_gives_is_counted"
+        body: 80124b8425b09dcbd8646671f9ee148e736a3d44f471066e441c3aebf107a7ac
       - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
         name: "codex_s_hook_queues_the_programs_of_a_shell_command_that_runs_no_declared_check"
         body: 8d006aa894da715b7244da77782c1953d93ae9428a1a33752dfe60134f7adc64
+  - node: 01a2cbcb-142e-748f-ab60-efc24310d266
+    reviewed: 0f0ddb123dd0a05606433f8353d8cecbf27b7f24b3b86c5a284ee72d8b5f8e0e
+    tests:
+      - file: "crates/loft-cli/src/yard/session/consult/programs.rs"
+        name: "a_word_of_the_shell_s_grammar_is_no_program_and_the_command_after_it_is_counted"
+        body: f23f59bae9803595a4f7334487c526abe94d3669452b6b0212c6bedadd227a25
+  - node: 01a2cbcb-142e-748f-ab60-efc3c8f9625c
+    reviewed: 4b7dfe47443134c7626e46a5fc800037d7277fbe1ee2ac4be157fbeab20f5d99
+    tests:
+      - file: "crates/loft-cli/src/yard/session/consult/programs.rs"
+        name: "a_word_after_a_command_that_another_holds_is_that_other_s_argument"
+        body: a2ca492edb7f853563e663350a63106db72d805c0be3e58360a1d14fd025fc71
+  - node: 01a2cbcb-142e-748f-ab60-efc4cdd85cb9
+    reviewed: 35679e71e2632502a1eae6fa269cd2285aa11996ceafe16a2ffa48b12a70d688
+    tests:
+      - file: "crates/loft-cli/src/yard/session/consult/programs.rs"
+        name: "an_array_s_element_a_case_s_pattern_a_defined_name_and_a_file_written_are_no_programs"
+        body: 14054969d4f021f743f4bc8f6216b6d4a3bcbd3a623a3a2c3025ecbf53274974
   - node: 01a23e6c-84f6-76f5-b536-7bbc91f57cdb
     reviewed: facd7a17ac31f6ff7d1a8d6e34dce3edfece82342c4c44c674f8447f32d24c3c
     tests:
@@ -44676,6 +44730,12 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/lifetime.rs"
         name: "the_page_server_records_a_session_its_mod_says_is_live_as_heard"
         body: 112d53eca2285873bf42fa81fdd5c29e76d680c7723e99151bce42222e5c19b1
+  - node: 01a2cbb6-69d8-76a6-ae43-19a379c5865c
+    reviewed: 56ac5d17b09659a65fc3f756dd062be046a2885b27b7783a6c468117753cf58f
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "what_a_beat_tells_is_kept_and_outlasts_the_page_server_until_a_beat_tells_of_none"
+        body: fa34dde14e5826ffab0458348b28f81a9b9d72cf71227d35faf70c8248b5dda0
   - node: 01a1649f-62f0-7320-902c-7d8ed7da2988
     reviewed: 4921d8a78fc72756d4d914668bbdc94a696542bbf9a8f1df79c47b25948be2a7
     tests:
@@ -56937,9 +56997,9 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/events/mod.rs"
         name: "a_request_s_tokens_are_counted_in_all_by_stage_by_agent_and_model_and_by_open_submission"
         body: 2fa3b847f25daccb2dd69d5c0d27fdd50a2154c88062b39d8a66dcf11c2157ef
-      - file: "crates/loft-cli/tests/yard/serve/costs/placed.rs"
-        name: "only_a_turn_s_group_of_requests_of_the_main_agent_counts_where_that_stood_as_the_turn_ended"
-        body: f41643f4cb0d9df7e6e08c8724d1d8806b42dfb76425982787d7220f8e54a6b9
+      - file: "crates/loft-cli/tests/yard/serve/events/late.rs"
+        name: "a_late_event_counts_toward_the_stage_cycle_task_round_and_submissions_an_event_on_time_did"
+        body: 34a9a233906b2f7ca42faedfc5f615bdb5b348c217816db22225c296ccb2f296
   - node: 01a1646f-546d-7042-befd-eaeb0ac9321e
     reviewed: d6a5712d74fdb9f8888bf37b952bce7862e64dd0c68919134df7cc7fca69e34b
     tests:
@@ -57472,7 +57532,7 @@ links:
         name: "the token is read from the home directory"
         body: 7742f31a59b82efac08877f6556c51829c355c28d78ec1004f32ab35faae79c8
   - node: 01a1646f-546d-7042-befd-eb0bdf72490b
-    reviewed: 52bde84706af67ee53aa0f2c4d5557ca4cb4fa0a182c334669c75f363ddb6779
+    reviewed: 7b123983116df8a5a09250e9fedd56f792ceb6c9ed1cac3424c7e3907e812093
     tests:
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "the agent's work goes on while the page server has yet to answer"
@@ -57534,6 +57594,117 @@ links:
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "an event kept while a full post is under way is posted after it, and is not counted as dropped"
         body: 268aec92d7ceb18a376c232b822acf8ae81abfc7e75a85bd1e7fc249944d8018
+  - node: 01a2cbf2-6694-7035-b7d0-4afb31398c75
+    reviewed: ab085bbe9a4f4dce808565e13771f896c60c7efc906a1b320c0ee69096e26920
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "a call closes a Yard Log by Yard’s tools or by the same commands of loft yard in the shell, and no other call does"
+        body: b92da730565a1dfdf85dceb9fd1cf83e6f8a96f6a54b0cef333d1d2029816053
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "what waits when a call closes a Yard Log is posted before its command runs, the start of the call itself with it"
+        body: 4e25be0e349a09a897d38a2ee55f8750db5a55d73aada854c98ac3de0c1f012e
+  - node: 01a2cbf2-6694-7035-b7d0-4afc5f0e313c
+    reviewed: a03c2897c212a793bae6c47b8400fba9b25eaaf5d30e7be66f68e6f3265fb73a
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "a call closes a Yard Log by Yard’s tools or by the same commands of loft yard in the shell, and no other call does"
+        body: b92da730565a1dfdf85dceb9fd1cf83e6f8a96f6a54b0cef333d1d2029816053
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "what waits when a call closes a Yard Log is posted before its command runs, the start of the call itself with it"
+        body: 4e25be0e349a09a897d38a2ee55f8750db5a55d73aada854c98ac3de0c1f012e
+  - node: 01a2cbf2-6694-7035-b7d0-4afde36cede1
+    reviewed: ffc960969e064d4ee7a7654d56bce1d494d2eb13825f5272a10a540217cfd372
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "what waits when a call closes a Yard Log is posted before its command runs, the start of the call itself with it"
+        body: 4e25be0e349a09a897d38a2ee55f8750db5a55d73aada854c98ac3de0c1f012e
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "where nothing waits, the start of the call that closes a Yard Log is posted before its command runs all the same"
+        body: dfa2cc21187d85d0498d1f1e9d882bcdbefd175e9a3f3fab5f208305c6ef8dd0
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "where the post under way fails, what it carried is posted again before the call that closes a Yard Log runs"
+        body: eeacf7d0ad2e575124684ab695667417c15ca6fd4b17696d4b1180afccab4f45
+  - node: 01a2cbf2-6694-7035-b7d0-4afe3a751afb
+    reviewed: f2e557a75e977dea705b83a7eec2dabac552ee9dfb3cbff5e86a3afeaa05f9e4
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "a call that closes a Yard Log waits for the post under way, and any other call waits for none"
+        body: 574a8d6f13412916853cce0bed6b9878fc9574b2c54a0825b041b4a02982a6fe
+  - node: 01a2cbf2-6694-7035-b7d0-4affadc1af77
+    reviewed: f0a38123de19f1c02e27a543f6027fae37e1a77b198f6614edcc584654c77e1b
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "a call that closes a Yard Log runs after 5 seconds where no post is answered, and says what the Yard Log leaves out"
+        body: a1e054c776b6c8ed4fa937343b8616184e97f04ccf98c1a7024623d752e56a51
+  - node: 01a2cbf2-6694-7035-b7d0-4b0086abdb5d
+    reviewed: ec4e17ff03d312be7e50720baa2e97f1b378c9728927f3f74d9b1b6058681cdb
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "where the page server takes nothing the call runs at once, and a notice gives the events and requests left out and why"
+        body: 6f16d5fd6c1b4dd0f4b42e8c8678f1ee44bdade06b12e4d4afa5343228a36bf9
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "a call that closes a Yard Log runs after 5 seconds where no post is answered, and says what the Yard Log leaves out"
+        body: a1e054c776b6c8ed4fa937343b8616184e97f04ccf98c1a7024623d752e56a51
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "no notice is given where the call closed nothing"
+        body: 1ece70e854fcc0bbe51bb858c0083505953b3dbe54cbb301ea692faba2bb871a
+  - node: 01a2cbf2-6694-7035-b7d0-4b01c0cbd276
+    reviewed: 441b0e18a11eed31e5136e88edc78666ca3223e255422d8a05c736642ad2ac95
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "a call that closes a Yard Log waits for the post under way, and any other call waits for none"
+        body: 574a8d6f13412916853cce0bed6b9878fc9574b2c54a0825b041b4a02982a6fe
+  - node: 01a2cb98-8363-7269-a33a-1b02aac6cc59
+    reviewed: 15ea2e0b2ff7a7c225492ccf3b3ca351de395a170b278ca51d476bbb164c1f30
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "an observation Claude Code refuses is dropped alone, and those kept with it are posted in order"
+        body: 1fecfef81c066aaca25ee3f0b6638ee67f81b6824fbf0d2d6d5aa862240bf637
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "several refused among as many as are kept hold up none of the others, in few runs"
+        body: f27c2ffeef2417fdeb4fc46ace67170c6852bda3e837fcd06ec1a6a74859d0c6
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "where the page server takes no more once the refused one is sought, the rest waits in order"
+        body: 2b3a2f6cf48a5952470dbf80cfbec43b1aa19f75686643164d729b270a961dbd
+  - node: 01a2cb98-8363-7269-a33a-1b037993a9cd
+    reviewed: 974aabc104d7c50a5dc2127f92506e1e2f9008015c98d42a7ab10b3924a9970f
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "an observation Claude Code refuses is dropped alone, and those kept with it are posted in order"
+        body: 1fecfef81c066aaca25ee3f0b6638ee67f81b6824fbf0d2d6d5aa862240bf637
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "several refused among as many as are kept hold up none of the others, in few runs"
+        body: f27c2ffeef2417fdeb4fc46ace67170c6852bda3e837fcd06ec1a6a74859d0c6
+  - node: 01a2cb98-8363-7269-a33a-1b04af93e991
+    reviewed: 7a99fcd13b15ca1eac4d24d2eab28b01086ca34ae4d5d86ed562b71be2a7833a
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a refused model request counts among the model requests dropped"
+        body: e582e19a328ce70106ac40ba28154537239ece1bb504ae13570ff1e07b863d30
+  - node: 01a2cb98-8363-7269-a33a-1b055b320acf
+    reviewed: bc62a9b5d01f9811f89399240e854fdd1af522b5a0ecd95f2fbe04246798123e
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "an observation is dropped only once it was refused twice by itself with a run without it in between"
+        body: 32b42a2b850622aa250371086425d90a08244ec0f9f96577ba117aa6989c4d1c
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "an observation Claude Code could not run the relay with once is posted, and nothing is dropped"
+        body: 4fd35225d05a242d4fb0e8f501ef079573d2c1ed8ca2f496e5110558cc70c004
+  - node: 01a2cb98-8363-7269-a33a-1b065229572f
+    reviewed: 598ca0de25a704510d2194cbfde55675e0ebd7fdb39e9e2269ddc536027f75e4
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "where Claude Code cannot run the relay at all, every event is kept in order, however often it is tried"
+        body: bb1a31ff722909602aaea9f650acbd07abc70e05f821ca8cd97e04f48401c958
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "where the relay can no longer be run once the refused one is sought, what is left is kept in order"
+        body: 58cbafdbd3eff35de2652e52464a98f2475c4017684b451f32e28dc3204b8dd5
+  - node: 01a2cb98-8363-7269-a33a-1b07ba4e252e
+    reviewed: 7b79b91e166d613c5153d1b108fed3098fd2073ff7ba43e477262e294063c3c4
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a run stopped because it took too long drops nothing, for a batch and for one observation alone"
+        body: 952e42f8cb6b05644d8fd369e1083a6eeed2347985aa2ba810642141f0f3eef2
   - node: 01a1646f-546d-7042-befd-eb11fb7e4314
     reviewed: 227f1c9404a955be715a8952f93aa64fd5d9cd258a91f6bbdbf5f4e2f17a36c8
     tests:
@@ -57571,20 +57742,59 @@ links:
         name: "a_request_whose_agent_works_in_another_worktree_is_counted_in_that_worktree_s_yard_log"
         body: b08bcf38028d4cd4d0ab5c00eec513e7ad67e22d966e303f06d09315dcc7dcfa
   - node: 01a2a358-0609-705f-9a49-27462aefb6c4
-    reviewed: 68f54cb4d04741b80cda3624a21adceea28b2ec031233ee0339cd6324921e55e
+    reviewed: a528f1bef68a60522f8cf931a56cf3df7bf15e29ac0a387d43cd048cd5ecfc4e
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/costs/placed.rs"
-        name: "only_a_turn_s_group_of_requests_of_the_main_agent_counts_where_that_stood_as_the_turn_ended"
-        body: f41643f4cb0d9df7e6e08c8724d1d8806b42dfb76425982787d7220f8e54a6b9
+      - file: "crates/loft-cli/tests/yard/serve/events/late.rs"
+        name: "a_late_event_counts_toward_the_stage_cycle_task_round_and_submissions_an_event_on_time_did"
+        body: 34a9a233906b2f7ca42faedfc5f615bdb5b348c217816db22225c296ccb2f296
+      - file: "crates/loft-cli/tests/yard/serve/events/late.rs"
+        name: "a_late_event_of_any_kind_and_agent_counts_where_that_agent_stood"
+        body: f1665b6c82aee5e8a65207dd3deab09f46ab4f3c6d7265719ef3da3f2cfd09fe
+      - file: "crates/loft-cli/tests/yard/serve/events/late.rs"
+        name: "what_an_event_says_of_its_place_is_never_asked_for_yard_log_alone_says_it"
+        body: 3deb5dccd617113415426f93a6a47ef339f058bac75a89d7caeb45480788c657
+      - file: "crates/yardlog/tests/agents/past.rs"
+        name: "an_agent_stands_as_of_a_moment_where_it_stood_then_whatever_was_written_since"
+        body: 285c5d6bb53c4ae3812873b2755eff156d8f9a95aaa8077e277a1e7da590df57
+      - file: "crates/yardlog/tests/agents/past.rs"
+        name: "an_agent_of_an_assembly_stands_in_the_cycle_the_task_and_the_open_round_it_stood_in"
+        body: cc272b1fa95ceca3fd93dee3e08fbe32e074a7b0618310e1e1dd770b4ed71b11
+  - node: 01a2cba6-03ca-764c-aa0b-f7e4f72801f1
+    reviewed: 5907e9b3a6b545ada837385dc02843f3cee23dad0cc7b2f1d53e31935578c9ca
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/late.rs"
+        name: "a_late_event_of_any_kind_and_agent_counts_where_that_agent_stood"
+        body: f1665b6c82aee5e8a65207dd3deab09f46ab4f3c6d7265719ef3da3f2cfd09fe
       - file: "crates/loft-cli/tests/yard/grok_build/activity/usage/page.rs"
         name: "a_turn_s_tokens_are_the_task_s_that_is_active_as_it_ends_whenever_they_reach_the_page"
         body: 5e5837b556a862f5cb548dd19a0f947f163db3992f4b0140ba3d227a07a82384
       - file: "crates/loft-cli/tests/yard/grok_build/activity/usage/page.rs"
         name: "a_turn_s_tokens_are_the_stage_s_that_is_active_as_it_ends_and_none_s_where_none_is"
         body: 869ed114bab48e9bf8f0f08c212a27945a2c793b315ef350f0f5b251e6821cec
+  - node: 01a2cba6-03ca-764c-aa0b-f7e573969450
+    reviewed: 4f493fcfd0585f395c6efa28275f6fe356b5a28d539423a4a4e94d629080ed5f
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/late.rs"
+        name: "a_late_turn_leaves_the_session_s_totals_activity_and_consultation_as_one_on_time_does"
+        body: 94e6145c7d7885de06c3b073747b69231895ee89606c003fb9f2c2d82880f3e0
+  - node: 01a2cba6-03ca-764c-aa0b-f7e6faa9297c
+    reviewed: 78dacb86c6c9ca18f719ba94ffbb66ae70b7af5420b56300bf08601bd4ad57e8
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/late.rs"
+        name: "an_event_made_before_yard_log_was_opened_counts_toward_no_stage_and_no_submission"
+        body: 77785564df3eebdfa725152cec98ff0221e37a45ff40516ef51aaec3f4cd8bf5
       - file: "crates/yardlog/tests/agents/past.rs"
-        name: "there_is_no_telling_before_yard_log_was_opened_or_across_a_merge"
-        body: fec67b175c52e6be53d7708ed6ee76222ed5fd41539f6228c188f8bedca38d84
+        name: "before_yard_log_was_opened_no_agent_stood_anywhere"
+        body: 0f9561fc4c0de2c5f12ae2cfd1d06ce5c68b7bd1ccaf79fa15d61c7a3702d58c
+  - node: 01a2cba6-03ca-764c-aa0b-f7e71907ab7d
+    reviewed: a6c9c4cec0f7511eb0def4a88b714e233e9d1804cbd5497618b16f1c985bfe10
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/late.rs"
+        name: "a_late_event_counts_where_its_agent_stands_on_arrival_where_a_merge_keeps_the_past_from_telling"
+        body: b31e7b63928b3b8dc62b399959487d8985ccb5cd95857d863a4f7edea07c96e6
+      - file: "crates/yardlog/tests/agents/past.rs"
+        name: "there_is_no_telling_across_a_merge"
+        body: 64f7d00a2f7245c630a479088f464147b7cd3731ec4aaa9ebe9050bdf6f2d4fb
   - node: 01a1646f-546d-7042-befd-eb15a1f51483
     reviewed: 840e3929d0b88d287b2096bd63a5f483c936ec7a465d882b93e7ebe4d2d3d7b9
     tests:
@@ -57669,6 +57879,9 @@ links:
       - file: "crates/loft-cli/src/yard/serve/events/tests.rs"
         name: "an_event_is_not_kept_where_its_agent_s_last_event_was_once_that_yard_log_is_closed"
         body: 24f7c4e369cdb0dd9c0ebd51d711e83a3e6f1251464da7bfe226fea2b38e1c8a
+      - file: "crates/loft-cli/tests/yard/serve/events/late.rs"
+        name: "an_event_that_arrives_once_yard_log_is_closed_is_kept_nowhere_though_it_was_made_before"
+        body: 176445c9982bead762cd0cd534e499a5d71e0a21bc6274ecb3272d4c5a259f01
   - node: 01a1646f-546d-7042-befd-eb139c5d21b6
     reviewed: 46dafd9c02a95dba7c40f42dab7454b549192f426c6c9d15c17936df95614536
     tests:
@@ -58319,7 +58532,7 @@ links:
         body: 8645fbddca243d4d179cb005b77294892afab87fc39e5d39639368c83792ab2b
       - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
         name: "a_wrapped_check_survives_an_ignored_output"
-        body: 9f6adecc44effa1c84d8dbdf9cf51750df966753a206af89c6abe7e4c8e3673b
+        body: 2f11a20aa65dde76717436007047fe9a603c7238119651dcbe8a9bbdfa0d574f
       - file: "crates/loft-cli/src/yard/serve/events/steps/tests.rs"
         name: "a_wrapped_checker_starts_checks_without_exposing_its_arguments"
         body: cdb01a5320436bb4efb74a82f61abb24ad730ed0af61dbf794317264247e0602
@@ -58352,7 +58565,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
         name: "shell_control_flow_does_not_make_a_lone_checker_a_writer"
-        body: 0434975956f4abbb9eb68a1dc8dd2ff948124e6a89bf9ec9d2f5917de2097141
+        body: dcc3facf69ae6621ecf0306427fc2a234685744d1158875cb76f8a2d843f6a3f
   - node: 01a2a85e-2838-71e7-9c42-7d0306931906
     reviewed: e60a75db288d84d13c7d734a602b22695c8e2893c54d5c978fc9bb61dfd8c4aa
     tests:
@@ -58752,6 +58965,210 @@ links:
       - file: "crates/yardlog/tests/agents/consult.rs"
         name: "the_sums_leave_out_a_file_of_another_format_and_are_partial"
         body: 883b8c75013e76cfc553f46bc7bf4699886f3ee2414dde61657f51263cad9508
+  - node: 01a2cbb6-69d7-74ff-b99f-7350c5bfb7a1
+    reviewed: a497b85c95c6078db01e4eebb0333402beb0ffc0530448c876cdd93b80a1449d
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "once tries have failed for 60 seconds the session is told once of the events, the requests among them and why"
+        body: bae9a9ef212a2d2a4da9d413dcbc46e311086252d83fce1576f2d8bc3b3f6e18
+  - node: 01a2cbb6-69d7-74ff-b99f-7351b8f44980
+    reviewed: dfd3c4da378bb5ced86f21ae75512b64772ece1f1bf51922f49a9cc392a86e6b
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "the number of events told counts those dropped that no post has told of yet"
+        body: 0df6a077b7dedd557e88a0ebb6cb0eb9d4a9566adf428d30c36c72fbb5eb99a8
+  - node: 01a2cbb6-69d7-74ff-b99f-735213b0fa3a
+    reviewed: 7c3b8b5b7adc56f8f897511e212b8e84c7461039c36ea1bbef687746a1f2e60a
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "once tries have failed for 60 seconds the session is told once of the events, the requests among them and why"
+        body: bae9a9ef212a2d2a4da9d413dcbc46e311086252d83fce1576f2d8bc3b3f6e18
+  - node: 01a2cbb6-69d7-74ff-b99f-7353dddfae12
+    reviewed: 88050ac27500f4c9d318cae440124908d82a10d958076556a20a148031dd4ec1
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "the notice gives the reason loft gives where loft ran and did not post the events"
+        body: 319ff180da95692dca23e9343a6c42a943c64349b5377b6b88f4809bf873328d
+  - node: 01a2cbb6-69d7-74ff-b99f-7354176be5a8
+    reviewed: 2819c0e604c55e3a632a54cc306cc3abc460e4764276796980444f8a9ab6149c
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "once tries have failed for 60 seconds the session is told once of the events, the requests among them and why"
+        body: bae9a9ef212a2d2a4da9d413dcbc46e311086252d83fce1576f2d8bc3b3f6e18
+  - node: 01a2cbb6-69d7-74ff-b99f-7355b4c8dc05
+    reviewed: 251ee3ed33e43e0831b2d41707e67fa42b284d4c9a7590ad7edffdb07962ffba
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "once tries have failed for 60 seconds the session is told once of the events, the requests among them and why"
+        body: bae9a9ef212a2d2a4da9d413dcbc46e311086252d83fce1576f2d8bc3b3f6e18
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "once every event was posted, tries that fail for another 60 seconds are told of again"
+        body: 595d43db938d9cf8252e3178e6d41a2bfa2a5845a2399719534c6e08e2b7341e
+  - node: 01a2cbb6-69d7-74ff-b99f-73566f38bf4a
+    reviewed: 6d7dd6e2b0ebd77395c7b394d94cdcdb96e3f7ba9241ac07c1d5dad359338611
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "events posted within 60 seconds of the first failed try are told of by no notice, however often that happens"
+        body: 5bb1030bc308d2d47bb2d8763d4b2b118e4b1ce172206899991cfb32eb1a15af
+  - node: 01a2cbb6-69d7-74ff-b99f-73583ff8cd86
+    reviewed: 82754d5ad2f9f5fb4bcaa98f277e30fd8de78dd8f1fc8de42956b47e84ec0f48
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a beat tells the page server of the events once tries have failed for 60 seconds, and of none once they are posted"
+        body: 34d52f0371b8f25792482e5952f0edb32f68b445f3d9d48db803575900f5e686
+  - node: 01a2cbb6-69d7-74ff-b99f-735995f24df2
+    reviewed: d6e58bdf55fd183df19aa27df8dcd61b550dad471f7233d96a93ac763cd1ca2c
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a reason told is one line of at most 300 characters without its final period"
+        body: 417f5b916ea02f105a11b13d319d3c7db1c93119a6a073ea52da71f753914f0d
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "a_reason_is_kept_as_one_line_of_at_most_300_characters"
+        body: 11385608644a17cd3fcf4f340299ba36ccde5f9d4f343f543aa2507de5b54128
+  - node: 01a2cc0e-1edd-7678-8cf6-71e5f0ddaba2
+    reviewed: 727ef3381968378729d59cf6700257cfd2470d4d6317506fee7d6e9bfd59d0e3
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a beat whose reason names a settings file is sent with the path left out"
+        body: 56a3efa10473a90f8f7dfaae998b64685d5ffcaa7450dfce173c4696b83faf3a
+  - node: 01a2cbb6-69d7-74ff-b99f-735a7010aa97
+    reviewed: 3c79608f24e6f44068693049fb3ccb270bdcd0137b330c709dda54f4cfcd0332
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a beat tells the page server of the events once tries have failed for 60 seconds, and of none once they are posted"
+        body: 34d52f0371b8f25792482e5952f0edb32f68b445f3d9d48db803575900f5e686
+  - node: 01a2cbbf-eee4-7593-ba52-9ad64815b4aa
+    reviewed: 8d0f577cf8142d2efa5f6d36c6f4cb2b8e902aaa26cb0b0b6e00ce727a92e283
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "events that wait as the session goes on under a new id after /clear are told under that id, and once under the old one as none"
+        body: 73cbf1ac148f2db812297383dbad83b0a861adc76a349207832c1dcfb7d4b853
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "what waits as the session goes on under a new id after /clear is left to that id alone"
+        body: 50cd1e22c9ed63ccf50234e212c9906fef93559d3a7e1dc1ac04e1779fcb38bf
+  - node: 01a2cbb6-69d7-74ff-b99f-735ce842c304
+    reviewed: 5c69222d48cbab208965cf24aef03321bb1d552ed43fe42768121fc00394d73a
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "what_a_beat_tells_is_kept_and_outlasts_the_page_server_until_a_beat_tells_of_none"
+        body: fa34dde14e5826ffab0458348b28f81a9b9d72cf71227d35faf70c8248b5dda0
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "a_yard_log_gives_the_events_of_each_session_that_worked_on_it_and_whether_the_session_stopped"
+        body: 7d98864ea71d8ba28bc40e4d5e59bfdbdcebf8d35293589b39e2311ae381db03
+  - node: 01a2cbb6-69d7-74ff-b99f-735de5a883bb
+    reviewed: 3947acf7a5882411a5ceb30ee91011ee6ebb60bb34e0ba7babf6999f88adcba3
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "what_a_beat_tells_is_kept_and_outlasts_the_page_server_until_a_beat_tells_of_none"
+        body: fa34dde14e5826ffab0458348b28f81a9b9d72cf71227d35faf70c8248b5dda0
+  - node: 01a2cbb6-69d7-74ff-b99f-735e09eea578
+    reviewed: 71a66cd54442842540c2c63b2e0d3e4f736500f59b791c333deb5e53aa3f8d88
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "what_was_kept_of_a_session_more_than_90_days_ago_is_dropped_as_the_next_is_kept"
+        body: 53bf8060cddc1a8b21e3e0a4ee02872fe97e3645e04dd5f1a2331a9909c2356c
+  - node: 01a2cbb6-69d7-74ff-b99f-735fc6cb2ba6
+    reviewed: 8a5bffb2a7f13ea50e05a0accd42084e62ff19c5e9436650dc18319287b84ea9
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "a_beat_whose_account_does_not_read_is_heard_and_tells_of_none"
+        body: afcc0805732ff82ccf082bb78a669d24b728ee2b634c5f162371a8b1c5463ee1
+  - node: 01a2cbb6-69d7-74ff-b99f-736116d8aa6a
+    reviewed: d76ab125e1f1740d67adcd01c4a89685d722a5966756ea797405281fbcf03a6a
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a session that goes on in a new process counts on its first event what the last process left unposted"
+        body: cdf534e54a8718bf1f7e534f98543604ccfd9a8b1e32b7d744a53334e32e44a9
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "the first beat of a new process tells of what the last one lost, until a post has carried it"
+        body: ffa13460d52ba0ed11d5d4729a3bfa331736d18b9babb3e31df96cf85b194bf0
+  - node: 01a2cbb6-69d7-74ff-b99f-736237351e41
+    reviewed: 17fc0a3a5ff17a85196a0671b41696a6d9483c25ea01cd2913a120eddbe62e46
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a session that goes on in a new process counts on its first event what the last process left unposted"
+        body: cdf534e54a8718bf1f7e534f98543604ccfd9a8b1e32b7d744a53334e32e44a9
+  - node: 01a2cbb6-69d7-74ff-b99f-7363373a9f69
+    reviewed: 96ec45d45bcf9a33d7a35e4734f3ec6e5e9c3a9e2cc691fae55be2b0174f2077
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a session whose events were all posted leaves none to count, and another session counts none of what one left"
+        body: d68234e35e69f09036ad296683923a9618047731099257e028b90828641583ee
+  - node: 01a2cbb6-69d7-74ff-b99f-7364522d51d1
+    reviewed: 32e9ef2ddcf8756ff438320dbab531e1377dbbc2dcd5163444f614d7609c7dd9
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a session whose events were all posted leaves none to count, and another session counts none of what one left"
+        body: d68234e35e69f09036ad296683923a9618047731099257e028b90828641583ee
+  - node: 01a2cbb6-69d7-74ff-b99f-736654d2abca
+    reviewed: bacea64a2cc11313f12325fe85804614a2107347719b57e4ec91604c13371dbd
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/unposted.test.js"
+        name: "events not recorded are told of with their session, their number, the model requests among them, since when and why"
+        body: fbed87b9e700d752d383ddf57109b71a510d66a5667dc1b07b696c444016f076
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "a_yard_log_gives_the_events_of_each_session_that_worked_on_it_and_whether_the_session_stopped"
+        body: 7d98864ea71d8ba28bc40e4d5e59bfdbdcebf8d35293589b39e2311ae381db03
+  - node: 01a2cbb6-69d7-74ff-b99f-7367a97ac141
+    reviewed: a0e79c950eff72d6159264a7698704fff512ec0bf3ce63976a50fbdbbbd16991
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/unposted.test.js"
+        name: "events not recorded are told of with their session, their number, the model requests among them, since when and why"
+        body: fbed87b9e700d752d383ddf57109b71a510d66a5667dc1b07b696c444016f076
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/unposted.test.js"
+        name: "every view of the Yard Log shows the notice of each session above it, and none where every event was recorded"
+        body: 7ab140a568b1f1d56e0e2eb17c02735f23bda0dc31db98625b10f7027c7eee86
+  - node: 01a2cbb6-69d7-74ff-b99f-73681028acae
+    reviewed: b0e3e7def98304157f7c59215dcc71b16834a46568997621116f1ec3257c04c1
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/unposted.test.js"
+        name: "the events of a session that has stopped are told of as lost"
+        body: 9071c47b66f401c8d4432c2a44beb86f1e28cd2cc04f2cd424af8f5cb67cf03a
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "a_yard_log_gives_the_events_of_each_session_that_worked_on_it_and_whether_the_session_stopped"
+        body: 7d98864ea71d8ba28bc40e4d5e59bfdbdcebf8d35293589b39e2311ae381db03
+  - node: 01a2cbb6-69d7-74ff-b99f-73692be93c96
+    reviewed: 13a998f2882c6c10fabde198b6326f93faa855216cb0dc68c1da40d691158b53
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/unposted.test.js"
+        name: "an Assembly shows the notice once, above its line"
+        body: 1f371be77b44ce6de9fd76da38e13741417dc21a616a4788a9e132e3e1c6af66
+  - node: 01a2cbb6-69d7-74ff-b99f-736a04cd17d1
+    reviewed: 4d84d53a5df767740be82333571e92bf4d2038dcc8a9cdfd9d54da01e2192519
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "a_session_with_no_recorded_event_is_named_where_it_or_one_it_continues_owns_a_stage"
+        body: 8bcae7256241adb0335da16a18518bdde4141af1af31922ddfa523aff7665b96
+  - node: 01a2cbb6-69d7-74ff-b99f-736b34c2ae12
+    reviewed: a036e749fe8745ba5ec249fa4c7fa9b367bb3cbaf3d09207cb681084ff72c316
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "an_open_page_hears_as_events_are_told_of_and_as_they_are_recorded_after_all"
+        body: 2abcd4fbc77f156a04e6c581176d90bd76fa81a164711717406ec4edb07b771c
+  - node: 01a2cbb6-69d7-74ff-b99f-736d6daf42d4
+    reviewed: 18ebd58a3ffed2d777ea9a3a750198b129032c69080eb1001cffd4e59dada21d
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/doctor/unposted.rs"
+        name: "events_of_a_running_session_that_are_not_recorded_are_a_fault_with_their_numbers_since_and_why"
+        body: d36dd813297cfa1f997a5fd169990cc6ec9757be2da439e4d13c755262e634ef
+  - node: 01a2cbb6-69d7-74ff-b99f-736e4f4590bd
+    reviewed: 5eab4358726d9fe6d888a56fd99ad4256047c6d7ddefa842b02bbe8b813dd87d
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/doctor/unposted.rs"
+        name: "events_of_a_running_session_that_are_not_recorded_are_a_fault_with_their_numbers_since_and_why"
+        body: d36dd813297cfa1f997a5fd169990cc6ec9757be2da439e4d13c755262e634ef
+  - node: 01a2cbb6-69d7-74ff-b99f-736fbd146203
+    reviewed: 1969e07c1782aaf6f2b915182f232e3238e7377b35cc989914ef89f7d019253c
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/doctor/unposted.rs"
+        name: "events_lost_with_a_session_that_has_stopped_are_told_of_and_are_no_fault"
+        body: 58d7293a84334cc6c1555596dd753886dc4213cf495832ed416f74becb899b53
+  - node: 01a2cbb6-69d7-74ff-b99f-7370a708cdd0
+    reviewed: 8e1d312417aad21b0ebcdadc5e8e4ceb8955e8c9d2a99cbf73f8640cb95c865e
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/doctor/unposted.rs"
+        name: "a_session_nothing_is_kept_of_reads_so_with_where_a_mod_that_reaches_no_page_server_tells"
+        body: bcb0766fe25bcaca82537ddbe953af9caca5a24e7e96571aa043ceb6f836aa0a
   - node: 01a21e01-0049-7466-8c54-e5206ee871ed
     reviewed: 682c08ba6f1d8f80cba87eb8d612777e2c6c7478e523d5a67344a8276de52342
     tests:
@@ -61851,6 +62268,30 @@ links:
       - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
         name: "a yard command loft refuses as a usage error gives what loft printed on standard error, says to bring loft up to date, and changes nothing"
         body: 1234e678900080f8702c8f56313afdff3373f53ac26e6929cd454a74d41013d7
+  - node: 01a2cb98-8362-7592-b0b8-2325a35a2dd9
+    reviewed: c8b3cf8a50c9b5817a95d8d3d4baaed0f4094e41f224cee1e89a2fa3276a521a
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a tool call whose text names a settings file is refused with Claude Code’s reason and what to change"
+        body: 562b40a304d98a39db71036eb7ab081dc4da532f11cbf3b9e479985f0411a169
+  - node: 01a2cb98-8362-7592-b0b8-2326a9e1c89c
+    reviewed: ed6e633bf24b9700708d1179826aa4effcdc11cb4d7c2ef81b8b6e2fdc5290f4
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a tool call whose text names a settings file is refused with Claude Code’s reason and what to change"
+        body: 562b40a304d98a39db71036eb7ab081dc4da532f11cbf3b9e479985f0411a169
+  - node: 01a2cb98-8362-7592-b0b8-2327f73850eb
+    reviewed: 8d1adc48fd43e2480e9cfac6e2d29bf988fb82a8eb81ba0245d8ead32dd0d494
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a tool call whose text names a settings file is refused with Claude Code’s reason and what to change"
+        body: 562b40a304d98a39db71036eb7ab081dc4da532f11cbf3b9e479985f0411a169
+  - node: 01a2cb98-8362-7592-b0b8-2328d7d53458
+    reviewed: 1033425c330e0d80aa784b2f53cd640853b7be85817a584b12327df7bb96a52c
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a tool call that cannot be run for another reason gives that reason alone"
+        body: 3d172b92f59693aa4c667b533764b5fe1cce7bec5f2759d88d4e4d21d8aa37fe
   - node: 01a2bc0a-10bc-7633-9fb1-b7e2f9f67dcc
     reviewed: 3692c1ce15f2ef274d35a1c62ca058d5e9427b3cb507871dfc3548b1f18b9f1a
     tests:

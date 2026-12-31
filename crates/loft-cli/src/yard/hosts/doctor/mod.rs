@@ -29,7 +29,8 @@ pub struct DoctorArgs {
     /// Existing Codex app server to ask for this directory's hook status.
     #[arg(long, value_name = "ABSOLUTE_PATH")]
     app_server_socket: Option<PathBuf>,
-    /// The Claude Code session whose sight of the Loft mod's Yard tools to check.
+    /// The Claude Code session whose sight of the Loft mod's Yard tools, and whose events that are
+    /// not recorded, to check.
     #[arg(long, value_name = "ID")]
     session: Option<String>,
     #[command(flatten)]

@@ -1,0 +1,117 @@
+key: 01a2cbb6-69d7-74ff-b99f-734ea2d181ba
+slug: learn-of-events-that-were-not-recorded
+name: "Learn of events that were not recorded"
+body: |
+  The Loft mod keeps each event it cannot post and tries again, at every new event and every 5 seconds, and one try may take 32 seconds. A page server that is away for a moment therefore costs nothing and needs no word. Where every try goes on failing, what Yard shows of the session falls behind its work, and what the mod still keeps when the session's process ends is lost.
+
+  The person is told of both, so that counts which leave events out never read as complete. An event is not recorded while the mod still keeps it. It never will be once the mod has dropped it or its process has ended.
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+  - 01a16469-559e-73c4-85f2-71afd78c6e3e
+requirements:
+  - key: 01a2cbb6-69d7-74ff-b99f-734fd173863c
+    statement:
+      form: unwanted
+      if: "the Loft mod has failed to post its events for 60 seconds"
+      system: "the Loft mod"
+      shall: "show in the session the number of events that are not recorded and why the last try failed."
+    criteria:
+      - key: 01a2cbb6-69d7-74ff-b99f-7350c5bfb7a1
+        name: "The notice gives the number of model requests among the events."
+      - key: 01a2cbb6-69d7-74ff-b99f-7351b8f44980
+        name: "The number of events counts those dropped that no post has told of yet."
+      - key: 01a2cbb6-69d7-74ff-b99f-735213b0fa3a
+        name: "Where Claude Code did not run `loft` to its end, the reason is the one Claude Code gives."
+      - key: 01a2cbb6-69d7-74ff-b99f-7353dddfae12
+        name: "Where `loft` ran and did not post the events, the reason is the one `loft` gives."
+      - key: 01a2cbb6-69d7-74ff-b99f-7354176be5a8
+        name: "The notice says that the mod goes on trying, and that what it still keeps when the session ends is lost."
+      - key: 01a2cbb6-69d7-74ff-b99f-7355b4c8dc05
+        name: "The notice is shown once until every event is posted, however long the tries go on failing."
+      - key: 01a2cbb6-69d7-74ff-b99f-73566f38bf4a
+        name: "No notice is shown where every event is posted within 60 seconds of the first failed try."
+  - key: 01a2cbb6-69d7-74ff-b99f-735792448b19
+    statement:
+      form: unwanted
+      if: "events of a session are not recorded 60 seconds after a try to post them failed"
+      system: "the Loft mod"
+      shall: "tell the page server of them with each beat."
+    body: "A beat can reach the page server where the events do not, as where the page server answers and one post of the events fails each time."
+    criteria:
+      - key: 01a2cbb6-69d7-74ff-b99f-73583ff8cd86
+        name: "The beat holds the number of events, the number of model requests among them, the time of the first failed try and the reason the last one failed."
+      - key: 01a2cbb6-69d7-74ff-b99f-735995f24df2
+        name: "The reason a beat holds is one line of at most 300 characters."
+      - key: 01a2cc0e-1edd-7678-8cf6-71e5f0ddaba2
+        name: "The path of a Claude Code settings file is left out of the reason a beat holds."
+      - key: 01a2cbb6-69d7-74ff-b99f-735a7010aa97
+        name: "A beat after every event was posted tells of none."
+      - key: 01a2cbbf-eee4-7593-ba52-9ad64815b4aa
+        name: "Events that wait as the session goes on under a new id, as after `/clear`, are told under that id alone."
+  - key: 01a2cbb6-69d7-74ff-b99f-735b19cb3004
+    statement:
+      form: event_driven
+      when: "a beat tells of events that are not recorded"
+      system: "the page server"
+      shall: "keep what the beat tells under its session in the Yard home."
+    criteria:
+      - key: 01a2cbb6-69d7-74ff-b99f-735ce842c304
+        name: "What is kept of a session outlasts the session's end and the page server's."
+      - key: 01a2cbb6-69d7-74ff-b99f-735de5a883bb
+        name: "A beat of the session that tells of none removes what is kept of it."
+      - key: 01a2cbb6-69d7-74ff-b99f-735e09eea578
+        name: "What was kept of a session more than 90 days ago is dropped as the next is kept."
+      - key: 01a2cbb6-69d7-74ff-b99f-735fc6cb2ba6
+        name: "A beat whose account of the events does not read counts as hearing the session and as telling of none."
+  - key: 01a2cbb6-69d7-74ff-b99f-7360378f4a22
+    statement:
+      form: event_driven
+      when: "a session whose process ended while events of it were not recorded goes on in a new process"
+      system: "the Loft mod"
+      shall: "count those events as dropped."
+    body: "Without this the session's counts would read as complete, since a number dropped travels only with a later event of the same process."
+    criteria:
+      - key: 01a2cbb6-69d7-74ff-b99f-736116d8aa6a
+        name: "The first event posted in the new process holds the number of those events as dropped, and the number of model requests among them."
+      - key: 01a2cbb6-69d7-74ff-b99f-736237351e41
+        name: "The numbers last until a post has carried them, so that a process that ends before then leaves them to the next."
+      - key: 01a2cbb6-69d7-74ff-b99f-7363373a9f69
+        name: "A session whose events were all posted when its process ended goes on with none counted as dropped."
+      - key: 01a2cbb6-69d7-74ff-b99f-7364522d51d1
+        name: "Another session that starts on the machine counts none of those events."
+  - key: 01a2cbb6-69d7-74ff-b99f-7365a6befdb0
+    statement:
+      form: state_driven
+      while: "the page server keeps events that are not recorded of a session that worked on Yard Log"
+      system: "the page"
+      shall: "show above that Yard Log's views the number of the session's events that are not recorded, since when and why."
+    criteria:
+      - key: 01a2cbb6-69d7-74ff-b99f-736654d2abca
+        name: "The notice names the session and gives the number of model requests among the events."
+      - key: 01a2cbb6-69d7-74ff-b99f-7367a97ac141
+        name: "The notice says that the tokens and the activity shown leave the events out."
+      - key: 01a2cbb6-69d7-74ff-b99f-73681028acae
+        name: "For a session that has stopped, the notice says that the events are lost."
+      - key: 01a2cbb6-69d7-74ff-b99f-73692be93c96
+        name: "An Assembly shows the notice above its line."
+      - key: 01a2cbb6-69d7-74ff-b99f-736a04cd17d1
+        name: "A session with no recorded event is named where it, or a session it continues, owns a stage of Yard Log."
+      - key: 01a2cbb6-69d7-74ff-b99f-736b34c2ae12
+        name: "An open page shows the notice, and takes it away, without being reloaded."
+  - key: 01a2cbb6-69d7-74ff-b99f-736c1454a200
+    statement:
+      form: event_driven
+      when: "`loft yard doctor` runs with `--session` naming a Claude Code session"
+      system: "`loft yard doctor`"
+      shall: "report what the page server keeps of events of that session that are not recorded."
+    criteria:
+      - key: 01a2cbb6-69d7-74ff-b99f-736d6daf42d4
+        name: "The report gives the number of events, the number of model requests among them, since when and why."
+      - key: 01a2cbb6-69d7-74ff-b99f-736e4f4590bd
+        name: "Events of a running session that are not recorded are a fault."
+      - key: 01a2cbb6-69d7-74ff-b99f-736fbd146203
+        name: "Events lost with a session that has stopped are no fault."
+      - key: 01a2cbb6-69d7-74ff-b99f-7370a708cdd0
+        name: "Where the page server keeps nothing of the session, the report says so, and that a mod that reaches no page server tells of its events in the session alone."

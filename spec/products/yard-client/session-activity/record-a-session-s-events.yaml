@@ -79,7 +79,7 @@ requirements:
       - key: 01a1cf7a-0eb8-7654-8bfa-cc1709e17563
         name: "The mod reads the control token from the directory that `loft yard protocol` reports as `home`, and from `~/.yard/` where the report names none."
       - key: 01a1646f-546d-7042-befd-eb0bdf72490b
-        name: "The agent's work goes on without waiting for the page server's answer."
+        name: "The agent's work goes on without waiting for the page server's answer, but where a tool call closes a Yard Log."
   - key: 01a1646f-546d-7042-befd-eb0c99dc419e
     statement:
       form: unwanted
@@ -101,13 +101,55 @@ requirements:
         name: "An event that holds numbers dropped holds the same numbers each time it is posted, and an event dropped with them passes them on to the next event posted."
       - key: 01a16a54-ced2-7361-9f2d-5f1bed8103e9
         name: "An event kept while a post is under way is posted after it, and is never taken for one of the events that post carried."
+  - key: 01a2cbf2-6694-7035-b7d0-4afab9b1bcb6
+    statement:
+      form: event_driven
+      when: "an agent makes a tool call that closes a Yard Log"
+      system: "the Loft mod"
+      shall: "post the events it keeps before the call runs."
+    body: "A closed Yard Log keeps no event, so an event that still waits as its Yard Log closes counts nowhere, though it was made before the close. Closing a Yard Log or dropping its Assembly closes it, and so does recording the merge of the Assembly's pull request or shipping a main Assembly."
+    criteria:
+      - key: 01a2cbf2-6694-7035-b7d0-4afb31398c75
+        name: "A call of `yard_close` is such a call, as is a call of `yard_assembly` that ships a main Assembly or records the pull request of the Assembly itself as merged."
+      - key: 01a2cbf2-6694-7035-b7d0-4afc5f0e313c
+        name: "A shell command that does the same through `loft yard close` or `loft yard assembly` is such a call."
+      - key: 01a2cbf2-6694-7035-b7d0-4afde36cede1
+        name: "Every event made before the call reaches the page server before the command that closes the Yard Log runs, and the start of the call itself does too."
+      - key: 01a2cbf2-6694-7035-b7d0-4afe3a751afb
+        name: "Where a post is under way as the call is made, the call waits for that post."
+      - key: 01a2cbf2-6694-7035-b7d0-4affadc1af77
+        name: "The call waits for at most 5 seconds, and then runs whether or not the page server took the events."
+      - key: 01a2cbf2-6694-7035-b7d0-4b0086abdb5d
+        name: "Where the call closes the Yard Log while events are not recorded, a notice in the session gives the number of those events, the number of model requests among them and why they were not posted."
+      - key: 01a2cbf2-6694-7035-b7d0-4b01c0cbd276
+        name: "Any other tool call waits for no post."
+  - key: 01a2cb98-8363-7269-a33a-1b01387f3e7e
+    statement:
+      form: unwanted
+      if: "Claude Code refuses to run `loft` with an observation that the Loft mod sends through it"
+      system: "the Loft mod"
+      shall: "drop that observation alone."
+    body: "Claude Code's built-in guard judges the arguments and the standard input of each command a mod runs. The observations wait in one line, so one that is refused each time would otherwise hold up all that come after it."
+    criteria:
+      - key: 01a2cb98-8363-7269-a33a-1b02aac6cc59
+        name: "The observations kept with the refused one are posted in the order they were made."
+      - key: 01a2cb98-8363-7269-a33a-1b037993a9cd
+        name: "The refused observation counts among the events dropped."
+      - key: 01a2cb98-8363-7269-a33a-1b04af93e991
+        name: "A refused model request counts among the model requests dropped."
+      - key: 01a2cb98-8363-7269-a33a-1b055b320acf
+        name: "An observation is dropped only once Claude Code has refused it twice by itself and has run `loft` without it in between."
+      - key: 01a2cb98-8363-7269-a33a-1b065229572f
+        name: "Where Claude Code cannot run `loft` at all, no event is dropped as refused."
+      - key: 01a2cb98-8363-7269-a33a-1b07ba4e252e
+        name: "Where a run of `loft` is stopped because it took too long, no event is dropped as refused."
   - key: 01a1646f-546d-7042-befd-eb103c0010bb
     statement:
       form: event_driven
       when: "the page server receives an event that an open Yard Log keeps"
       system: "the page server"
-      shall: "append the event to the session's event log with that Yard Log's tree and branch, the agent's active stage and the open submissions, as they stand on arrival except for a group of model requests counted at turn end."
-    body: "A host can report the requests of a turn together. For a group of the main agent's requests that names no task, the page server uses the receiving Yard Log's records as of the end of the second in which the turn ended. It uses the state on arrival if that Yard Log opened later or a merge prevents it from recovering the earlier state."
+      shall: "append the event to the session's event log with that Yard Log's tree and branch, and with the agent's active stage and the open submissions as they stood when the event was made."
+    body: "An event can arrive long after it was made: an adapter keeps the events it could not post, and a host can report the requests of a turn together once the turn ends. The page server reads where the agent stood from the receiving Yard Log's own records, as of the end of the second that the event names as its time. It uses the state on arrival only where a merge keeps it from recovering the earlier state."
     criteria:
       - key: 01a1646f-546d-7042-befd-eb11fb7e4314
         name: "A session's event log is `~/.yard/events/<session id>.jsonl`, one event to a line, in the order the events arrived."
@@ -118,7 +160,15 @@ requirements:
       - key: 01a1646f-546d-7042-befd-eb14bec05c05
         name: "An event is recorded with the tree and branch of the Yard Log that keeps it as it arrives, so that each event is recorded with the branch its agent's work is on."
       - key: 01a2a358-0609-705f-9a49-27462aefb6c4
-        name: "A group of the main agent's requests that names no task counts toward the stage, task and open submissions at turn end where the receiving Yard Log can determine them, and otherwise toward those on arrival."
+        name: "An event that arrives after Yard Log has changed counts toward the stage, the task, the Assembly's cycle, the gate round and the open submissions of the time it was made, whatever its kind and whichever agent made it."
+      - key: 01a2cba6-03ca-764c-aa0b-f7e4f72801f1
+        name: "A group of a turn's requests counts so by the time the turn ended."
+      - key: 01a2cba6-03ca-764c-aa0b-f7e573969450
+        name: "The session's totals, activity and consultation files count a late event toward the same stage."
+      - key: 01a2cba6-03ca-764c-aa0b-f7e6faa9297c
+        name: "An event made before the receiving Yard Log was opened counts toward no stage, no cycle and no submission."
+      - key: 01a2cba6-03ca-764c-aa0b-f7e71907ab7d
+        name: "Where a merge that was settled since, or is not settled yet, brought records of an earlier time into the receiving Yard Log, a late event counts toward the state on arrival."
       - key: 01a1646f-546d-7042-befd-eb15a1f51483
         name: "Events of two agents of one session that work in two worktrees are recorded each with its own tree and branch."
       - key: 01a18a50-2ff6-715f-af9c-709a65d54002

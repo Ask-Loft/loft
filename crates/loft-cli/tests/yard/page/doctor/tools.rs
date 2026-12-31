@@ -4,7 +4,7 @@ use std::fs;
 
 use serde_json::{Value, json};
 
-use super::{check, doctor, report};
+use super::{check, doctor, doctored};
 use crate::common::served::free_port;
 use crate::common::yard::Yard;
 use crate::yard::claude::tools::{called, registered};
@@ -18,15 +18,6 @@ fn open() -> Yard {
     let stage = r#"[{"id":"build","kind":"stage","title":"Build","status":"active"}]"#;
     yard.write("s1", stage, &[]);
     yard
-}
-
-/// The doctor's report in `yard`'s tree, of the session `session` where one is named.
-fn doctored(yard: &Yard, session: Option<&str>, fault: bool) -> Value {
-    let mut command = doctor(&yard.scratch, free_port());
-    if let Some(session) = session {
-        command.args(["--session", session]);
-    }
-    report(command, fault)
 }
 
 #[test]

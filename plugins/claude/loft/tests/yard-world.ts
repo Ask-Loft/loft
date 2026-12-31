@@ -23,6 +23,12 @@ export const OUTSIDE = { usesLoft: false }
 /** A directory of a repository that does not use Loft. */
 export const PLAIN = '/work/plain'
 
+/**
+ * What Claude Code's built-in guard refuses to run a mod's command with, in an argument or on its
+ * standard input: the name of one of its settings files, as Claude Code 2.1.358 was seen to.
+ */
+export const GUARDED = /\.claude[\\/]+(?:settings(?:\.local)?|cowork_settings|keybindings)\.json/i
+
 type Doc = Record<string, unknown>
 
 /** A block as `loft yard` documents give it. */
@@ -159,10 +165,13 @@ export function world(
      */
     assemblyActions?: readonly string[] | 'unreported'
     denials?: boolean
+    /** What the mod kept across sessions before this one started. */
+    stored?: Readonly<Record<string, unknown>>
   } = {},
 ) {
   const clock = mock.clock(on, { now: Date.UTC(2026, 9, 22, 9, 30, 0) })
   mock.env(on, { HOME, ...options.env })
+  mock.store(on, options.stored)
   const state = {
     session: SESSION,
     cwd: TREE,
@@ -197,6 +206,8 @@ export function world(
      */
     printed: {} as Record<string, { stdout: string; truncated?: boolean; stderr?: string; exitCode?: number }>,
     runs: [] as Run[],
+    /** How many runs Claude Code's guard refused, as {@link GUARDED} tells. */
+    guarded: 0,
     /** Optional per-write contract response, used to exercise concurrent task updates. */
     writing: undefined as ((run: Run) => { doc?: Doc; exitCode?: number } | undefined) | undefined,
     /**
@@ -269,6 +280,8 @@ export function world(
     opened: [] as Doc[],
     /** What a test has happen once `loft yard answer` records, as a wait then ending. */
     onAnswer: undefined as (() => void) | undefined,
+    /** What a test has happen as each `loft yard` command runs, before it answers. */
+    onRun: undefined as ((run: Run) => void) | undefined,
     /** What a test has happen once the mod's slash command is registered, as an attach then. */
     onCommand: undefined as (() => void) | undefined,
     /** Each compaction the mod asked Claude Code for, by its instructions. */
@@ -411,10 +424,15 @@ export function world(
 
   on('process.run', async ($, e) => {
     state.runs.push({ argv: e.argv, cwd: e.init?.cwd, env: e.init?.env, stdin: e.init?.stdin, timeoutMs: e.init?.timeoutMs, spawned: false })
+    if ([...e.argv, e.init?.stdin ?? ''].some(text => GUARDED.test(text))) {
+      state.guarded += 1
+      return { deny: 'a Claude Code settings file is not for plugins outside policy to write; read settings with $.settings.read' }
+    }
     if (cannotRun(e.argv)) return { deny: `${e.argv[0] ?? ''}: no such file` }
     if (!e.argv.includes('yard')) return out(undefined, 0, '')
     if (state.protocol === 'unrunnable') return { deny: 'loft is not on PATH' }
     const sub = subOf(e.argv)
+    state.onRun?.(state.runs.at(-1)!)
     if (sub === 'flush') await state.flushing
     if (state.protocol === 'none') return out(undefined, 2, "error: unrecognized subcommand 'yard'")
     const raw = sub ? state.printed[sub] : undefined
@@ -547,6 +565,12 @@ export const answersOf = (w: World) =>
   w.state.runs
     .filter(run => run.argv.includes('answer'))
     .map(run => ({ args: run.argv.slice(run.argv.indexOf('yard') + 1).join(' ').replace(' --port 7411 --format json', ''), given: JSON.parse(run.stdin ?? '[]') }))
+
+/** Every observation the mod relayed, in order. */
+export const observed = (w: World) => w.state.relayed.flatMap(batch => batch.observations as Record<string, unknown>[])
+
+/** The posts of events the mod made without `loft`, in order. */
+export const eventPosts = (w: World) => w.state.posts.filter(post => post.url.endsWith('/api/events'))
 
 /** The Yard pane as Claude Code mounts it to draw on `surface`. */
 export const paneMount = (surface: (typeof SURFACES)[number]) =>

@@ -21,7 +21,7 @@ use crate::yard::serve::logs::stream_until;
 
 /// The stream an open page follows, past its `hello` and the page server's first look, each read
 /// of it given up after 6 seconds.
-fn open_page(served: &Served) -> BufReader<TcpStream> {
+pub fn open_page(served: &Served) -> BufReader<TcpStream> {
     let mut stream = TcpStream::connect(("127.0.0.1", served.port)).unwrap();
     let request = format!(
         "GET /api/stream HTTP/1.1\r\nhost: 127.0.0.1:{}\r\n\r\n",

@@ -154,7 +154,7 @@ fn may_write(program: &str, args: &[&Word]) -> bool {
 }
 
 /// Skip the common wrappers whose following program does the work.
-fn unwrapped<'a>(mut name: &'a str, mut args: &'a [&'a Word]) -> (&'a str, &'a [&'a Word]) {
+pub fn unwrapped<'a>(mut name: &'a str, mut args: &'a [&'a Word]) -> (&'a str, &'a [&'a Word]) {
     while let Some(first) = args.first() {
         let arg = first.text.as_str();
         let skip = match name {
@@ -190,24 +190,6 @@ fn command(mut words: &[Word]) -> &[Word] {
         }
     }
     words
-}
-
-/// Keep the checker name under a wrapper even when an output redirection
-/// makes the call an edit candidate. No wrapper arguments are reported.
-pub fn programs(commands: &[Vec<Word>]) -> Vec<String> {
-    let mut names = super::words::programs(commands);
-    for words in commands {
-        let body = command(words);
-        let Some(call) = simple(body) else { continue };
-        let (program, _) = unwrapped(call.program, &call.args);
-        if (body.len() != words.len() || program != call.program)
-            && checker(program).is_some()
-            && !names.iter().any(|name| name == program)
-        {
-            names.push(program.to_owned());
-        }
-    }
-    names
 }
 
 fn git_writes<'a>(sub: &str, mut args: impl Iterator<Item = &'a str>) -> bool {

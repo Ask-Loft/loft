@@ -101,6 +101,26 @@ export function bytesOf(text: string): number {
   return new TextEncoder().encode(text).length
 }
 
+/**
+ * The path of one of Claude Code's settings files, from its `.claude` directory on. Claude Code's
+ * built-in guard runs no command of a mod's that names one, in an argument or on its standard input.
+ * The mod keeps to it: it leaves the path out, and never writes it in a form the guard does not know.
+ */
+const SETTINGS_FILE = /\.claude[\\/]+(?:settings(?:\.local)?|cowork_settings|keybindings)\.json[\w.-]*/gi
+
+/** What stands in the place of a settings file's path: one word, which a shell reads as a path. */
+const LEFT_OUT = 'left-out'
+
+/** `text` with the path of each settings file left out; the directory that holds `.claude` stays. */
+export function withoutSettings(text: string): string {
+  return text.replace(SETTINGS_FILE, LEFT_OUT)
+}
+
+/** The first path of a settings file `text` names, if it names one. */
+export function settingsFileIn(text: string): string | undefined {
+  return text.match(SETTINGS_FILE)?.[0]
+}
+
 /** The argument vector of `loft <args> --format json`. */
 export function loftArgv(settings: Settings, args: readonly string[]): string[] {
   return [...settings.words, ...args, '--format', 'json']

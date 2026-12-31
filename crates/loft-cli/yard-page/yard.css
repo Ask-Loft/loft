@@ -617,7 +617,8 @@ button { font: inherit; }
 .banners { display: grid; gap: 8px; }
 .banner { padding: 10px 14px; border-left: 3px solid var(--rail); background: var(--surface-2); max-width: 75ch; font-size: 14px; }
 .banner--closed { border-color: var(--done); background: var(--done-soft); }
-.banner--newer { border-color: var(--wait-line); background: var(--wait-soft); }
+.banner:is(.banner--newer, .banner--unposted) { border-color: var(--wait-line); background: var(--wait-soft); }
+.banner--unposted { overflow-wrap: anywhere; }
 .unreadable { background: var(--danger-soft); border-left: 3px solid var(--danger); padding: 14px 16px; display: grid; gap: 8px; }
 .unreadable h2 { color: var(--danger); font-size: 20px; }
 

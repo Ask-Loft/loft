@@ -307,7 +307,6 @@ fn a_path_no_windows_volume_holds_keeps_its_plain_meaning() {
 
 #[test]
 fn a_command_s_program_is_its_first_word_after_its_assignments_and_no_argument_is_kept() {
-    let programs = |command: &str| programs(&commands_of(command));
     assert_eq!(
         programs("SECRET=hunter2 TZ=UTC cargo build --release && git status --short"),
         ["cargo", "git"]

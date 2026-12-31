@@ -1,51 +1,10 @@
 import { expect, test } from 'claude-code/testing'
-import { flush, keep, MOST, outboxOf, type Outbox } from '../../hooks/adapter/outbox'
+import { flush, MOST } from '../../hooks/adapter/outbox'
+import { refused, relaying, turns } from './relay'
 
 // What the relay of observations refuses, as `loft yard claude hook --observations` prints it: an
 // observation no retry would mend is named by an error's site, the JSON pointer of its place in
 // the batch, and a batch that could not be delivered names none.
-
-type Observation = Record<string, unknown> & { id: string; kind: string }
-type Answer = 'taken' | 'undelivered' | 'lost'
-
-const SCHEMA = 'loft-yard-claude-hook/3'
-const refused = (errors: object[]) => ({ exitCode: 1, stderr: '', stdout: JSON.stringify({ schema: SCHEMA, outcome: 'error', errors }) })
-const UNDELIVERED = { kind: 'claude-hook', message: 'The verified Yard server did not accept the post.', sites: [] }
-
-/** A relay that refuses each observation whose agent has no type, and answers the rest in turn. */
-function relaying(answers: Answer[] = []) {
-  const box: Outbox = outboxOf(7411)
-  box.relay = { protocol: 5, words: ['loft'], port: 7411, listen: [], base: 'develop' }
-  box.observations = 1
-  const runs: Observation[][] = []
-  const taken: Observation[] = []
-  const $ = {
-    session: { cwd: async () => '/work' },
-    process: {
-      run: async (_argv: string[], init: { stdin: string }) => {
-        const { observations } = JSON.parse(init.stdin) as { observations: Observation[] }
-        runs.push(observations)
-        const errors = observations.flatMap((observation, place) => {
-          if ((observation.agent as { type?: string } | undefined)?.type !== '') return []
-          const path = `/observations/${place}`
-          return [{ kind: 'claude-hook', message: `observations[${place}]: the agent's type is empty`, path, sites: [{ path }] }]
-        })
-        if (errors.length > 0) return refused(errors)
-        const answer = answers.shift() ?? 'taken'
-        if (answer === 'undelivered') return refused([UNDELIVERED])
-        if (answer === 'lost') throw new Error('timed out')
-        taken.push(...observations)
-        return { exitCode: 0, stderr: '', stdout: JSON.stringify({ schema: SCHEMA, outcome: 'posted', answer: {}, errors: [] }) }
-      },
-    },
-  } as unknown as Parameters<typeof flush>[0]
-  const common = { session: 's1', dir: '/work', at: '2026-01-01T10:00:07Z' }
-  const good = (turn: string) => keep(box, { ...common, kind: 'turn.start', turn })
-  const bad = () => keep(box, { ...common, kind: 'subagent.start', agent: { id: 'a1', type: '' } })
-  return { $, box, runs, taken, good, bad }
-}
-
-const turns = (observations: Observation[]) => observations.map(observation => observation.turn)
 
 test('one permanently invalid observation cannot prevent later turns from reaching the relay', async () => {
   const { $, box, taken, good, bad } = relaying()
@@ -101,7 +60,7 @@ test('what may still be taken beside an invalid observation waits its turn, and 
   await flush($, box)
   // The rest went at once, and the page server could not take it yet.
   expect(runs.length).toBe(2)
-  expect(turns(box.queue as Observation[])).toEqual(['t1', 't2'])
+  expect(turns(box.queue)).toEqual(['t1', 't2'])
   good('t3')
   await flush($, box)
   expect(runs.length).toBe(3)

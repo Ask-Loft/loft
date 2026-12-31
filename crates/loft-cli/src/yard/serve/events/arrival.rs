@@ -1,7 +1,8 @@
 //! Where each event of a batch is kept: its agent's working tree, that tree's open Yard Log, else
 //! the open Yard Log that kept its agent's last event, else its session's main agent's, else, for
-//! a T3 delegate, its launcher's (the Feature "Record a session's events"); the stage the event counts toward, the submissions open
-//! as it arrives and where it lies on an Assembly's line, each worked out once for the batch.
+//! a T3 delegate, its launcher's (the Feature "Record a session's events"); and the stage the event counts
+//! toward, the submissions open and where it lies on an Assembly's line, each as it stood when the event was
+//! made, however late it arrives, and worked out once for the batch.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -9,7 +10,7 @@ use std::path::Path;
 
 use serde_json::Value;
 use yardlog::assembly::standing::placement;
-use yardlog::session::past::{as_of, last_change};
+use yardlog::session::past::{as_of, stood_until};
 use yardlog::session::placed::Placed;
 use yardlog::session::totals::Toward;
 use yardlog::{Time, YardLog, query, stages};
@@ -22,8 +23,7 @@ use crate::yard::session::event::{Event, Who, agent_of};
 use crate::yard::working_tree;
 
 /// Where an event is kept: its agent's tree and branch, the stage it counts toward, the
-/// submissions open as it arrives, or as the turn it tells of ended, and where it lies on an
-/// Assembly's line.
+/// submissions open when it was made, and where it lies on an Assembly's line.
 pub(super) struct Arrival {
     pub(super) store: YardStore,
     /// Found through the working directory, without falling back to an earlier event.
@@ -58,8 +58,8 @@ pub(super) type Lasts = HashMap<AgentAt, LogAt>;
 pub(super) type Launchers = HashMap<String, Vec<AgentAt>>;
 
 /// What the stage an event counts toward depends on: the Yard Log that keeps it, its agent,
-/// whether a subagent's run starts, and the task it names, if any, where that is text; and the last
-/// change of Yard Log it counts by, where it has changed since. A batch works out each one's stage
+/// whether a subagent's run starts, and the task it names, if any, where that is text; and the
+/// moment of Yard Log it counts by, where it has changed since. A batch works out each one's stage
 /// once.
 #[derive(PartialEq, Eq, Hash)]
 struct StageQuery<'a> {
@@ -90,6 +90,28 @@ struct Stands {
     open: Vec<String>,
 }
 
+/// A Yard Log as it stood at the moment a batch asked of last, with the submissions open then: the next event is
+/// mostly of the same moment, and each moment is a copy of the whole Yard Log.
+#[derive(Default)]
+struct Past<'a> {
+    moment: Option<(&'a LogAt, Time)>,
+    log: Option<(YardLog, Vec<String>)>,
+}
+
+impl<'a> Past<'a> {
+    /// `log`, the Yard Log `at`, as it stood at `then`; none where that cannot be told.
+    fn of(&mut self, at: &'a LogAt, log: &YardLog, then: Time) -> Option<&(YardLog, Vec<String>)> {
+        if self.moment != Some((at, then)) {
+            self.moment = Some((at, then));
+            self.log = as_of(log, then).map(|log| {
+                let open = open_in(&log);
+                (log, open)
+            });
+        }
+        self.log.as_ref()
+    }
+}
+
 impl<'a> StageQuery<'a> {
     /// The query of `event`, which `log`, the Yard Log `at`, keeps.
     fn of(event: &'a Event, at: &'a LogAt, log: &YardLog) -> Self {
@@ -104,21 +126,20 @@ impl<'a> StageQuery<'a> {
                 Some(Some(id)) => Named::Task(id),
                 Some(None) => Named::Unusable,
             },
-            then: ended_turn(event)
-                .then(|| last_change(log, event.at))
-                .flatten(),
+            then: stood_until(log, event.at),
         }
     }
 
     /// The stage counted, by its key: the agent's working stage, or, as a subagent's run
     /// starts, the stage that run starts in. A posted task that is not text counts toward none.
-    /// Where the stage lies in an Assembly's Yard Log, also where the event lies on its line. Only Yard
-    /// Log's own records say where the agent stood earlier: an event says no more than when it happened,
-    /// and one whose moment they cannot tell of counts as it arrives, by `log` and what is `open` in it.
-    fn place(&self, log: &YardLog, open: &[String]) -> Stands {
-        let past = self.then.and_then(|then| as_of(log, then));
-        let open = past.as_ref().map_or_else(|| open.to_vec(), open_in);
-        let log = past.as_ref().unwrap_or(log);
+    /// Where the stage lies in an Assembly's Yard Log, also where the event lies on its line. An event
+    /// can arrive long after it was made, and counts where its agent stood then. Only Yard Log's own
+    /// records say where that was: an event says no more than when it was made, and one whose moment
+    /// they cannot tell of counts as it arrives, by `log` and what is `open` in it.
+    fn place(&self, log: &YardLog, open: &[String], past: &mut Past<'a>) -> Stands {
+        let past = self.then.and_then(|then| past.of(self.at, log, then));
+        let (log, open) = past.map_or((log, open), |(log, open)| (log, open.as_slice()));
+        let open = open.to_vec();
         let agent = agent_of(self.host, self.session, self.who);
         let task = match self.task {
             Named::None => None,
@@ -142,14 +163,6 @@ impl<'a> StageQuery<'a> {
             open,
         }
     }
-}
-
-/// Whether `event` tells what a whole turn of its session's main agent took, as a group of requests does: it
-/// is made as the turn ends, may come long after, and is the turn's all the same. One that names a task
-/// says itself what it counts toward.
-fn ended_turn(event: &Event) -> bool {
-    let turn = event.kind == "request" && event.describes_group();
-    turn && event.who == Who::Main && event.posted.get("task").is_none()
 }
 
 /// The store and open Yard Log of the branch the directory `dir` is on, where it has one.
@@ -301,6 +314,7 @@ where
     );
     let logs = logs.into_inner();
     let mut stages: HashMap<StageQuery, Stands> = HashMap::new();
+    let mut past = Past::default();
     events
         .iter()
         .zip(&found)
@@ -310,7 +324,8 @@ where
             let (store, log, submissions) = logs.get(at)?.as_ref()?;
             let query = StageQuery::of(event, at, log);
             let stands = stages.entry(query);
-            let stands = stands.or_insert_with_key(|query| query.place(log, submissions));
+            let stands =
+                stands.or_insert_with_key(|query| query.place(log, submissions, &mut past));
             let Stands {
                 stage,
                 placed,

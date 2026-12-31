@@ -124,6 +124,22 @@ requirements:
         name: "Where `loft` names an unrecognized subcommand or argument, the error says to bring `loft` up to date with the mod."
       - key: 01a2bc0a-10bc-7633-9fb1-b7e0e5f977fb
         name: "No file is changed."
+  - key: 01a2cb98-8362-7592-b0b8-232477850c4e
+    statement:
+      form: unwanted
+      if: "Claude Code refuses to run the matching `loft yard` command of a call whose text names a Claude Code settings file by its path"
+      system: "the Loft mod"
+      shall: "return a tool error that names the path as the cause."
+    body: "What an agent writes to Yard Log goes to `loft` on the command's standard input or in its arguments, which Claude Code's built-in guard judges for any mod."
+    criteria:
+      - key: 01a2cb98-8362-7592-b0b8-2325a35a2dd9
+        name: "The error gives Claude Code's own reason."
+      - key: 01a2cb98-8362-7592-b0b8-2326a9e1c89c
+        name: "The error says to name the file in words that do not give its path, and to call the tool again."
+      - key: 01a2cb98-8362-7592-b0b8-2327f73850eb
+        name: "The mod does not change the call's text by itself."
+      - key: 01a2cb98-8362-7592-b0b8-2328d7d53458
+        name: "A call that Claude Code cannot run for another reason gives that reason alone."
   - key: 01a2bc0a-10bc-7633-9fb1-b7e1b3a0ede0
     statement:
       form: ubiquitous

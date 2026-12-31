@@ -2,10 +2,11 @@
 //! grows with the trees it serves and their current branches' Yard Logs, not with every Yard Log
 //! those trees hold. A quick look takes each tree's HEAD file, and the folder and the files of the
 //! Yard Log of the branch the tree is on, where agents write, with the live copies of its session
-//! files in the worktree's git directory. A sweep, less often, finds the Yard
-//! Logs each tree holds and takes one stamp of the root file of every other one: each write to a
-//! Yard Log rewrites its root, since the root holds the revision. It also takes which sessions are
-//! running, since one that starts or stops changes the list and may change no Yard Log.
+//! files in the worktree's git directory; and the file of the events the sessions told are not
+//! recorded, which any Yard Log may show. A sweep, less often, finds the Yard Logs each tree holds
+//! and takes one stamp of the root file of every other one: each write to a Yard Log rewrites its
+//! root, since the root holds the revision. It also takes which sessions are running, since one
+//! that starts or stops changes the list and may change no Yard Log.
 
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{BTreeSet, HashMap};
@@ -18,7 +19,7 @@ use yardlog::codec::ROOT;
 use yardlog::codec::session::FOLDERS;
 use yardlog_store::YARD;
 use yardlog_store::git::{GIT_DIR_NAME, YardGit};
-use yardlog_store::home::Home;
+use yardlog_store::home::{Home, HomeFile};
 use yardlog_store::session::{branches, live_dir};
 
 use super::live::{Area, Digests};
@@ -79,6 +80,8 @@ impl Watch {
             self.running = running(home);
         }
         self.running.hash(&mut listed);
+        // Any Yard Log may show the events its sessions did not record.
+        stamp_at(&home.path(HomeFile::Unposted)).hash(&mut listed);
         digests.insert(Area::Trees, listed.finish());
         for (area, digest) in &self.swept {
             digests.entry(area.clone()).or_insert(*digest);
