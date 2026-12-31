@@ -21,15 +21,14 @@ pub(super) fn inspect(report: &mut Report, session: Option<&str>) {
     };
     let key = session_key(CLAUDE_CODE, session);
     let read = Home::from_env().and_then(|home| {
-        let kept = unposted::all(&home).ok()?;
-        Some((kept, last_heard(&home, &key).ok()?, now().ok()?))
+        let told = unposted::last_told(&home, &key).ok()?;
+        Some((told, last_heard(&home, &key).ok()?, now().ok()?))
     });
-    let Some((kept, last, now)) = read else {
+    let Some((told, last, now)) = read else {
         report.unknown(EVENTS);
         return;
     };
-    let told = kept.into_iter().find(|(each, _)| each.to_string() == key);
-    let Some((_, told)) = told else {
+    let Some(told) = told else {
         let none = "The page server keeps nothing of events of the session that are not recorded. \
                     A Loft mod that reaches no page server tells of its events in the session \
                     alone.";

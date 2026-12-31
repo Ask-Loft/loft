@@ -38,6 +38,15 @@ fn report(mut command: Command, fault: bool) -> Value {
     doc
 }
 
+/// The doctor's report in `yard`'s tree, of the session `session` where one is named.
+fn doctored(yard: &Yard, session: Option<&str>, fault: bool) -> Value {
+    let mut command = doctor(&yard.scratch, free_port());
+    if let Some(session) = session {
+        command.args(["--session", session]);
+    }
+    report(command, fault)
+}
+
 fn check<'a>(doc: &'a Value, name: &str) -> &'a Value {
     doc["checks"]
         .as_array()

@@ -9,6 +9,7 @@ use yardlog_store::home::{Home, HomeFile};
 
 use crate::yard::failure::Failure;
 use crate::yard::home_json;
+use crate::yard::page::briefing::clipped;
 
 /// The most characters of a reason.
 const REASON: usize = 300;
@@ -35,7 +36,7 @@ impl Unposted {
             events: told["events"].as_u64().filter(|events| *events > 0)?,
             requests: told["requests"].as_u64()?,
             since: home_json::time(&told["since"])?,
-            reason: reason.chars().take(REASON).collect(),
+            reason: clipped(&reason, REASON),
         })
     }
 
@@ -82,6 +83,12 @@ pub fn all(home: &Home) -> Result<Vec<(SessionKey, Unposted)>, Failure> {
         .iter()
         .filter_map(|(session, kept)| Some((SessionKey::parse(session), Unposted::of(kept)?)));
     Ok(each.collect())
+}
+
+/// What the mod of the session whose key is `session` last told of its events that are not
+/// recorded, where that is kept.
+pub fn last_told(home: &Home, session: &str) -> Result<Option<Unposted>, Failure> {
+    Ok(held(home)?.get(session).and_then(Unposted::of))
 }
 
 fn held(home: &Home) -> Result<serde_json::Map<String, Value>, Failure> {

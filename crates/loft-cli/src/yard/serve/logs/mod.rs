@@ -108,8 +108,12 @@ pub fn read(
     };
     match read {
         Ok(mut fields) => {
-            mark_stopped(&mut fields["activity"], home);
-            fields["unposted"] = Value::Array(unposted::of(home, &fields));
+            let (heard, now) = (sessions::Heard::read(home), crate::yard::now().ok());
+            // Never heard, or not heard for `sessions::STOPPED_AFTER`.
+            let is_stopped =
+                |session: &str| now.is_none_or(|now| sessions::stopped(heard.of(session), now));
+            mark_stopped(&mut fields["activity"], is_stopped);
+            fields["unposted"] = Value::Array(unposted::of(home, &fields, is_stopped));
             if fields["yardLog"]["assembly"].is_object() {
                 fields["taskSteps"] = sessions.steps(home, &fields);
             }
@@ -119,10 +123,8 @@ pub fn read(
     }
 }
 
-/// Marks each session's activity with whether the session has stopped: never heard, or not
-/// heard for [`sessions::STOPPED_AFTER`], by the machine's record of when each was last heard.
-fn mark_stopped(activity: &mut Value, home: &Home) {
-    let now = crate::yard::now().ok();
+/// Marks each session's activity with whether the session `is_stopped`, by its key.
+fn mark_stopped(activity: &mut Value, is_stopped: impl Fn(&str) -> bool) {
     let Some(entries) = activity.as_array_mut() else {
         return;
     };
@@ -130,8 +132,7 @@ fn mark_stopped(activity: &mut Value, home: &Home) {
         let host = entry["host"].as_str().unwrap_or("claude-code");
         let session = entry["session"].as_str().unwrap_or_default();
         let key = yardlog::actor::identity::session_key(host, session);
-        let last = sessions::last_heard(home, &key).ok().flatten();
-        entry["stopped"] = json!(now.is_none_or(|now| sessions::stopped(last, now)));
+        entry["stopped"] = json!(is_stopped(&key));
     }
 }
 

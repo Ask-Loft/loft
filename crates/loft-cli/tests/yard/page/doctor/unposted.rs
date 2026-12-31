@@ -3,8 +3,7 @@
 use serde_json::{Value, json};
 use std::fs;
 
-use super::{check, doctor, report};
-use crate::common::served::free_port;
+use super::{check, doctored};
 use crate::common::yard::Yard;
 
 /// When the harness's clock stands.
@@ -29,11 +28,7 @@ fn keeping(heard: &str) -> Yard {
 
 /// The doctor's row of the events of `session`, in a report that is a fault where `fault`.
 fn row(yard: &Yard, session: Option<&str>, fault: bool) -> Value {
-    let mut command = doctor(&yard.scratch, free_port());
-    if let Some(session) = session {
-        command.args(["--session", session]);
-    }
-    check(&report(command, fault), "claude-events").clone()
+    check(&doctored(yard, session, fault), "claude-events").clone()
 }
 
 /// The words of `row`, each of `named` among them.

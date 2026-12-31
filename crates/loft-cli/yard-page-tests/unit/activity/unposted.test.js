@@ -9,7 +9,7 @@ import { beforeEach, test } from 'node:test';
 import * as prefs from '../../../yard-page/prefs.js';
 import { logView } from '../../../yard-page/activity/log.js';
 import { when } from '../../../yard-page/format.js';
-import { delivered, view } from '../assembly/delivered.js';
+import { delivered, drawing, view } from '../assembly/delivered.js';
 import { log, stage } from '../fixtures.js';
 
 const SESSION = '5f1c2d3e-aaaa-bbbb-cccc-000000000000';
@@ -33,17 +33,8 @@ beforeEach(() => {
 
 /** The Yard Log view chosen, drawn of a log that lacks the events `unposted` tells of. */
 function drawn(unposted) {
-  return logView(log([stage('s', 'S', 'active', [])], { unposted }), {
-    tree: '/work/shelf',
-    branch: 'feat/shelf',
-    last: null,
-    now: Date.parse('2026-01-01T12:00:00Z'),
-    width: 960,
-    refresh: () => {},
-    notify: () => {},
-    onView: () => {},
-    onPick: () => {},
-  });
+  const { context } = drawing({ now: Date.parse('2026-01-01T12:00:00Z') });
+  return logView(log([stage('s', 'S', 'active', [])], { unposted }), context);
 }
 
 test('events not recorded are told of with their session, their number, the model requests among them, since when and why', () => {
