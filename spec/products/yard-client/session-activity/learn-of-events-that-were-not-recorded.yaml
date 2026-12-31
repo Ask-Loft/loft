@@ -44,6 +44,8 @@ requirements:
         name: "The beat holds the number of events, the number of model requests among them, the time of the first failed try and the reason the last one failed."
       - key: 01a2cbb6-69d7-74ff-b99f-735995f24df2
         name: "The reason a beat holds is one line of at most 300 characters."
+      - key: 01a2cc0e-1edd-7678-8cf6-71e5f0ddaba2
+        name: "The path of a Claude Code settings file is left out of the reason a beat holds."
       - key: 01a2cbb6-69d7-74ff-b99f-735a7010aa97
         name: "A beat after every event was posted tells of none."
       - key: 01a2cbbf-eee4-7593-ba52-9ad64815b4aa
