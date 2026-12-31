@@ -54,7 +54,7 @@ requirements:
       - key: 01a2c7e7-03d4-7624-b1fc-d2864f642a6b
         name: "A monitoring binding that names only what its declaration declares yields no `V2-016` finding."
       - key: 01a2c7e7-03d4-7624-b1fc-d28761cf5f70
-        name: "The finding says which name is not declared."
+        name: "The finding for a name that is not declared says which name it is."
       - key: 01a2c7e7-03d4-7624-b1fc-d2883a31a975
         name: "The default severity of `V2-016` is warning."
   - key: 01a2c7e7-03d4-7624-b1fc-d2896009280c
@@ -127,9 +127,9 @@ requirements:
       - key: 01a2c847-5a4b-765b-9621-c90bd43ae8e9
         name: "The characters that look like `x` are `X`, the multiplication sign U+00D7 and the Cyrillic letters U+0425 and U+0445."
       - key: 01a2c847-5a4b-765b-9621-c90cdc60f8df
-        name: "A space at either end of a listed value is left out of the comparison, so `\"5xx \"` yields one `V2-020` finding."
+        name: "Whitespace, of Unicode's property `White_Space`, at either end of a listed value is left out of the comparison, so `\"5xx \"` yields one `V2-020` finding."
       - key: 01a2c847-5a4b-765b-9621-c90d10d27fb3
-        name: "A character without a width, such as the zero-width space U+200B, is left out of the comparison wherever it stands."
+        name: "A character of Unicode's general category `Cf` or `Mn`, such as the zero-width space U+200B, is left out of the comparison wherever it stands."
       - key: 01a2c847-5a4b-765b-9621-c90ecc4f83f9
         name: "A pattern yields no `V2-020` finding."
       - key: 01a2c847-5a4b-765b-9621-c90f42a566c2
@@ -166,17 +166,19 @@ requirements:
     statement:
       form: ubiquitous
       system: "The linter"
-      shall: "tell the findings of one monitoring binding from those of another."
-    body: "The name of a monitoring binding stays when its other fields change, so a finding that carries it is followed from one version of the declaration to the next."
+      shall: "tell each fault of a monitoring binding from every other fault."
+    body: "The name of a monitoring binding stays when its other fields change, so a finding that carries it is followed from one version of the declaration to the next, while the monitoring binding reads the same Quality Attribute."
     criteria:
       - key: 01a2c7e7-03d5-7777-973a-084344bef544
-        name: "Each finding of `V2-015` to `V2-020` gives the name of its monitoring binding as its term."
+        name: "Each finding of `V2-015` to `V2-020` gives as its term the name of its monitoring binding and the field at fault, such as `slow_pages.window`."
+      - key: 01a2cbce-d420-71bb-81e3-5556cc536f35
+        name: "Where the field is a list, the term ends in the entry at fault, such as `slow_pages.sources.shelf`, `slow_pages.reads.stauts` or `slow_pages.counts.status.5XX`."
       - key: 01a2c7e7-03d5-7777-973a-0844ad089acf
         name: "Each finding of `V2-015` to `V2-020` names the key that `qualityAttribute` holds, whether or not a node carries it."
       - key: 01a2c7e7-03d5-7777-973a-0845dc78ae33
         name: "Against a base in which one monitoring binding of a Quality Attribute raises a rule, a finding of that rule for another one is introduced."
-      - key: 01a2c7e7-03d5-7777-973a-08464258ba07
-        name: "A suppression of a rule for the key that `qualityAttribute` holds drops the finding."
+      - key: 01a2cbce-d420-71bb-81e3-55572b41da27
+        name: "Against a base in which a monitoring binding names one undeclared dimension, a finding for another one that it names is introduced, also where the first is put right."
   - key: 01a2c7e7-03d5-7777-973a-08471c72cac6
     statement:
       form: ubiquitous

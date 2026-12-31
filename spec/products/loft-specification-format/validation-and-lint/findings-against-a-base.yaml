@@ -16,6 +16,8 @@ requirements:
         name: "A finding is preexisting where the base has a finding of the same rule, the same subject keys and the same term."
       - key: 01a154a3-4f92-72c0-97ef-6351a295b879
         name: "A finding whose node lies at another file or line than at the base is preexisting."
+      - key: 01a2cbce-d420-71bb-81e3-555590facfb6
+        name: "A finding about a line of `spec/berth.yaml` that stands at another line than at the base is preexisting."
       - key: 01a154a3-4f92-72c0-97ef-63524f50b744
         name: "A finding whose message differs from the base's only in a count it gives is preexisting."
       - key: 01a154a3-4f92-72c0-97ef-6353eeda5dec
