@@ -133,8 +133,62 @@ export function assignments(words: Word[]): number {
 
 const isLoft = (word: string) => word === 'loft' || /[\\/]loft(\.exe)?$/.test(word)
 
-/** The words the shell command gives each `loft` it runs, those after the program, in the order they run. */
-export function loftRuns(command: string): Word[][] {
+/** The words of the shell's own grammar that a command follows. */
+const CONTROL = new Set(['!', '{', 'if', 'then', 'elif', 'else', 'while', 'until', 'do'])
+
+/**
+ * A program that runs the command its words end in: its options that take the next word as their value,
+ * how many words of its own come before the command, and the options with which it runs none.
+ */
+type Wrapper = { valued?: string[]; own?: number; idle?: RegExp }
+
+const TIMEOUT: Wrapper = { valued: ['-k', '--kill-after', '-s', '--signal'], own: 1 }
+const WRAPPERS = new Map<string, Wrapper>([
+  // With `-v` or `-V` it says what a name stands for.
+  ['command', { idle: /^-[a-z]*v/i }],
+  ['env', { valued: ['-u', '--unset', '-C', '--chdir', '-P'] }],
+  ['exec', { valued: ['-a'] }],
+  ['gtimeout', TIMEOUT],
+  ['nice', { valued: ['-n', '--adjustment'] }],
+  ['nohup', {}],
+  ['time', { valued: ['-f', '--format', '-o', '--output'] }],
+  ['timeout', TIMEOUT],
+])
+
+/**
+ * Whether the next word is the value of `option`, given a program's options that take one. Of short
+ * options written as one word, the first that takes a value takes the rest of the word, if there is any.
+ */
+function takesNext(option: string, valued: string[]): boolean {
+  if (option.startsWith('--')) return valued.includes(option)
+  const letters = [...option]
+  return letters.findIndex((letter, place) => place > 0 && valued.includes(`-${letter}`)) === letters.length - 1
+}
+
+/** The command that `words` run in the end: past the shell's control words, its assignments and the programs that run another. */
+export function commandWithin(words: Word[]): Word[] {
+  let at = assignments(words)
+  while (at < words.length && !words[at]!.quoted) {
+    const { text } = words[at]!
+    const wrapper = WRAPPERS.get(text.replace(/^.*\//, ''))
+    if (wrapper === undefined && !CONTROL.has(text)) break
+    at++
+    while (wrapper !== undefined && words[at]?.text.startsWith('-')) {
+      const option = words[at]!.text
+      if (wrapper.idle?.test(option)) return []
+      at += takesNext(option, wrapper.valued ?? []) ? 2 : 1
+    }
+    at += wrapper?.own ?? 0
+    at += assignments(words.slice(at))
+  }
+  return words.slice(at)
+}
+
+/**
+ * The words the shell command gives each `loft` it runs, those after the program, in the order they
+ * run; where `within` finds the command another runs, as {@link commandWithin} does, those it runs so too.
+ */
+export function loftRuns(command: string, within: (words: Word[]) => Word[] = words => words): Word[][] {
   const variables = new Map<string, string>()
   const runs: Word[][] = []
   for (const words of commandsOf(command)) {
@@ -146,10 +200,11 @@ export function loftRuns(command: string): Word[][] {
       }
       continue
     }
-    const first = words[n]!
+    const [first, ...rest] = within(words.slice(n))
+    if (first === undefined) continue
     const variable = VARIABLE.exec(first.text)
     const program = variable ? variables.get((variable[1] ?? variable[2])!) : first.quoted ? undefined : first.text
-    if (program !== undefined && isLoft(program)) runs.push(words.slice(n + 1))
+    if (program !== undefined && isLoft(program)) runs.push(rest)
   }
   return runs
 }

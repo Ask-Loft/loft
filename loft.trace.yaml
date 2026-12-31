@@ -57612,6 +57612,18 @@ links:
       - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
         name: "what waits when a call closes a Yard Log is posted before its command runs, the start of the call itself with it"
         body: 4e25be0e349a09a897d38a2ee55f8750db5a55d73aada854c98ac3de0c1f012e
+  - node: 01a2cc26-955f-7587-9d49-96db359dc7d2
+    reviewed: 76a5cba72f66f042eb76e0d0af0bb844c81678c7cad1f1235dbccf8be30d2d8d
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "a shell command that another program runs loft by, or that a control word of the shell comes before, closes a Yard Log as the bare one does"
+        body: 1cf60c43738b90ceb84731c7e6a6b2897b2dcf30b1f8212c67b29fb23e283f8c
+  - node: 01a2cc26-955f-7587-9d49-96dca70ab17d
+    reviewed: 4394a8f6e844cc02701b962fa44ae675f34f693a96e921bf77de8a02296b3f9c
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "a shell command that another program runs loft by, or that a control word of the shell comes before, closes a Yard Log as the bare one does"
+        body: 1cf60c43738b90ceb84731c7e6a6b2897b2dcf30b1f8212c67b29fb23e283f8c
   - node: 01a2cbf2-6694-7035-b7d0-4afde36cede1
     reviewed: ffc960969e064d4ee7a7654d56bce1d494d2eb13825f5272a10a540217cfd372
     tests:
@@ -57645,6 +57657,9 @@ links:
       - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
         name: "a call that closes a Yard Log runs after 5 seconds where no post is answered, and says what the Yard Log leaves out"
         body: a1e054c776b6c8ed4fa937343b8616184e97f04ccf98c1a7024623d752e56a51
+      - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
+        name: "what is left out as a post by halves goes on counts no event posted, and one dropped once"
+        body: a7ddd2e5959176f45ca486dd233fab3e93ea6679a9ff0452d2c60465693bcdc0
       - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
         name: "no notice is given where the call closed nothing"
         body: 1ece70e854fcc0bbe51bb858c0083505953b3dbe54cbb301ea692faba2bb871a
@@ -59031,18 +59046,51 @@ links:
       - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
         name: "a beat whose reason names a settings file is sent with the path left out"
         body: 56a3efa10473a90f8f7dfaae998b64685d5ffcaa7450dfce173c4696b83faf3a
+  - node: 01a2cc24-0eb0-77cd-81d7-155872e29d7c
+    reviewed: 02cf72c075480b95273c0abc49282b260e70b976d950a9aeb6a10629f492ce79
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a reason cut to 300 characters ends in no part of a character"
+        body: 2c1cb559e8849b5c44fa884f144cfbd23c31e078f3857c65378ee4347c6065e8
   - node: 01a2cbb6-69d7-74ff-b99f-735a7010aa97
     reviewed: 3c79608f24e6f44068693049fb3ccb270bdcd0137b330c709dda54f4cfcd0332
     tests:
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
         name: "a beat tells the page server of the events once tries have failed for 60 seconds, and of none once they are posted"
         body: 34d52f0371b8f25792482e5952f0edb32f68b445f3d9d48db803575900f5e686
+  - node: 01a2cc24-0eb0-77cd-81d7-1559868888b0
+    reviewed: 2693b409f790d6737963faf04bdb19959fb77b08e9482801dec26fd18979103a
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "once every event was posted the page server is told of none before the next beat, so that a session that ends first leaves nothing told"
+        body: 2b946c469a8bf44b07256c723d1dd42656adb6a91306f0e223c3761b82b52ca5
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a last post that fails as the session ends takes nothing back"
+        body: a863fbf5b377dc3f6846309fc1202f153708701c6fca0d7f19b4dd8aeed76904
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a beat that told of events while they were posted is followed at once by one that tells of none"
+        body: 90a926c0687416abce38935fe5574a096e2837a3421415f5eb2f6724434a3614
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "where a post outlasts /clear, what was told under the old id is taken back before the next beat, as of an id that has ended"
+        body: 3f255366aa15e1b5067b03f0ebb3002c00d99382b21b5eaa3e858922e01548dc
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "what was told under an id that has ended is taken back by the post that leaves no event, then by each beat until the page server takes it, and by no other post"
+        body: f2b893fa1864129371c4dab767cd1e418f513072306e82b4fb168b6cac5626b3
+  - node: 01a2cc24-0eb0-77cd-81d7-155aa9444e57
+    reviewed: 220603f48c040bb319f8b9af7751a4bb3adc9df29d83ae8e0ff6484fd65ce4fb
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a beat that the session's end overtakes tells the page server nothing"
+        body: 60e329ecfa0cda262d4b027586b9b37e318934e2b984ddb9b2547410a872b174
   - node: 01a2cbbf-eee4-7593-ba52-9ad64815b4aa
     reviewed: 8d0f577cf8142d2efa5f6d36c6f4cb2b8e902aaa26cb0b0b6e00ce727a92e283
     tests:
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
-        name: "events that wait as the session goes on under a new id after /clear are told under that id, and once under the old one as none"
-        body: 73cbf1ac148f2db812297383dbad83b0a861adc76a349207832c1dcfb7d4b853
+        name: "events that wait as the session goes on under a new id after /clear are told under that id, and once under the old one, as ended, as none"
+        body: 182100685c9d2bd0823a44df8d7f1cdb81f97291b0ec537b0ad86d601f52915d
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a beat that outlasts /clear takes back what it told under the old id, and nothing told under the new one meanwhile"
+        body: a1398fc7ca1b2c08f6c1647a3e824bc1f5f2fd122efd5854c7dda55854fcd11b
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
         name: "what waits as the session goes on under a new id after /clear is left to that id alone"
         body: 50cd1e22c9ed63ccf50234e212c9906fef93559d3a7e1dc1ac04e1779fcb38bf
@@ -59073,6 +59121,36 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
         name: "a_beat_whose_account_does_not_read_is_heard_and_tells_of_none"
         body: afcc0805732ff82ccf082bb78a669d24b728ee2b634c5f162371a8b1c5463ee1
+  - node: 01a2cc24-0eb0-77cd-81d7-155b9f87dcf2
+    reviewed: 1de92840b32596da678b31005124eaff2c138517a4567160ba130ebdd3b44e76
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "a_beat_is_heard_where_what_it_tells_cannot_be_kept"
+        body: 19d21d285088cfab32640562c38f18250aab9968b6d5eab10cfaf978275e2dac
+  - node: 01a2cc24-0eb0-77cd-81d7-155c6fcee57d
+    reviewed: 7140cb24758f097fe3c17c636958fb3e0dcaab4e3c774d7b531b99a34a5d593a
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "where a post outlasts /clear, what was told under the old id is taken back before the next beat, as of an id that has ended"
+        body: 3f255366aa15e1b5067b03f0ebb3002c00d99382b21b5eaa3e858922e01548dc
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "telling_of_none_for_a_session_that_has_ended_removes_what_is_kept_and_does_not_hear_it"
+        body: 7e535b1daf59ef9251bf2fd0323ef1dcbc6b6c2d4977402bf5f98e30ba59604c
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "events that wait as the session goes on under a new id after /clear are told under that id, and once under the old one, as ended, as none"
+        body: 182100685c9d2bd0823a44df8d7f1cdb81f97291b0ec537b0ad86d601f52915d
+  - node: 01a2cc65-62f2-7019-96f4-25c08d2c692b
+    reviewed: ac27d1cb76241e12ddccada842645f32cdd05a5f821fd3d83fce4510a93ea3d5
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "telling_of_none_for_a_session_that_has_ended_removes_what_is_kept_and_does_not_hear_it"
+        body: 7e535b1daf59ef9251bf2fd0323ef1dcbc6b6c2d4977402bf5f98e30ba59604c
+  - node: 01a2cc65-62f2-7019-96f4-25c19aef9ff9
+    reviewed: 6205d16dac7b69a358fec6e0c99d489560105ccb1d3caf0cb01813b4b50b4439
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
+        name: "a_beat_that_does_not_say_plainly_whether_its_session_has_ended_is_refused"
+        body: ad47250d78f653488d74ef1d342e6ff6f834abebc8a3c292db351e404fc004c5
   - node: 01a2cbb6-69d7-74ff-b99f-736116d8aa6a
     reviewed: d76ab125e1f1740d67adcd01c4a89685d722a5966756ea797405281fbcf03a6a
     tests:

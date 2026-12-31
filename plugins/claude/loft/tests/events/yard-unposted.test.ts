@@ -1,9 +1,10 @@
 import { expect, test } from 'claude-code/testing'
 
 import { flush, MOST } from '../../hooks/adapter/outbox'
+import { beat, serverOf } from '../../hooks/adapter/server'
 import { reasonOf } from '../../hooks/adapter/unposted'
 import { GUARDED, relaying } from './relay'
-import { eventPosts, SESSION, start, world } from '../yard-world'
+import { deferred, eventPosts, SESSION, start, world, type Engine } from '../yard-world'
 
 // What the mod tells of the events it could not post, once its tries have failed for 60 seconds:
 // a notice in the session and its beat to the page server; and what a session that goes on in a
@@ -182,7 +183,158 @@ test('a beat tells the page server of the events once tries have failed for 60 s
   expect(w.state.beats.at(-1)).toEqual({ session: SESSION, host: 'claude-code' })
 })
 
-test('events that wait as the session goes on under a new id after /clear are told under that id, and once under the old one as none', async ($, on) => {
+/** Starts a session whose events no page server takes, each beat answered, and lets `ms` go by. */
+async function unrecorded($: Engine, on: Parameters<typeof world>[0], ms: number) {
+  const w = world(on, { protocol: 4 })
+  w.state.answersBeat = true
+  await start($)
+  w.state.postStatus = 503
+  await $.turn.start({ text: 'go', turnId: 't1' })
+  await w.clock.advance(ms)
+  return w
+}
+
+test('once every event was posted the page server is told of none before the next beat, so that a session that ends first leaves nothing told', async ($, on) => {
+  const w = await unrecorded($, on, MINUTE + 10_000)
+  expect(w.state.beats.at(-1)).toHaveProperty('unposted')
+  const told = w.state.beats.length
+  // Events that are still not taken take nothing back.
+  await $.turn.start({ text: 'go', turnId: 't2' })
+  await w.clock.settle()
+  expect(w.state.beats).toHaveLength(told)
+  w.state.postStatus = 200
+  await $.turn.start({ text: 'go', turnId: 't3' })
+  await w.clock.settle()
+  expect(w.state.beats.slice(told)).toEqual([{ session: SESSION, host: 'claude-code' }])
+})
+
+test('a beat that told of events while they were posted is followed at once by one that tells of none', async ($, on) => {
+  const w = await unrecorded($, on, MINUTE - 5000)
+  const hearing = deferred<void>()
+  w.state.hearing = hearing.promise
+  w.state.beats.length = 0
+  await w.clock.advance(5000)
+  w.state.postStatus = 200
+  await $.turn.start({ text: 'go', turnId: 't2' })
+  await w.clock.settle()
+  hearing.resolve()
+  await w.clock.settle()
+  expect(w.state.beats.map(beat => 'unposted' in beat)).toEqual([true, false])
+})
+
+/** A beat of `session` to a page server that runs. */
+const beatOf = ({ $, box }: ReturnType<typeof relaying>, session: string) => beat($, box.relay!, { ...serverOf(), hasServed: true }, box, session, '/work')
+
+/** Lets what the mod does without being waited on come to its end. */
+async function settled() {
+  for (let n = 0; n < 100; n++) await Promise.resolve()
+}
+
+/** Ends the session of `session`, whose clock then tells nothing. */
+const ended = ({ $ }: ReturnType<typeof relaying>) => Object.assign($.clock, { now: () => Promise.reject(new Error('the session has ended')) })
+
+/** A session whose last beat told of an event no page server took. */
+async function toldOf() {
+  const session = relaying()
+  session.world.isRunnable = false
+  session.good('t1')
+  await flush(session.$, session.box)
+  await trying(session, MINUTE)
+  await beatOf(session, 's1')
+  expect(session.beats.splice(0)).toMatchObject([{ session: 's1', unposted: { events: 1 } }])
+  return session
+}
+
+test("a beat that the session's end overtakes tells the page server nothing", async () => {
+  const session = await toldOf()
+  ended(session)
+  await beatOf(session, 's1')
+  expect(session.beats).toEqual([])
+})
+
+test('a last post that fails as the session ends takes nothing back', async () => {
+  const session = await toldOf()
+  const { $, box, beats, good, world } = session
+  // The event is posted, and the page server hears nothing of it.
+  Object.assign(world, { isRunnable: true, isHearing: false })
+  await flush($, box)
+  await settled()
+  Object.assign(world, { isRunnable: false, isHearing: true })
+  ended(session)
+  good('t2')
+  await flush($, box)
+  await settled()
+  expect(beats).toEqual([])
+})
+
+test('where a post outlasts /clear, what was told under the old id is taken back before the next beat, as of an id that has ended', async () => {
+  const session = await toldOf()
+  const { $, box, beats, world } = session
+  const taking = deferred<void>()
+  Object.assign(world, { isRunnable: true, taking: taking.promise })
+  const posting = flush($, box)
+  await settled()
+  world.session = 's2'
+  taking.resolve()
+  await posting
+  await settled()
+  const host = 'claude-code'
+  const takenBack = { session: 's1', host, ended: true }
+  expect(beats).toEqual([takenBack])
+  await beatOf(session, 's2')
+  expect(beats).toEqual([takenBack, { session: 's2', host }])
+})
+
+test('a beat that outlasts /clear takes back what it told under the old id, and nothing told under the new one meanwhile', async () => {
+  const session = await toldOf()
+  const { $, beats, world } = session
+  const answering = deferred<void>()
+  const run = $.process.run
+  Object.assign($.process, {
+    run: async (argv: string[], init: { stdin: string }) => {
+      const ran = await run(argv, init as never)
+      if (init.stdin.includes('"s1"') && !init.stdin.includes('ended')) await answering.promise
+      return ran
+    },
+  })
+  const slow = beatOf(session, 's1')
+  await settled()
+  world.session = 's2'
+  await beatOf(session, 's2')
+  answering.resolve()
+  await slow
+  expect(beats.filter(({ session }) => session === 's2')).toMatchObject([{ unposted: { events: 1 } }])
+  expect(beats.at(-1)).toEqual({ session: 's1', host: 'claude-code', ended: true })
+})
+
+test('what was told under an id that has ended is taken back by the post that leaves no event, then by each beat until the page server takes it, and by no other post', async () => {
+  const session = await toldOf()
+  const { $, box, beats, good, world } = session
+  world.session = 's2'
+  // The page server takes a beat of the session, and none of the id that has ended.
+  const run = $.process.run
+  const tried: string[] = []
+  Object.assign($.process, {
+    run: (argv: string[], init: { stdin: string }) => {
+      const isOld = argv.includes('/api/heard') && init.stdin.includes('"s1"')
+      if (isOld) tried.push(init.stdin)
+      return isOld ? Promise.reject(new Error('refused')) : run(argv, init as never)
+    },
+  })
+  world.isRunnable = true
+  for (const turn of ['t2', 't3', 't4']) {
+    good(turn)
+    await flush($, box)
+    await settled()
+  }
+  expect(tried).toHaveLength(1)
+  await beatOf(session, 's2')
+  await beatOf(session, 's2')
+  expect(tried).toHaveLength(3)
+  expect(beats).toHaveLength(2)
+})
+
+test('events that wait as the session goes on under a new id after /clear are told under that id, and once under the old one, as ended, as none', async ($, on) => {
   const w = world(on, { protocol: 4 })
   w.state.answersBeat = true
   await start($)
@@ -195,7 +347,7 @@ test('events that wait as the session goes on under a new id after /clear are to
   w.state.beats.length = 0
   await w.clock.advance(15_000)
   const beatsOf = (session: string) => w.state.beats.filter(beat => beat.session === session)
-  expect(beatsOf(SESSION)).toEqual([{ session: SESSION, host: 'claude-code' }])
+  expect(beatsOf(SESSION)).toEqual([{ session: SESSION, host: 'claude-code', ended: true }])
   expect(beatsOf('session-2').length).toBeGreaterThan(1)
   for (const beat of beatsOf('session-2')) expect(beat.unposted).toMatchObject({ events: 1 })
 })
@@ -214,6 +366,13 @@ test('the first beat of a new process tells of what the last one lost, until a p
   const [posted] = eventPosts(w)
   expect(posted!.events[0]).toMatchObject({ dropped: 57, droppedRequests: 40 })
   expect(w.state.beats.at(-1)).not.toHaveProperty('unposted')
+})
+
+test('a reason cut to 300 characters ends in no part of a character', () => {
+  // Two units of UTF-16 each: a cut by units keeps the first half of one, which no JSON reader takes.
+  const reason = reasonOf(`x${'📕'.repeat(400)}`)
+  expect(reason).toBe(`x${'📕'.repeat(298)}…`)
+  expect(reasonOf('📕'.repeat(300))).toBe('📕'.repeat(300))
 })
 
 test('a reason told is one line of at most 300 characters without its final period', () => {

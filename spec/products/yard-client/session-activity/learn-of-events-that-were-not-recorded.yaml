@@ -46,8 +46,14 @@ requirements:
         name: "The reason a beat holds is one line of at most 300 characters."
       - key: 01a2cc0e-1edd-7678-8cf6-71e5f0ddaba2
         name: "The path of a Claude Code settings file is left out of the reason a beat holds."
+      - key: 01a2cc24-0eb0-77cd-81d7-155872e29d7c
+        name: "A reason cut to that length ends in no part of a character."
       - key: 01a2cbb6-69d7-74ff-b99f-735a7010aa97
         name: "A beat after every event was posted tells of none."
+      - key: 01a2cc24-0eb0-77cd-81d7-1559868888b0
+        name: "Once every event was posted, the page server is told of none without waiting for the next beat."
+      - key: 01a2cc24-0eb0-77cd-81d7-155aa9444e57
+        name: "A beat that the session's end overtakes leaves what was told as it stands."
       - key: 01a2cbbf-eee4-7593-ba52-9ad64815b4aa
         name: "Events that wait as the session goes on under a new id, as after `/clear`, are told under that id alone."
   - key: 01a2cbb6-69d7-74ff-b99f-735b19cb3004
@@ -65,6 +71,14 @@ requirements:
         name: "What was kept of a session more than 90 days ago is dropped as the next is kept."
       - key: 01a2cbb6-69d7-74ff-b99f-735fc6cb2ba6
         name: "A beat whose account of the events does not read counts as hearing the session and as telling of none."
+      - key: 01a2cc24-0eb0-77cd-81d7-155b9f87dcf2
+        name: "A beat counts as hearing the session where what it tells cannot be kept."
+      - key: 01a2cc24-0eb0-77cd-81d7-155c6fcee57d
+        name: "Telling of none under an id that the session no longer goes by does not count as hearing that session."
+      - key: 01a2cc65-62f2-7019-96f4-25c08d2c692b
+        name: "Nothing is kept of the events a beat tells of under an id that it says the session no longer goes by."
+      - key: 01a2cc65-62f2-7019-96f4-25c19aef9ff9
+        name: "A beat whose word on whether the session still goes by its id is neither true nor false is refused, and changes nothing kept."
   - key: 01a2cbb6-69d7-74ff-b99f-7360378f4a22
     statement:
       form: event_driven

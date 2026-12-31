@@ -32,7 +32,7 @@ export type Outbox = {
   droppedRequests: number
   /** The flush under way, where one is. */
   posting?: Promise<void>
-  /** The events that the post under way took out of the queue. */
+  /** The events that the post under way took out of the queue, and has neither posted nor dropped yet. */
   underWay: Event[]
   /** What is told of the events not recorded. */
   unposted: Unposted
@@ -199,6 +199,18 @@ async function observed($: EngineInterface, box: Outbox, relay: Settings, sent: 
   return { posted: doc?.outcome === 'posted', invalid: new Set(invalid.filter(place => place < sent.length)), unrun, isLate }
 }
 
+/** Takes `done`, which the post under way posted or dropped, out of the events it took, so that they no longer count as waiting. */
+function settle(box: Outbox, done: Event[]) {
+  const over = new Set(done)
+  box.underWay = box.underWay.filter(event => !over.has(event))
+}
+
+/** Drops `gone`, which no retry would post, and counts them. */
+function drop(box: Outbox, gone: Event[]) {
+  lose(box, tallyOf(gone))
+  settle(box, gone)
+}
+
 /**
  * Relays `sent` in its order, and gives back what of it still waits. An observation the relay names as
  * invalid is dropped, and the rest sent again at once. Where Claude Code refuses to run the relay with
@@ -209,15 +221,18 @@ async function observed($: EngineInterface, box: Outbox, relay: Settings, sent: 
  */
 async function deliver($: EngineInterface, box: Outbox, relay: Settings, sent: Event[], again = false): Promise<Event[]> {
   const { posted, invalid, unrun, isLate } = await observed($, box, relay, sent)
-  if (posted) return []
+  if (posted) {
+    settle(box, sent)
+    return []
+  }
   if (invalid.size > 0) {
-    lose(box, tallyOf(sent.filter((_, place) => invalid.has(place))))
+    drop(box, sent.filter((_, place) => invalid.has(place)))
     const rest = sent.filter((_, place) => !invalid.has(place))
     return rest.length > 0 ? deliver($, box, relay, rest) : []
   }
   if (unrun === undefined || isLate) return sent
   if (again) {
-    lose(box, tallyOf(sent))
+    drop(box, sent)
     return []
   }
   if ((await observed($, box, relay, [])).unrun !== undefined) return sent
@@ -251,12 +266,35 @@ function identify(box: Outbox, sent: Event[]) {
 }
 
 /**
+ * Tells the page server of none under each id it was last told events under: the one the session goes
+ * by once none is left, and any it went by before, as before `/clear`, which has ended and is not to
+ * be heard by that.
+ */
+export async function takeBack($: EngineInterface, box: Outbox): Promise<void> {
+  const { toldAs } = box.unposted
+  try {
+    for (const [each, none] of [...toldAs]) {
+      // Asked for each: the session can go on under another id while an answer is awaited.
+      const hasEnded = each !== (await $.session.id())
+      if (!hasEnded && box.unposted.left !== undefined) continue
+      const answer = await answerOf($, box, '/api/heard', hasEnded ? { ...none, ended: true } : none)
+      if (answer !== undefined) toldAs.delete(each)
+    }
+  } catch {
+    // The session has ended, and what was told stands.
+  }
+}
+
+/**
  * Posts every kept event in order; those the page server does not take stay kept, and are told of
- * once they have waited for long (`note`). One flush runs at a time: asked for while one does, it is
- * that one, which may end before an event kept meanwhile is posted.
+ * once they have waited for long (`note`). The flush that leaves none takes back what was told, since
+ * the session can end before its next beat; where the page server does not take that, the beats go on
+ * trying. One flush runs at a time: asked for while one does, it is that one, which may end before an
+ * event kept meanwhile is posted.
  */
 export function flush($: EngineInterface, box: Outbox): Promise<void> {
   box.posting ??= (async () => {
+    const { left } = box.unposted
     try {
       await resume($, box)
       await postKept($, box)
@@ -264,6 +302,7 @@ export function flush($: EngineInterface, box: Outbox): Promise<void> {
     } finally {
       box.posting = undefined
     }
+    if (left !== undefined && box.unposted.left === undefined) void takeBack($, box)
   })()
   return box.posting
 }

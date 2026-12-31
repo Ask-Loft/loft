@@ -6,7 +6,7 @@ import type { EngineInterface } from 'claude-code'
 
 import { flushKept, unrecorded, type Outbox } from '../outbox'
 import { numbersOf, type LeftOut } from '../unposted'
-import { loftRuns, type Word } from './shell'
+import { commandWithin, loftRuns, type Word } from './shell'
 
 /**
  * How long a call that closes a Yard Log waits for the posts, in milliseconds: Claude Code gives a
@@ -40,7 +40,7 @@ function runCloses(run: Word[]): boolean {
 
 /** Whether the tool call `e` closes a Yard Log if it succeeds: by one of Yard's tools, or by its command in the shell. */
 export function closesLog(e: Record<string, unknown>): boolean {
-  if (e.tool === 'Bash') return typeof e.command === 'string' && loftRuns(e.command).some(runCloses)
+  if (e.tool === 'Bash') return typeof e.command === 'string' && loftRuns(e.command, commandWithin).some(runCloses)
   const command = /^mcp__loft__yard_(\w+)$/.exec(String(e.tool))?.[1]
   return closes(command, e.action, e.state, e.task)
 }

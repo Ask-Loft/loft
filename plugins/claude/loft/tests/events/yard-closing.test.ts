@@ -1,6 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
-import { closesLog } from '../../hooks/adapter/events/closing'
+import { closesLog, postBeforeClosing } from '../../hooks/adapter/events/closing'
+import { relaying, turns } from './relay'
 import { deferred, eventPosts, observed, start, subOf, world, type Engine, type World } from '../yard-world'
 
 type Call = Record<string, unknown> & { tool: string }
@@ -50,6 +51,43 @@ const OTHER: Call[] = [
 test('a call closes a Yard Log by Yard’s tools or by the same commands of loft yard in the shell, and no other call does', () => {
   for (const call of CLOSING) expect([call, closesLog(call)]).toEqual([call, true])
   for (const call of OTHER) expect([call, closesLog(call)]).toEqual([call, false])
+})
+
+test('a shell command that another program runs loft by, or that a control word of the shell comes before, closes a Yard Log as the bare one does', () => {
+  const closing = [
+    'timeout 60 loft yard close --session s1',
+    'timeout -k 5 --signal=TERM 1m target/release/loft yard assembly ship --session s1',
+    'env LOFT_TELEMETRY=off loft yard close --session s1',
+    'LOFT_TELEMETRY=off env -u LOFT_YARD_HOME loft yard close --session s1',
+    '/usr/bin/time -p nice -n 5 loft yard close --session s1',
+    'timeout --signal TERM --kill-after 5 60 loft yard close --session s1',
+    'env --unset LOFT_YARD_HOME --chdir ../shelf loft yard close --session s1',
+    'nice --adjustment 5 loft yard close --session s1',
+    'time -f %e --output times.txt loft yard close --session s1',
+    // Short options written as one word: the last takes the next word, or one takes the rest of its own.
+    'timeout -vk 5 60 loft yard close --session s1',
+    'env -iu LOFT_YARD_HOME loft yard close --session s1',
+    'timeout -vk5 -sKILL 60 loft yard close --session s1',
+    'nice -n5 loft yard close --session s1',
+    'command -p loft yard close --session s1',
+    'L=/opt/loft/bin/loft; command $L yard close --session s1',
+    'if git diff --quiet; then loft yard close --session s1; fi',
+    'for tree in a b; do LOFT_TELEMETRY=off timeout 60 loft yard close --session s1 --tree $tree; done',
+    '! loft yard close --session s1',
+  ]
+  const other = [
+    'timeout 60 loft yard read --session s1',
+    'if loft check; then loft yard assembly pause --session s1; fi',
+    'command -v loft',
+    'command -v loft yard close',
+    'command -pV loft yard close',
+    'env LOFT_TELEMETRY=off',
+    'echo then loft yard close',
+    'timeout 60 echo loft yard close',
+    "timeout 60 'loft yard close'",
+  ]
+  for (const command of closing) expect([command, closesLog({ tool: 'Bash', command })]).toEqual([command, true])
+  for (const command of other) expect([command, closesLog({ tool: 'Bash', command })]).toEqual([command, false])
 })
 
 /** Starts a session whose mod sends observations through `loft`. */
@@ -159,6 +197,24 @@ test('a call that closes a Yard Log runs after 5 seconds where no post is answer
   expect(w.state.toasts).toHaveLength(1)
   expect(w.state.toasts[0]).toContain('2 events')
   expect(w.state.toasts[0]).toContain('no page server answered within 5 seconds')
+})
+
+test('what is left out as a post by halves goes on counts no event posted, and one dropped once', async () => {
+  // The relay takes the first half, then finds the observation Claude Code refuses, and hangs after it.
+  const { $, box, good, taken } = relaying([], new Set(['guarded']))
+  for (const turn of ['t1', 't2', 'guarded', 't3']) good(turn, 'request')
+  const run = $.process.run
+  Object.assign($.process, {
+    run: async (...call: Parameters<typeof run>) => (box.dropped > 0 ? new Promise<never>(() => {}) : run(...call)),
+  })
+  let expire!: () => void
+  Object.assign($.clock, { after: (_ms: number, then: () => void) => ((expire = then), { cancel: () => {} }) })
+  const left = postBeforeClosing($, box, Promise.resolve())
+  while (box.dropped === 0) await Promise.resolve()
+  expect(turns(taken)).toEqual(['t1', 't2'])
+  expire()
+  // The one dropped, and the last, whose post is under way.
+  expect(await left).toMatchObject({ events: 2, requests: 2 })
 })
 
 test('where the page server takes nothing the call runs at once, and a notice gives the events and requests left out and why', async ($, on) => {
