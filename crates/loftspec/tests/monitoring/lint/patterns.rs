@@ -58,6 +58,12 @@ fn each_value_of_a_list_is_judged_in_reads_and_in_counts_alike() {
     reported(&document(), &marked, &expected);
     let marked = applies_with("          - failed\n", "          - ^5XX\n");
     reported(&document(), &marked, &[(RuleId::V2020, &five)]);
+    // Under `not`, a value that no event has would match every one.
+    let marked = applies_with(
+        "          - health\n",
+        "          - health\n          - ^5XX\n",
+    );
+    reported(&document(), &marked, &[(RuleId::V2020, &five)]);
 }
 
 #[test]

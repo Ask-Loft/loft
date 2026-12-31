@@ -7456,8 +7456,8 @@ links:
     reviewed: 007532c352a2e310fe544e2e0138fd51706befea20f80ec55512a6c94b567b7b
     tests:
       - file: "crates/loftspec/tests/monitoring/lint/findings.rs"
-        name: "findings_of_one_declaration_are_ordered_by_line"
-        body: 458ec6557dcc18cf829330182fdea769c7a708c025ac0baa0d6ad586499d977b
+        name: "findings_of_one_declaration_are_ordered_by_line_and_not_by_what_they_name"
+        body: 973fa2ba018ed706530fd883932802873fdb7852cd4d9d4240ef679cdc30aedc
       - file: "crates/loftspec/tests/monitoring/lint/findings.rs"
         name: "a_finding_stands_in_a_report_at_its_own_line_before_the_place_of_its_quality_attribute"
         body: ac9ee4c4d12eb66e393ecb81862af5d7ef16768f0ce44f6f241f40d776312c67
@@ -8423,7 +8423,7 @@ links:
         body: 426a034c33898c3d012bc9bd93bf4355fb130337460f103be60fa75117afdf6f
       - file: "crates/loftspec/tests/monitoring/lint/patterns.rs"
         name: "each_value_of_a_list_is_judged_in_reads_and_in_counts_alike"
-        body: 17273e7e8f6a1b581dedc922d576ded4ea09ea963abf9a1ef2ea8b30bb01261e
+        body: 654dbbf1e18e1336eb2db0cb78ae46628692948cb22451afb0cc5fad7758b53c
   - node: 01a2c847-5a4b-765b-9621-c90bd43ae8e9
     reviewed: d0002d78ea2c298bfe39235472db12c7729173be0bdc8ceddfd407facc971bba
     tests:
@@ -8531,7 +8531,7 @@ links:
         body: 426a034c33898c3d012bc9bd93bf4355fb130337460f103be60fa75117afdf6f
       - file: "crates/loftspec/tests/monitoring/lint/patterns.rs"
         name: "each_value_of_a_list_is_judged_in_reads_and_in_counts_alike"
-        body: 17273e7e8f6a1b581dedc922d576ded4ea09ea963abf9a1ef2ea8b30bb01261e
+        body: 654dbbf1e18e1336eb2db0cb78ae46628692948cb22451afb0cc5fad7758b53c
   - node: 01a2c7e7-03d5-7777-973a-084344bef544
     reviewed: a3737023455e9a0566fc2fccaa5ca37288f7b2b9cefe1703bb5a68e7ec668c89
     tests:

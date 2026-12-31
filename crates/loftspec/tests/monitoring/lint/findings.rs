@@ -129,17 +129,24 @@ fn a_finding_stands_in_a_report_at_its_own_line_before_the_place_of_its_quality_
 }
 
 #[test]
-fn findings_of_one_declaration_are_ordered_by_line() {
-    let bound = APPLIES.split_once("  - name: page_latency\n").unwrap().1;
-    let first = bound.split_once("    reads:\n").unwrap().0;
-    let many: String = (0..12)
-        .map(|n| format!("  - name: page_{n}\n{first}").replace(LATENCY, NOWHERE))
-        .collect();
+fn findings_of_one_declaration_are_ordered_by_line_and_not_by_what_they_name() {
+    // The Quality Attribute keyed 10 lies in a Product's file, after the Component's that holds
+    // the one keyed 8.
+    let binding = |n: usize| {
+        let attribute = key(if n.is_multiple_of(2) { 10 } else { 8 });
+        format!(
+            "  - name: binding_{n}\n    qualityAttribute: {attribute}\n    event: page_view\n    \
+             reading: p95\n    measure: duration_ms\n    window: 6h\n"
+        )
+    };
+    let bindings: Vec<String> = (0..12).map(binding).collect();
     let (declares, _) = APPLIES.split_once("  - name: page_latency\n").unwrap();
-    let found = found(&document(), &format!("{declares}{many}"));
-    let names: Vec<_> = found.iter().filter_map(|f| f.term.clone()).collect();
-    let written: Vec<_> = (0..12).map(|n| format!("page_{n}")).collect();
-    assert_eq!(names, written);
+    let checked = check(&tree(&format!("{declares}{}", bindings.concat())));
+    let undeclared = checked.findings().iter();
+    let undeclared = undeclared.filter(|finding| finding.rule == RuleId::V2016);
+    let named: Vec<_> = undeclared.filter_map(|found| found.term.clone()).collect();
+    let written: Vec<_> = (0..12).map(|n| format!("binding_{n}")).collect();
+    assert_eq!(named, written);
 }
 
 #[test]
