@@ -32,12 +32,12 @@ export type Unposted = {
   isTold: boolean
   /** The session whose numbers are kept, once those its last process left were taken up. */
   session?: string
-  /** The sessions whose last beat told the page server of events. */
-  toldAs: Set<string>
+  /** The sessions whose last beat told the page server of events, each with the beat that tells of none. */
+  toldAs: Map<string, Record<string, unknown>>
 }
 
 export function unpostedOf(): Unposted {
-  return { reason: reasonOf(''), isTold: false, toldAs: new Set() }
+  return { reason: reasonOf(''), isTold: false, toldAs: new Map() }
 }
 
 /** Where the numbers of `session` are kept across sessions. */

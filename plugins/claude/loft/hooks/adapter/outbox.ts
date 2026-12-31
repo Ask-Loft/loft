@@ -251,8 +251,21 @@ function identify(box: Outbox, sent: Event[]) {
 }
 
 /**
+ * Tells the page server of none for each session it was last told events of: for `session`, the one the
+ * mod goes by, once none is left, and in any case for one it went by before, as after `/clear`.
+ */
+export async function takeBack($: EngineInterface, box: Outbox, session: string): Promise<void> {
+  const { toldAs } = box.unposted
+  for (const [each, none] of [...toldAs]) {
+    if (each === session && box.unposted.left !== undefined) continue
+    if ((await answerOf($, box, '/api/heard', none)) !== undefined) toldAs.delete(each)
+  }
+}
+
+/**
  * Posts every kept event in order; those the page server does not take stay kept, and are told of
- * once they have waited for long (`note`). One flush runs at a time: asked for while one does, it is
+ * once they have waited for long (`note`). What was told is taken back as soon as none is left, since
+ * the session can end before its next beat. One flush runs at a time: asked for while one does, it is
  * that one, which may end before an event kept meanwhile is posted.
  */
 export function flush($: EngineInterface, box: Outbox): Promise<void> {
@@ -264,6 +277,8 @@ export function flush($: EngineInterface, box: Outbox): Promise<void> {
     } finally {
       box.posting = undefined
     }
+    const { left, session } = box.unposted
+    if (left === undefined && session !== undefined) void takeBack($, box, session)
   })()
   return box.posting
 }

@@ -59037,6 +59037,21 @@ links:
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
         name: "a beat tells the page server of the events once tries have failed for 60 seconds, and of none once they are posted"
         body: 34d52f0371b8f25792482e5952f0edb32f68b445f3d9d48db803575900f5e686
+  - node: 01a2cc24-0eb0-77cd-81d7-1559868888b0
+    reviewed: 2693b409f790d6737963faf04bdb19959fb77b08e9482801dec26fd18979103a
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "once every event was posted the page server is told of none before the next beat, so that a session that ends first leaves nothing told"
+        body: 2b946c469a8bf44b07256c723d1dd42656adb6a91306f0e223c3761b82b52ca5
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a beat that told of events while they were posted is followed at once by one that tells of none"
+        body: 90a926c0687416abce38935fe5574a096e2837a3421415f5eb2f6724434a3614
+  - node: 01a2cc24-0eb0-77cd-81d7-155aa9444e57
+    reviewed: 220603f48c040bb319f8b9af7751a4bb3adc9df29d83ae8e0ff6484fd65ce4fb
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a beat that the session's end overtakes tells the page server nothing"
+        body: 153ee1657c9234c08d6388812047bd2bdecf3a19a28c957ef2417fd26307a888
   - node: 01a2cbbf-eee4-7593-ba52-9ad64815b4aa
     reviewed: 8d0f577cf8142d2efa5f6d36c6f4cb2b8e902aaa26cb0b0b6e00ce727a92e283
     tests:

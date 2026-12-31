@@ -15,7 +15,7 @@ import type { EngineInterface } from 'claude-code'
 import { QUIET, runLoft, type Settings } from '../loft'
 import { parseDocument } from '../model'
 import { HOST, INDEPENDENT, LISTENS } from './contract'
-import { answerOf, timeOf, type Outbox } from './outbox'
+import { answerOf, takeBack, timeOf, type Outbox } from './outbox'
 import { argvOf } from './run'
 import { told } from './unposted'
 
@@ -127,24 +127,21 @@ export function serve($: EngineInterface, settings: Settings, server: Server, bo
 }
 
 /**
- * Tells the page server that `session` is live, and of its events that are not recorded once that is
- * due, learning the trees it serves; whether it took it. What waits as the session goes on under
- * another id, as after `/clear`, is told under that id alone: a last beat under the old one tells
- * of none.
+ * Tells the page server that `session` is live at `now`, and of its events that are not recorded once
+ * that is due, learning the trees it serves; whether it took it. What waits as the session goes on
+ * under another id, as after `/clear`, is told under that id alone, and what was told under the old
+ * one is taken back; so is what this beat told where every event was posted meanwhile.
  */
-async function hear($: EngineInterface, box: Outbox, server: Server, session: string, protocol = 1): Promise<boolean> {
+async function hear($: EngineInterface, box: Outbox, server: Server, session: string, now: number, protocol = 1): Promise<boolean> {
   const { toldAs } = box.unposted
-  const host = protocol >= 2 ? { host: HOST } : {}
-  for (const earlier of [...toldAs].filter(each => each !== session)) {
-    if ((await answerOf($, box, '/api/heard', { session: earlier, ...host })) !== undefined) toldAs.delete(earlier)
-  }
-  const left = told(box.unposted, await $.clock.now())
-  const unposted = left && { unposted: { ...left, since: timeOf(left.since) } }
-  const answer = await answerOf($, box, '/api/heard', { session, ...host, ...unposted })
+  const none = { session, ...(protocol >= 2 ? { host: HOST } : {}) }
+  const left = told(box.unposted, now)
+  const answer = await answerOf($, box, '/api/heard', left ? { ...none, unposted: { ...left, since: timeOf(left.since) } } : none)
   if (answer === undefined) return false
-  if (unposted) toldAs.add(session)
+  if (left) toldAs.set(session, none)
   else toldAs.delete(session)
   learn(server, answer)
+  await takeBack($, box, session)
   return true
 }
 
@@ -156,10 +153,13 @@ async function hear($: EngineInterface, box: Outbox, server: Server, session: st
  * other addresses than `yardListen` names is replaced, even where a beat that hangs on its answer
  * leaves the run to a later beat, unless it comes later than FIRST_RUN after the session's start
  * or `yardListen` is empty. `loft yard serve` reports no top, so a beat that reaches the page
- * server registers the tree once more to learn it.
+ * server registers the tree once more to learn it. A beat for which the clock tells nothing does
+ * nothing: its session has ended, and a beat that told of none would take back what is lost.
  */
 export async function beat($: EngineInterface, settings: Settings, server: Server, box: Outbox, session: string, tree: string) {
-  const isHeard = await hear($, box, server, session, settings.protocol)
+  const now = await $.clock.now().catch(() => undefined)
+  if (now === undefined) return
+  const isHeard = await hear($, box, server, session, now, settings.protocol)
   const isBusy = server.isBeating || server.isServing
   if (isHeard) server.warned = false
   if (isHeard && (server.hasServed || isBusy)) return learnTop($, server, box, tree)

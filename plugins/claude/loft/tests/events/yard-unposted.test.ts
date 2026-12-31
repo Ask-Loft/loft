@@ -1,9 +1,10 @@
 import { expect, test } from 'claude-code/testing'
 
 import { flush, MOST } from '../../hooks/adapter/outbox'
+import { beat, serverOf } from '../../hooks/adapter/server'
 import { reasonOf } from '../../hooks/adapter/unposted'
 import { GUARDED, relaying } from './relay'
-import { eventPosts, SESSION, start, world } from '../yard-world'
+import { deferred, eventPosts, SESSION, start, world, type Engine } from '../yard-world'
 
 // What the mod tells of the events it could not post, once its tries have failed for 60 seconds:
 // a notice in the session and its beat to the page server; and what a session that goes on in a
@@ -180,6 +181,53 @@ test('a beat tells the page server of the events once tries have failed for 60 s
   w.state.postStatus = 200
   await w.clock.advance(10_000)
   expect(w.state.beats.at(-1)).toEqual({ session: SESSION, host: 'claude-code' })
+})
+
+/** Starts a session whose events no page server takes, each beat answered, and lets `ms` go by. */
+async function unrecorded($: Engine, on: Parameters<typeof world>[0], ms: number) {
+  const w = world(on, { protocol: 4 })
+  w.state.answersBeat = true
+  await start($)
+  w.state.postStatus = 503
+  await $.turn.start({ text: 'go', turnId: 't1' })
+  await w.clock.advance(ms)
+  return w
+}
+
+test('once every event was posted the page server is told of none before the next beat, so that a session that ends first leaves nothing told', async ($, on) => {
+  const w = await unrecorded($, on, MINUTE + 10_000)
+  expect(w.state.beats.at(-1)).toHaveProperty('unposted')
+  const told = w.state.beats.length
+  // Events that are still not taken take nothing back.
+  await $.turn.start({ text: 'go', turnId: 't2' })
+  await w.clock.settle()
+  expect(w.state.beats).toHaveLength(told)
+  w.state.postStatus = 200
+  await $.turn.start({ text: 'go', turnId: 't3' })
+  await w.clock.settle()
+  expect(w.state.beats.slice(told)).toEqual([{ session: SESSION, host: 'claude-code' }])
+})
+
+test('a beat that told of events while they were posted is followed at once by one that tells of none', async ($, on) => {
+  const w = await unrecorded($, on, MINUTE - 5000)
+  const hearing = deferred<void>()
+  w.state.hearing = hearing.promise
+  w.state.beats.length = 0
+  await w.clock.advance(5000)
+  w.state.postStatus = 200
+  await $.turn.start({ text: 'go', turnId: 't2' })
+  await w.clock.settle()
+  hearing.resolve()
+  await w.clock.settle()
+  expect(w.state.beats.map(beat => 'unposted' in beat)).toEqual([true, false])
+})
+
+test("a beat that the session's end overtakes tells the page server nothing", async () => {
+  const { $, box, runs } = relaying()
+  // The clock tells nothing once the session has ended.
+  Object.assign($.clock, { now: async () => Promise.reject(new Error('the session has ended')) })
+  await beat($, box.relay!, serverOf(), box, 's1', '/work')
+  expect(runs).toEqual([])
 })
 
 test('events that wait as the session goes on under a new id after /clear are told under that id, and once under the old one as none', async ($, on) => {
