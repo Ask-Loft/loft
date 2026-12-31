@@ -11,10 +11,10 @@ mod together;
 mod units;
 
 use loftspec::base::content::attributes::{
-    QualityAggregation, QualityBand, QualityTarget, VerificationFate,
+    BandKind, QualityAggregation, QualityBand, QualityTarget, VerificationFate,
 };
 use loftspec::base::monitoring::ReadingName;
-use loftspec::codec::{SitedDeclaration, Sites, read_declaration_sited};
+use loftspec::codec::{Sites, read_declaration_sited};
 use loftspec::inspect::lint::{Finding, LintConfig, RuleId, Version, lint};
 use loftspec::model::document::Document;
 use loftspec::model::tree::QualityAttribute;
@@ -108,6 +108,11 @@ fn latency(change: impl FnOnce(&mut QualityAttribute)) -> Document {
     document
 }
 
+/// [`document`] whose latency is aggregated as `aggregation` in `band`.
+fn aggregated(aggregation: QualityAggregation, band: QualityBand) -> Document {
+    latency(|attribute| target(attribute, aggregation, band, "s"))
+}
+
 /// Gives `attribute` a target of `aggregation` in `band` and `unit`.
 fn target(
     attribute: &mut QualityAttribute,
@@ -129,16 +134,22 @@ fn at_most(upper: &str) -> QualityBand {
     }
 }
 
-/// The declaration that `text` holds, with its places.
-#[track_caller]
-fn sited(text: &str) -> SitedDeclaration {
-    read_declaration_sited(text.as_bytes()).unwrap_or_else(|error| panic!("{error}\n{text}"))
+/// A band of the kind `kind`.
+fn band(kind: BandKind) -> QualityBand {
+    let [lower, value, upper] = ["1", "2", "3"].map(str::to_owned);
+    match kind {
+        BandKind::AtMost => QualityBand::AtMost { upper },
+        BandKind::AtLeast => QualityBand::AtLeast { lower },
+        BandKind::Exactly => QualityBand::Exactly { value },
+        BandKind::Between => QualityBand::Between { lower, upper },
+    }
 }
 
 /// What the rules of the declaration `text` report over `document` under `config`.
 #[track_caller]
 fn configured(document: &Document, text: &str, config: &LintConfig) -> Vec<Finding> {
-    let declaration = sited(text);
+    let declaration =
+        read_declaration_sited(text.as_bytes()).unwrap_or_else(|error| panic!("{error}\n{text}"));
     let version = Version {
         document,
         sites: &Sites::default(),
@@ -216,12 +227,7 @@ fn a_declaration_whose_every_binding_applies_raises_no_finding() {
 
 #[test]
 fn a_tree_without_a_declaration_raises_no_finding_of_these_rules() {
-    let version = Version {
-        document: &document(),
-        sites: &Sites::default(),
-        monitoring: None,
-    };
-    let findings = lint(version, &LintConfig::default());
+    let findings = crate::common::check::lint::findings(&document());
     assert!(
         findings
             .iter()

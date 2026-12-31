@@ -1,30 +1,13 @@
 //! The reading of a monitoring binding (`V2-017`): one that the aggregation of its Quality
 //! Attribute takes, for `each` under the kind of its band.
 
-use loftspec::base::content::attributes::{BandKind, QualityAggregation, QualityBand};
+use loftspec::base::content::attributes::{BandKind, QualityAggregation};
 use loftspec::base::monitoring::ReadingName;
 use loftspec::inspect::lint::{RuleId, Severity};
-use loftspec::model::document::Document;
 
-use super::{LATENCY, applies_with, at_most, document, found, latency, reading, reported, target};
+use super::{LATENCY, aggregated, applies_with, at_most, band, document, found, reading, reported};
 use crate::common::check::lint::{of, severity};
 use crate::common::merge::with;
-
-/// [`document`](super::document) whose latency is aggregated as `aggregation` in `band`.
-fn aggregated(aggregation: QualityAggregation, band: QualityBand) -> Document {
-    latency(|attribute| target(attribute, aggregation, band, "s"))
-}
-
-/// A band of the kind `kind`.
-fn band(kind: BandKind) -> QualityBand {
-    let [lower, value, upper] = ["1", "2", "3"].map(str::to_owned);
-    match kind {
-        BandKind::AtMost => QualityBand::AtMost { upper },
-        BandKind::AtLeast => QualityBand::AtLeast { lower },
-        BandKind::Exactly => QualityBand::Exactly { value },
-        BandKind::Between => QualityBand::Between { lower, upper },
-    }
-}
 
 #[test]
 fn a_reading_that_the_aggregation_does_not_take_is_reported_at_the_reading() {

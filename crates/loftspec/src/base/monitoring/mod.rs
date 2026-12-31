@@ -1,7 +1,7 @@
 //! The monitoring declaration, `spec/berth.yaml`: what a running system reports about itself,
 //! and how each monitored Quality Attribute is read from those reports. It stands beside the
 //! document and is no part of it, so its entries are no nodes and have no key. What a monitoring
-//! binding names may be declared nowhere: the shape alone is held here.
+//! binding names may be declared nowhere: a declaration is held to its shape alone.
 
 mod binding;
 mod fit;

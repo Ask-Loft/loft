@@ -5,10 +5,11 @@
 use loftspec::base::content::statement::{EarsForm, Statement};
 use loftspec::codec::{Files, Site, Sites};
 use loftspec::inspect::check::{Change, check_against, lint_against, split};
-use loftspec::inspect::lint::{Finding, LintConfig, RuleId, Severity, Subject, Version};
+use loftspec::inspect::lint::{Finding, LintConfig, RuleId, Severity, Subject};
 use loftspec::model::document::Document;
 use loftspec::paths::LINT;
 
+use crate::common::check::lint::version;
 use crate::common::text::{FEATURE, edited, files, path};
 use crate::common::{key, small_document};
 
@@ -247,15 +248,6 @@ fn document(shall: &str) -> Document {
             shall: shall.to_owned(),
         });
     document
-}
-
-/// `document` as the linter takes it, with no monitoring declaration beside it.
-const fn version<'a>(document: &'a Document, sites: &'a Sites) -> Version<'a> {
-    Version {
-        document,
-        sites,
-        monitoring: None,
-    }
 }
 
 #[test]

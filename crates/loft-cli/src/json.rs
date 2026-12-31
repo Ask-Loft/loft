@@ -51,8 +51,8 @@ pub fn validation_errors(errors: &[Placed]) -> Vec<Value> {
         .collect()
 }
 
-/// A finding: rule, severity, message, the term and body line where it has them, where it stands,
-/// its first subject's site unless it has one of its own, and every subject with its key and site.
+/// A finding: its place, rule, severity and message, the term and body line where it has them, and
+/// every subject with its key and site.
 pub fn finding(finding: &Finding) -> Value {
     let mut fields = finding.place().map(Site::fields).unwrap_or_default();
     fields.insert("rule".to_owned(), json!(finding.rule.as_str()));

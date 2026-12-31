@@ -13,15 +13,19 @@ fn listing(value: &str) -> String {
     applies_with("          - 2xx\n", &format!("          - ^\"{value}\"\n"))
 }
 
+/// What a finding says of a value it shows as `shown`, which looks like the pattern `like`.
+fn likeness(shown: &str, like: &str) -> String {
+    format!(
+        "The value `{shown}` looks like the pattern `{like}` and is none, so it stands for itself \
+         alone."
+    )
+}
+
 /// Asserts that the listed `value` raises one `V2-020` finding, at the value, that names the
 /// pattern `like` and shows the value as `shown`.
 #[track_caller]
 fn looks_like(value: &str, like: &str, shown: &str) {
-    let message = format!(
-        "The value `{shown}` looks like the pattern `{like}` and is none, so it stands for itself \
-         alone."
-    );
-    let expected = [(RuleId::V2020, &*message)];
+    let expected = [(RuleId::V2020, &*likeness(shown, like))];
     reported(&document(), &listing(value), &expected);
 }
 
@@ -47,13 +51,7 @@ fn each_value_of_a_list_is_judged_in_reads_and_in_counts_alike() {
         "          - 2xx\n",
         "          - 2xx\n          - ^4XX\n          - 503\n          - ^5XX\n",
     );
-    let message = |value: &str, like: &str| {
-        format!(
-            "The value `{value}` looks like the pattern `{like}` and is none, so it stands for \
-             itself alone."
-        )
-    };
-    let (four, five) = (message("4XX", "4xx"), message("5XX", "5xx"));
+    let (four, five) = (likeness("4XX", "4xx"), likeness("5XX", "5xx"));
     let expected = [(RuleId::V2020, &*four), (RuleId::V2020, &*five)];
     reported(&document(), &marked, &expected);
     let marked = applies_with("          - failed\n", "          - ^5XX\n");

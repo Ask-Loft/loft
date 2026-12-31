@@ -17,6 +17,7 @@ use crate::codec::{BindingPlaces, ChoicePlaces, Site, SitedBinding, SitedDeclara
 use crate::identity::Key;
 use crate::inspect::lint::context::Context;
 use crate::inspect::lint::{Raw, RuleId};
+use crate::model::copy::Foreign;
 use crate::model::node::Node;
 use crate::model::tree::QualityAttribute;
 use crate::paths::{MONITORING, SpecPath};
@@ -66,7 +67,7 @@ impl<'a> Judged<'a> {
     fn choices(&self) -> impl Iterator<Item = (&Choice, &ChoicePlaces)> {
         let counts: &[Choice] = match &self.binding.reading {
             Reading::Share { counts } => counts,
-            _ => &[],
+            Reading::Combined { .. } | Reading::ShareOver { .. } => &[],
         };
         let reads = self.binding.reads.iter().zip(&self.places.reads);
         reads.chain(counts.iter().zip(&self.places.counts))
@@ -105,10 +106,10 @@ fn refusal(attribute: &QualityAttribute) -> Option<String> {
     if attribute.target.aggregation == QualityAggregation::Single {
         reasons.push("its aggregation is `single`".to_owned());
     }
-    let reasons = (!reasons.is_empty()).then(|| reasons.join(", and "))?;
-    Some(format!(
-        "The Quality Attribute takes no monitoring binding: {reasons}."
-    ))
+    (!reasons.is_empty()).then(|| {
+        let reasons = reasons.join(", and ");
+        format!("The Quality Attribute takes no monitoring binding: {reasons}.")
+    })
 }
 
 /// What carries `key`, the key of no Quality Attribute of the document.
@@ -117,8 +118,7 @@ fn stranger(context: &Context<'_>, key: Key) -> String {
         let kind = item.id.kind();
         return format!("The node with this key is of the kind `{kind}`, not a Quality Attribute.");
     }
-    let mut copies = context.document().copies.iter();
-    match copies.find(|copy| copy.keys().contains(&key)) {
+    match Foreign::of(&context.document().copies).copy(key) {
         Some(copy) => format!(
             "The node with this key is of another document, `{}`; a monitoring binding reads a \
              Quality Attribute of its own document.",

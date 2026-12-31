@@ -192,6 +192,11 @@ fn each_aggregation_is_listed_with_the_readings_it_takes_under_each_kind_of_band
     assert_eq!(listed, expected.collect());
 }
 
+/// How a measure's name ends, once for each unit, such as `_ms`.
+fn ends_of_measures() -> Vec<String> {
+    Unit::NAMES.iter().map(|unit| format!("_{unit}")).collect()
+}
+
 /// Whether a target in `unit` agrees with what `giver` gives: a measure whose name ends in it, or
 /// a reading by its name.
 fn agrees(giver: &str, unit: &str) -> bool {
@@ -212,7 +217,7 @@ fn each_number_is_listed_with_the_units_of_a_target_that_agree_with_it() {
         let row = rows.find(|row| spans(&row[0]).contains(&giver));
         spans(&row.unwrap_or_else(|| panic!("no row for {giver}"))[1])
     };
-    let measures: Vec<String> = Unit::NAMES.iter().map(|unit| format!("_{unit}")).collect();
+    let measures = ends_of_measures();
     let listed: Vec<&str> = table.rows.iter().flat_map(|row| spans(&row[1])).collect();
     for giver in measures
         .iter()
@@ -251,8 +256,7 @@ fn listed(record: &str, field: &str) -> Vec<String> {
 #[test]
 fn each_window_and_each_unit_of_the_format_is_listed_and_no_other() {
     assert_eq!(listed(BINDING, "window"), Window::NAMES);
-    let units: Vec<String> = Unit::NAMES.iter().map(|unit| format!("_{unit}")).collect();
-    assert_eq!(listed(MEASURE, "name"), units);
+    assert_eq!(listed(MEASURE, "name"), ends_of_measures());
 }
 
 #[test]

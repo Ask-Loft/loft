@@ -64,17 +64,11 @@ fn measured(measure: Unit, unit: &str) -> String {
         return "which the readings `share` and `share_over` alone give".to_owned();
     }
     let end = measure.as_str();
-    match measure.target_units() {
-        [] => {
-            format!(
-                "and a measure in `_{end}` agrees with the name of what it counts, such as `rows`"
-            )
-        }
-        units => {
-            let units = listed(units, "and");
-            format!("and a measure in `_{end}` agrees with {units} alone")
-        }
-    }
+    let agreeing = match measure.target_units() {
+        [] => "the name of what it counts, such as `rows`".to_owned(),
+        units => format!("{} alone", listed(units, "and")),
+    };
+    format!("and a measure in `_{end}` agrees with {agreeing}")
 }
 
 /// `names` as code, listed in words with `last` before the last one.

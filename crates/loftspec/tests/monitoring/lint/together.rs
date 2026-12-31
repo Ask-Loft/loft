@@ -2,21 +2,17 @@
 //! and, where the aggregation takes both the largest value and the smallest one, with a binding
 //! for each. Where they do not, none of them applies.
 
-use loftspec::base::content::attributes::{BandKind, QualityAggregation, QualityBand};
+use loftspec::base::content::attributes::{BandKind, QualityAggregation};
 use loftspec::inspect::lint::{RuleId, Severity};
 use loftspec::model::document::Document;
 
-use super::{APPLIES, at_most, document, found, latency, reported, target};
+use super::{APPLIES, aggregated, at_most, band, document, found, reported};
 use crate::common::check::lint::{of, severity};
 use crate::common::merge::with;
 
 /// The document whose latency is aggregated as `each` between two bounds.
 fn between() -> Document {
-    let band = QualityBand::Between {
-        lower: "1".to_owned(),
-        upper: "2".to_owned(),
-    };
-    latency(|attribute| target(attribute, QualityAggregation::Each, band, "s"))
+    aggregated(QualityAggregation::Each, band(BandKind::Between))
 }
 
 /// The declaration of `APPLIES` whose bindings are those of `bindings`, each its name, the digit
@@ -112,17 +108,7 @@ fn a_quality_attribute_with_both_readings_over_one_window_raises_no_finding() {
 
 #[test]
 fn a_reading_is_missing_only_where_the_aggregation_takes_both_and_has_one() {
-    let bounds = |kind| match kind {
-        BandKind::Exactly => QualityBand::Exactly {
-            value: "1".to_owned(),
-        },
-        BandKind::AtLeast => QualityBand::AtLeast {
-            lower: "1".to_owned(),
-        },
-        _ => at_most("1"),
-    };
-    let each =
-        |kind| latency(|attribute| target(attribute, QualityAggregation::Each, bounds(kind), "s"));
+    let each = |kind| aggregated(QualityAggregation::Each, band(kind));
     let lone = |document: &Document, reading: &str| {
         let found = found(document, &bound(&[["first", "8", reading, "6h"]]));
         of(&found, RuleId::V2019).len()
@@ -147,9 +133,7 @@ fn bindings_that_name_no_quality_attribute_of_the_document_are_not_judged_togeth
 
 #[test]
 fn bindings_of_a_quality_attribute_aggregated_as_single_are_not_judged_together() {
-    let single = latency(|attribute| {
-        target(attribute, QualityAggregation::Single, at_most("2"), "s");
-    });
+    let single = aggregated(QualityAggregation::Single, at_most("2"));
     let text = bound(&[
         ["first", "8", "maximum", "6h"],
         ["second", "8", "maximum", "24h"],

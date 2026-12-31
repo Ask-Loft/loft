@@ -24,12 +24,16 @@ pub fn configured(document: &Document, yaml: &str) -> Vec<Finding> {
 
 /// The findings of `config` at `sites`, with no monitoring declaration beside the document.
 pub fn sited(document: &Document, sites: &Sites, config: &LintConfig) -> Vec<Finding> {
-    let version = Version {
+    lint(version(document, sites), config)
+}
+
+/// `document` as the linter takes it, with no monitoring declaration beside it.
+pub const fn version<'a>(document: &'a Document, sites: &'a Sites) -> Version<'a> {
+    Version {
         document,
         sites,
         monitoring: None,
-    };
-    lint(version, config)
+    }
 }
 
 /// The findings of `rule`.

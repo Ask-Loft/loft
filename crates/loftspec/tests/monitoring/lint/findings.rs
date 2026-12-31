@@ -3,14 +3,15 @@
 //! told from a finding of another binding and suppressed for one Quality Attribute.
 
 use loftspec::codec::{self, Files, read_sited};
-use loftspec::inspect::check::{Change, Checked, check, check_against, linted, validated};
+use loftspec::inspect::check::{Change, check, check_against, linted, validated};
 use loftspec::inspect::lint::{Finding, LintConfig, RuleId};
 use loftspec::model::document::Companions;
 
-use super::{APPLIES, LATENCY, RULES, applies_with, configured, document, found};
+use super::{APPLIES, LATENCY, RULES, applies_with, configured, document, found, latency};
+use crate::common::check::lint::keys;
 use crate::common::key;
 use crate::common::merge::with;
-use crate::common::publishing::publish_after;
+use crate::common::publishing::published;
 use crate::common::text::declared;
 
 /// The key that no node carries, as a binding gives it.
@@ -23,11 +24,19 @@ fn tree(text: &str) -> Files {
     declared(&codec::write(&document()), Some(text))
 }
 
-/// The findings of `rules` among `findings`.
+/// The tree of [`APPLIES`] in which the Quality Attribute that `page_latency` reads is not
+/// monitored.
+fn unmonitored() -> Files {
+    let document = latency(|attribute| attribute.verification_fate = None);
+    declared(&codec::write(&document), Some(APPLIES))
+}
+
+/// The findings of [`RULES`] among `findings`.
 fn of_the_rules(findings: &[Finding]) -> Vec<&Finding> {
-    let mut found: Vec<&Finding> = findings.iter().collect();
-    found.retain(|finding| RULES.contains(&finding.rule));
-    found
+    findings
+        .iter()
+        .filter(|finding| RULES.contains(&finding.rule))
+        .collect()
 }
 
 /// A monitoring binding for each of these rules, in their order, that the rule alone reports
@@ -80,8 +89,8 @@ fn a_finding_carries_the_name_of_its_binding_and_the_key_that_the_binding_gives(
     let carried: Vec<_> = found
         .iter()
         .map(|finding| {
-            let keys: Vec<_> = finding.subjects.iter().map(|named| named.key).collect();
-            (finding.rule, finding.term.as_deref().unwrap(), keys)
+            let term = finding.term.as_deref().unwrap();
+            (finding.rule, term, keys(finding))
         })
         .collect();
     let expected = [
@@ -106,13 +115,9 @@ fn a_finding_carries_the_name_of_its_binding_and_the_key_that_the_binding_gives(
 
 #[test]
 fn a_finding_stands_in_a_report_at_its_own_line_before_the_place_of_its_quality_attribute() {
-    let mut document = document();
-    document.components[0].component.quality_attributes[0].verification_fate = None;
-    let files = declared(&codec::write(&document), Some(APPLIES));
-    let Checked::Read { findings, .. } = check(&files) else {
-        panic!("the tree reads");
-    };
-    let [finding] = of_the_rules(&findings)[..] else {
+    let checked = check(&unmonitored());
+    let findings = checked.findings();
+    let [finding] = of_the_rules(findings)[..] else {
         panic!("one finding of these rules: {findings:#?}");
     };
     let shown = "spec/berth.yaml:21:23: spec/components/document-model.yaml:17:10: warning \
@@ -191,20 +196,17 @@ fn a_fault_of_one_binding_is_introduced_beside_the_same_fault_of_another() {
 
 #[test]
 fn each_side_of_a_comparison_judges_its_declaration_by_its_own_document() {
-    let mut sampled = document();
-    sampled.components[0].component.quality_attributes[0].verification_fate = None;
-    let sampled = declared(&codec::write(&sampled), Some(APPLIES));
-    let monitored = tree(APPLIES);
-    let latency = || Some("page_latency".to_owned());
+    let (monitored, unmonitored) = (tree(APPLIES), unmonitored());
+    let named = || Some("page_latency".to_owned());
     assert_eq!(
-        changes(&monitored, &sampled),
-        [(latency(), Change::Introduced)]
+        changes(&monitored, &unmonitored),
+        [(named(), Change::Introduced)]
     );
     assert_eq!(changes(&monitored, &monitored), []);
-    let back = check_against(&monitored, &sampled).unwrap();
+    let back = check_against(&monitored, &unmonitored).unwrap();
     let resolved = of_the_rules(&back.split.resolved);
     assert_eq!(resolved.len(), 1);
-    assert_eq!(resolved[0].term, latency());
+    assert_eq!(resolved[0].term, named());
 }
 
 #[test]
@@ -231,6 +233,5 @@ fn a_tree_whose_bindings_raise_findings_is_valid_and_is_published() {
     assert_eq!(raised, RULES);
     let (document, sites) = read_sited(&files).unwrap();
     assert_eq!(validated(&document, &sites), []);
-    let (publication, _) = publish_after(&files, None);
-    crate::common::publishing::lock(publication);
+    published(&files);
 }

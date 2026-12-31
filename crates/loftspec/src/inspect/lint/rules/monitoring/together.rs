@@ -25,7 +25,7 @@ pub(super) fn check(bindings: &[Judged<'_>], out: &mut Vec<Raw>) {
 }
 
 /// Each of `bindings` whose window differs from the first one's.
-fn windows<'a>(bindings: &'a [&Judged<'_>]) -> impl Iterator<Item = Raw> + 'a {
+fn windows(bindings: &[&Judged<'_>]) -> impl Iterator<Item = Raw> {
     let first = bindings[0].binding;
     let others = bindings
         .iter()
