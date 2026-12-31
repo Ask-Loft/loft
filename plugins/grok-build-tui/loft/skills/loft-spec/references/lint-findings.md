@@ -57,10 +57,10 @@ from the lock is not an error: `loft verify` exits 1 with the outcome `mismatch`
 ## Against a base
 
 `loft check --baseline <revision>` lints two trees, the working tree and the one at
-`git merge-base HEAD <revision>`, both with the working tree's `spec/lint.yaml`, and marks each
-finding `introduced` or `preexisting`; those only the base has are listed as `resolved`. The
-document's `baseline` names the base commit and whether the base's lint configuration was the
-same.
+`git merge-base HEAD <revision>`, both with the working tree's `spec/lint.yaml` and each with its
+own `spec/berth.yaml`, and marks each finding `introduced` or `preexisting`; those only the base
+has are listed as `resolved`. The document's `baseline` names the base commit and whether the
+base's lint configuration was the same.
 
 A finding is the same at both sides when its rule, the keys of its subjects and its term agree;
 for a rule that a body can raise twice, its line in the body pairs them first. So a finding of a
@@ -630,7 +630,7 @@ reads is no finding.
 
 | Rule | Default | Reports | Usual fix |
 |---|---|---|---|
-| `V2-015` | warning | A `qualityAttribute` that is the key of no Quality Attribute of the document, or of one that takes no binding: its `verificationFate` is not `monitored`, or its `aggregation` is `single` | Give the key that `loft find` prints for the Quality Attribute. Where it takes no binding, set its `verificationFate` to `monitored` and choose an aggregation that many events give, or remove the binding |
+| `V2-015` | warning | A `qualityAttribute` that is the key of no Quality Attribute of the document, or of one that takes no binding: its `verificationFate` is not `monitored`, or its `aggregation` is `single` | Give the key that `loft find` prints for the Quality Attribute. Where it takes no binding, set its `verificationFate` to `monitored` and its `aggregation` to one that events can give, such as `p95`, or remove the binding |
 | `V2-016` | warning | A name that the declaration does not declare: the `event`, the `measure` or a `dimension` of `reads` or `counts`, which the binding's own event kind has to declare, or an entry of `sources`. Also a binding without `sources` where more than one event source is declared. `text: true` declares no dimension | Correct the name, or declare it. Name in `sources` the event sources whose events the binding reads |
 | `V2-017` | warning | A `reading` that the `aggregation` of the Quality Attribute does not take, which for `each` depends on the `kind` of its band: `format.md` lists what takes what | Give the binding a reading that the aggregation takes. Where the reading is the one meant, the promise is worded wrong: change its `aggregation` |
 | `V2-018` | warning | A `unit` of the target that does not agree with the number the reading gives: `share` and `share_over` give `%`, and any other reading is in the unit its measure's name ends in. Units are compared as they are written, so `seconds` agrees with no measure | Read a measure in a unit that agrees, or write the target's unit as `format.md` lists it |
@@ -715,6 +715,8 @@ bindings:
     measure: note_bytes
     window: 24h
 ```
+
+The two bindings below read one promise over two lengths of time.
 
 ```yaml rule=V2-019 path=spec/berth.yaml
 sources:

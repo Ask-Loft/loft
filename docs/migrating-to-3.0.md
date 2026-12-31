@@ -79,6 +79,13 @@ follows.
   the two files, as `Companions<&[u8]>`, so that it reports a file that does not read.
 - `loftspec`: `TreeMergeError::File` is `TreeMergeError::Files`, a list of each file the two
   sides changed apart with its error.
+- `loftspec`: the linter takes a document with the sites of its keys and the monitoring
+  declaration beside it, as one `lint::Version`: `lint(document, sites, config)` is
+  `lint(version, config)`, and `lint_against` takes two of them and the configuration. Its
+  `monitoring` is what `codec::read_declaration_sited` reads from `spec/berth.yaml`; `None`, for a
+  tree without the file, raises none of `V2-015` to `V2-020`.
+- `loftspec`: a `lint::Finding` gains `site`, for one that stands at a line of `spec/berth.yaml`.
+  `Finding::place` gives where any finding stands: its own site, or its first subject's.
 - `loftspec`: a binding's life after it is made goes through one entry point:
   `Bindings::relabel`, `add_alias`, `add_withdrawn`, `depart`, `restore` and
   `record_published` are `Bindings::change(element, LabelChange::…)`.

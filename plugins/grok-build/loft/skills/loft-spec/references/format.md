@@ -601,8 +601,12 @@ The rules, their options and their defaults are in `lint-findings.md`.
 whose `verificationFate` is `monitored` is read from those reports. `sources` lists the systems
 that send events, `events` the kinds of event they send, and each entry of `bindings` turns the
 events of one kind into one number for one Quality Attribute. The entries are no nodes and carry
-no `key`. `loft fmt` leaves the file as you wrote it, and `loft check` looks up nothing that a
-binding names: compare each key and each name in it with what declares it yourself.
+no `key`, and `loft fmt` leaves the file as you wrote it.
+
+A binding applies only where its Quality Attribute is `monitored`, the file declares each name it
+gives, and its reading and unit fit the target, as below. The bindings of one Quality Attribute
+also share one `window`. One that does not apply reads no events, and `loft check` says why:
+`lint-findings.md` describes `V2-015` to `V2-020`.
 
 | Monitoring declaration field | | Event source field | |
 |---|---|---|---|
@@ -670,8 +674,8 @@ gives:
 An entry holds exactly one of `is` and `not`, and an event is chosen when it matches every entry.
 A value that begins with a digit and holds only digits and at least one `x`, such as `5xx`, is a
 pattern: each `x` stands for any one digit. Any other value stands for itself alone, `5XX` in
-capitals too. The empty value is `""`. Write each value of the file on the line of its field or its
-dash, never as a literal block.
+capitals too (`V2-020`). The empty value is `""`. Write each value of the file on the line of its
+field or its dash, never as a literal block.
 
 A dimension's value is one that events share, so that they can be chosen and counted by it. A free
 text is one event's own words, and no binding reads it or chooses events by it, so declare whatever
