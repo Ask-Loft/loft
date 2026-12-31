@@ -267,7 +267,7 @@ test('a last post that fails as the session ends takes nothing back', async () =
   expect(beats).toEqual([])
 })
 
-test('where a post outlasts /clear, what was told under the old id is taken back by the next beat, as of an id that has ended', async () => {
+test('where a post outlasts /clear, what was told under the old id is taken back before the next beat, as of an id that has ended', async () => {
   const session = await toldOf()
   const { $, box, beats, world } = session
   const taking = deferred<void>()
@@ -278,13 +278,36 @@ test('where a post outlasts /clear, what was told under the old id is taken back
   taking.resolve()
   await posting
   await settled()
-  expect(beats).toEqual([])
-  await beatOf(session, 's2')
   const host = 'claude-code'
-  expect(beats).toEqual([{ session: 's2', host }, { session: 's1', host, ended: true }])
+  const takenBack = { session: 's1', host, ended: true }
+  expect(beats).toEqual([takenBack])
+  await beatOf(session, 's2')
+  expect(beats).toEqual([takenBack, { session: 's2', host }])
 })
 
-test('what was told under an id that has ended is taken back again by each beat alone until the page server takes it, and by no post', async () => {
+test('a beat that outlasts /clear takes back what it told under the old id, and nothing told under the new one meanwhile', async () => {
+  const session = await toldOf()
+  const { $, beats, world } = session
+  const answering = deferred<void>()
+  const run = $.process.run
+  Object.assign($.process, {
+    run: async (argv: string[], init: { stdin: string }) => {
+      const ran = await run(argv, init as never)
+      if (init.stdin.includes('"s1"') && !init.stdin.includes('ended')) await answering.promise
+      return ran
+    },
+  })
+  const slow = beatOf(session, 's1')
+  await settled()
+  world.session = 's2'
+  await beatOf(session, 's2')
+  answering.resolve()
+  await slow
+  expect(beats.filter(({ session }) => session === 's2')).toMatchObject([{ unposted: { events: 1 } }])
+  expect(beats.at(-1)).toEqual({ session: 's1', host: 'claude-code', ended: true })
+})
+
+test('what was told under an id that has ended is taken back by the post that leaves no event, then by each beat until the page server takes it, and by no other post', async () => {
   const session = await toldOf()
   const { $, box, beats, good, world } = session
   world.session = 's2'
@@ -304,10 +327,10 @@ test('what was told under an id that has ended is taken back again by each beat 
     await flush($, box)
     await settled()
   }
-  expect(tried).toHaveLength(0)
+  expect(tried).toHaveLength(1)
   await beatOf(session, 's2')
   await beatOf(session, 's2')
-  expect(tried).toHaveLength(2)
+  expect(tried).toHaveLength(3)
   expect(beats).toHaveLength(2)
 })
 

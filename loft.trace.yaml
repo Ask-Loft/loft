@@ -59070,6 +59070,12 @@ links:
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
         name: "a beat that told of events while they were posted is followed at once by one that tells of none"
         body: 90a926c0687416abce38935fe5574a096e2837a3421415f5eb2f6724434a3614
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "where a post outlasts /clear, what was told under the old id is taken back before the next beat, as of an id that has ended"
+        body: 3f255366aa15e1b5067b03f0ebb3002c00d99382b21b5eaa3e858922e01548dc
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "what was told under an id that has ended is taken back by the post that leaves no event, then by each beat until the page server takes it, and by no other post"
+        body: f2b893fa1864129371c4dab767cd1e418f513072306e82b4fb168b6cac5626b3
   - node: 01a2cc24-0eb0-77cd-81d7-155aa9444e57
     reviewed: 220603f48c040bb319f8b9af7751a4bb3adc9df29d83ae8e0ff6484fd65ce4fb
     tests:
@@ -59083,8 +59089,8 @@ links:
         name: "events that wait as the session goes on under a new id after /clear are told under that id, and once under the old one, as ended, as none"
         body: 182100685c9d2bd0823a44df8d7f1cdb81f97291b0ec537b0ad86d601f52915d
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
-        name: "what was told under an id that has ended is taken back again by each beat alone until the page server takes it, and by no post"
-        body: 2108bb73de92fe19c6fa925901d1f3fc9d29a716d71786233c8eb766646e82fd
+        name: "a beat that outlasts /clear takes back what it told under the old id, and nothing told under the new one meanwhile"
+        body: a1398fc7ca1b2c08f6c1647a3e824bc1f5f2fd122efd5854c7dda55854fcd11b
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
         name: "what waits as the session goes on under a new id after /clear is left to that id alone"
         body: 50cd1e22c9ed63ccf50234e212c9906fef93559d3a7e1dc1ac04e1779fcb38bf
@@ -59125,8 +59131,8 @@ links:
     reviewed: 7140cb24758f097fe3c17c636958fb3e0dcaab4e3c774d7b531b99a34a5d593a
     tests:
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
-        name: "where a post outlasts /clear, what was told under the old id is taken back by the next beat, as of an id that has ended"
-        body: cd8c9192be3f01072bff6800eabcb3a69c2a87d30af54c54d6f18a0a1591dbcd
+        name: "where a post outlasts /clear, what was told under the old id is taken back before the next beat, as of an id that has ended"
+        body: 3f255366aa15e1b5067b03f0ebb3002c00d99382b21b5eaa3e858922e01548dc
       - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
         name: "telling_of_none_for_a_session_that_has_ended_removes_what_is_kept_and_does_not_hear_it"
         body: 7e535b1daf59ef9251bf2fd0323ef1dcbc6b6c2d4977402bf5f98e30ba59604c
