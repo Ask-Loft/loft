@@ -566,6 +566,12 @@ export const answersOf = (w: World) =>
     .filter(run => run.argv.includes('answer'))
     .map(run => ({ args: run.argv.slice(run.argv.indexOf('yard') + 1).join(' ').replace(' --port 7411 --format json', ''), given: JSON.parse(run.stdin ?? '[]') }))
 
+/** Every observation the mod relayed, in order. */
+export const observed = (w: World) => w.state.relayed.flatMap(batch => batch.observations as Record<string, unknown>[])
+
+/** The posts of events the mod made without `loft`, in order. */
+export const eventPosts = (w: World) => w.state.posts.filter(post => post.url.endsWith('/api/events'))
+
 /** The Yard pane as Claude Code mounts it to draw on `surface`. */
 export const paneMount = (surface: (typeof SURFACES)[number]) =>
   ({

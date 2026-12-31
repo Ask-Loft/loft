@@ -2,7 +2,7 @@ import { expect, test } from 'claude-code/testing'
 
 import { flush, keep, outboxOf } from '../../hooks/adapter/outbox'
 import { TURN } from './observation-cases'
-import { spawn, start, SESSION, TREE, world, type Engine, type World } from '../yard-world'
+import { observed, spawn, start, SESSION, TREE, world, type Engine, type World } from '../yard-world'
 
 // Where `loft yard protocol` names the Claude observation format the mod writes, the mod sends
 // what it observes of Claude Code's activity to `loft yard claude hook --observations`, which
@@ -26,8 +26,6 @@ const observing = (on: Parameters<typeof world>[0]) => world(on, { protocol: 5, 
 
 /** The runs of `loft yard claude hook --observations`. */
 const relays = (w: World) => w.state.runs.filter(run => run.argv.includes('--observations'))
-/** Every observation the mod relayed, in order. */
-const observed = (w: World) => w.state.relayed.flatMap(batch => batch.observations as Observation[])
 /** The runs of the earlier relay of events. */
 const posts = (w: World) => w.state.runs.filter(run => run.argv.includes('--post') && run.argv.includes('/api/events'))
 

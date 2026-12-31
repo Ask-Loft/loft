@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { closesLog } from '../../hooks/adapter/events/closing'
-import { deferred, start, subOf, world, type Engine, type World } from '../yard-world'
+import { deferred, eventPosts, observed, start, subOf, world, type Engine, type World } from '../yard-world'
 
 type Call = Record<string, unknown> & { tool: string }
 
@@ -59,13 +59,10 @@ async function observing($: Engine, on: Parameters<typeof world>[0]) {
   return w
 }
 
-/** The kinds of what each relay of observations that `loft` ran with carried, in order. */
-const relayed = (w: World) => w.state.relayed.map(batch => (batch.observations as { kind: string }[]).map(each => each.kind))
-
-/** What the world had taken when each closing command ran, `loft` run by the mod or the agent's shell. */
+/** The kinds of what the world had taken when each closing command ran, `loft` run by the mod or the agent's shell. */
 function taken(w: World) {
-  const runs: { kinds: string[] }[] = []
-  const note = () => void runs.push({ kinds: relayed(w).flat() })
+  const runs: unknown[][] = []
+  const note = () => void runs.push(observed(w).map(each => each.kind))
   w.state.terminal.Bash = () => {
     note()
     return { result: { stdout: '' } }
@@ -89,7 +86,7 @@ test('what waits when a call closes a Yard Log is posted before its command runs
     runs.length = 0
     const ran = await $.tool.call({ ...call, tool_use_id: `u${n}` } as never)
     expect([call, ran.deny]).toEqual([call, undefined])
-    expect([call, runs.map(run => run.kinds)]).toEqual([call, [['turn.start', 'tool.start']]])
+    expect([call, runs]).toEqual([call, [['turn.start', 'tool.start']]])
     await w.clock.settle()
   }
   expect(w.state.toasts).toEqual([])
@@ -99,7 +96,7 @@ test('where nothing waits, the start of the call that closes a Yard Log is poste
   const w = await observing($, on)
   const runs = taken(w)
   await $.tool.call({ tool: 'mcp__loft__yard_close', tool_use_id: 'u1' } as never)
-  expect(runs.map(run => run.kinds)).toEqual([['tool.start']])
+  expect(runs).toEqual([['tool.start']])
 })
 
 test('where the post under way fails, what it carried is posted again before the call that closes a Yard Log runs', async ($, on) => {
@@ -120,7 +117,7 @@ test('where the post under way fails, what it carried is posted again before the
   second.resolve()
   await closing
   expect(runs).toHaveLength(1)
-  const [failed, taking] = w.state.posts.filter(post => post.url.endsWith('/api/events'))
+  const [failed, taking] = eventPosts(w)
   expect(failed!.events.map(event => event.kind)).toEqual(['turn.start'])
   expect(taking!.events.map(event => event.kind)).toEqual(['turn.start', 'tool.start'])
   expect(w.state.toasts).toEqual([])
@@ -142,7 +139,7 @@ test('a call that closes a Yard Log waits for the post under way, and any other 
   answer.resolve()
   await closing
   expect(runs).toHaveLength(3)
-  const posted = w.state.posts.filter(post => post.url.endsWith('/api/events')).flatMap(post => post.events)
+  const posted = eventPosts(w).flatMap(post => post.events)
   expect(posted.filter(event => event.kind === 'tool.start').map(event => event.call)).toEqual(['u1', 'u2', 'u3'])
 })
 

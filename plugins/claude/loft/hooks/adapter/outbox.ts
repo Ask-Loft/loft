@@ -8,12 +8,16 @@
 
 import type { EngineInterface } from 'claude-code'
 
-import { loftArgv, runLoft, type Doc, type Settings } from '../loft'
-import { isObject, numberOf, records, textOf } from '../model'
+import { loftArgv, runLoft, withoutSettings, type Ran, type Settings } from '../loft'
+import { isObject, numberOf, records } from '../model'
+import { failureOf } from './run'
 import { note, reasonOf, takeUp, unpostedOf, type Tally, type Unposted } from './unposted'
 
 /** The most events kept while the page server does not answer; past it the oldest is dropped. */
 export const MOST = 1000
+
+/** How long the relay of a batch of events may take before Claude Code stops it, in milliseconds. */
+const RELAY_MS = 32000
 
 export type Event = Record<string, unknown> & { kind: string }
 
@@ -62,10 +66,10 @@ export function keep(box: Outbox, event: Event) {
 /** Drops the oldest past MOST, counting them and the model requests among them. */
 function trim(box: Outbox) {
   const over = box.queue.length - MOST
-  if (over > 0) drop(box, box.queue.splice(0, over))
+  if (over > 0) lose(box, tallyOf(box.queue.splice(0, over)))
 }
 
-/** The number of `events` and of the model requests among them, with those each says were dropped before it. */
+/** The number of `events` and of the model requests among them; one that holds numbers dropped before it passes them on. */
 function tallyOf(events: Event[]): Tally {
   const tally = { events: 0, requests: 0 }
   for (const event of events) {
@@ -81,18 +85,15 @@ export function unrecorded(box: Outbox): Tally {
   return { events: events + box.dropped, requests: requests + box.droppedRequests }
 }
 
-/** Counts `gone` as dropped, and the model requests among them; one that held numbers dropped before it passes them on. */
-function drop(box: Outbox, gone: Event[]) {
-  const { events, requests } = tallyOf(gone)
+/** Counts events, and the model requests among them, as dropped. */
+function lose(box: Outbox, { events, requests }: Tally) {
   box.dropped += events
   box.droppedRequests += requests
 }
 
 /** Counts the events an earlier process of the session left unposted as dropped. */
 export async function resume($: EngineInterface, box: Outbox): Promise<void> {
-  const { events, requests } = await takeUp($, box.unposted)
-  box.dropped += events
-  box.droppedRequests += requests
+  lose(box, await takeUp($, box.unposted))
 }
 
 /**
@@ -122,24 +123,18 @@ export async function tokenOf($: EngineInterface, box: Outbox): Promise<string |
 }
 
 /**
- * What a run of `loft yard claude hook` came to: the document it printed, if it printed one; or, where
- * Claude Code did not run it to its end, why.
+ * Runs `loft yard claude hook` with `args`, given `body`; it cannot be run once the session has ended.
+ * The path of a Claude Code settings file is left out of `body`, whatever part of it holds one:
+ * Claude Code would run nothing with it.
  */
-type Hooked = { doc?: Doc; unrun?: string }
-
-/** Runs `loft yard claude hook` with `args`, given `body`; it cannot be run once the session has ended. */
-async function runHook($: EngineInterface, box: Outbox, relay: Settings, args: string[], body: unknown, timeoutMs: number): Promise<Hooked> {
+async function runHook($: EngineInterface, box: Outbox, relay: Settings, args: string[], body: unknown, timeoutMs: number): Promise<Ran> {
   const argv = loftArgv(relay, ['yard', 'claude', 'hook', ...args, '--port', String(box.port)])
   try {
-    const { doc, unrun } = await runLoft($, await $.session.cwd(), argv, { stdin: JSON.stringify(body), timeoutMs })
-    return { doc, unrun }
+    return await runLoft($, await $.session.cwd(), argv, { stdin: withoutSettings(JSON.stringify(body)), timeoutMs })
   } catch (error) {
-    return { unrun: String(error) }
+    return { exitCode: -1, stderr: '', unrun: String(error) }
   }
 }
-
-/** Why a run of `loft yard claude hook` posted nothing: what Claude Code gave where it did not run it to its end, else what `loft` did. */
-const failureOf = ({ doc, unrun }: Hooked) => reasonOf(unrun ?? textOf(records(doc?.errors)[0]?.message))
 
 /** Why nothing is posted before a page server has run once. */
 const NO_TOKEN = 'no page server has made its control token'
@@ -159,9 +154,9 @@ export async function answerOf($: EngineInterface, box: Outbox, path: string, bo
 /** Posts as {@link answerOf} does. A token the page server refuses is forgotten, so that the next post reads the one a newer page server made. */
 async function post($: EngineInterface, box: Outbox, path: string, body: unknown): Promise<Answered> {
   if (box.relay) {
-    const ran = await runHook($, box, box.relay, ['--post', path], body, path === '/api/events' ? 32000 : 2000)
+    const ran = await runHook($, box, box.relay, ['--post', path], body, path === '/api/events' ? RELAY_MS : 2000)
     const { doc } = ran
-    return doc?.outcome === 'posted' && isObject(doc.answer) ? { answer: doc.answer } : { reason: failureOf(ran) }
+    return doc?.outcome === 'posted' && isObject(doc.answer) ? { answer: doc.answer } : { reason: reasonOf(failureOf(ran)) }
   }
   const token = await tokenOf($, box)
   if (token === undefined) return { reason: NO_TOKEN }
@@ -177,9 +172,6 @@ async function post($: EngineInterface, box: Outbox, path: string, body: unknown
     return { reason: reasonOf(error instanceof Error ? error.message : String(error)) }
   }
 }
-
-/** How long the relay of a batch of observations may take before Claude Code stops it, in milliseconds. */
-const RELAY_MS = 32000
 
 /**
  * What became of a batch of observations: whether the relay posted the events it comes to, or the
@@ -199,7 +191,7 @@ async function observed($: EngineInterface, box: Outbox, relay: Settings, sent: 
   const started = await now()
   const ran = await runHook($, box, relay, ['--observations'], batch, RELAY_MS)
   const { doc, unrun } = ran
-  if (doc?.outcome !== 'posted') box.unposted.reason = failureOf(ran)
+  if (doc?.outcome !== 'posted') box.unposted.reason = reasonOf(failureOf(ran))
   const isLate = unrun !== undefined && (await now()) - started >= RELAY_MS
   const sites = records(doc?.errors).flatMap(error => records(error.sites))
   const places = sites.map(site => /^\/observations\/(\d+)$/.exec(String(site.path))?.[1])
@@ -219,13 +211,13 @@ async function deliver($: EngineInterface, box: Outbox, relay: Settings, sent: E
   const { posted, invalid, unrun, isLate } = await observed($, box, relay, sent)
   if (posted) return []
   if (invalid.size > 0) {
-    drop(box, sent.filter((_, place) => invalid.has(place)))
+    lose(box, tallyOf(sent.filter((_, place) => invalid.has(place))))
     const rest = sent.filter((_, place) => !invalid.has(place))
     return rest.length > 0 ? deliver($, box, relay, rest) : []
   }
   if (unrun === undefined || isLate) return sent
   if (again) {
-    drop(box, sent)
+    lose(box, tallyOf(sent))
     return []
   }
   if ((await observed($, box, relay, [])).unrun !== undefined) return sent
@@ -289,10 +281,6 @@ export async function flushKept($: EngineInterface, box: Outbox): Promise<void> 
  */
 async function postKept($: EngineInterface, box: Outbox): Promise<void> {
   while (box.queue.length > 0) {
-    if (!box.relay && (await tokenOf($, box)) === undefined) {
-      box.unposted.reason = NO_TOKEN
-      return
-    }
     const sent = box.queue.splice(0)
     // The first event posted after a drop says how many were dropped, and keeps the numbers on every
     // retry; one a post through `loft` carried already keeps the payload it had.

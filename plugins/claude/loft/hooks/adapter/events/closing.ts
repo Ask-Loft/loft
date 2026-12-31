@@ -4,9 +4,8 @@
 
 import type { EngineInterface } from 'claude-code'
 
-import { counted } from '../../model'
 import { flushKept, unrecorded, type Outbox } from '../outbox'
-import { reasonOf, type Tally } from '../unposted'
+import { numbersOf, type LeftOut } from '../unposted'
 import { loftRuns, type Word } from './shell'
 
 /**
@@ -15,8 +14,16 @@ import { loftRuns, type Word } from './shell'
  */
 const MOST_MS = 5000
 
-/** Whether the pull request a call records merged, and is the Assembly's own rather than a sub-assembly's that `task` names. */
-const isOwnMerge = (state: unknown, task: unknown) => String(state).toLowerCase() === 'merged' && task === undefined
+/**
+ * Whether Yard's `command` closes the Yard Log of the agent that gives it: `close`, or `assembly` with
+ * the action that ships it, or that records its own pull request as merged, rather than one of a
+ * sub-assembly's that `task` names.
+ */
+function closes(command: unknown, action: unknown, state: unknown, task: unknown): boolean {
+  if (command !== 'assembly') return command === 'close'
+  const [does, stands] = [action, state].map(value => String(value).toLowerCase())
+  return does === 'ship' || (does === 'pr' && stands === 'merged' && task === undefined)
+}
 
 /** What `words` give the option `flag`, as `--flag value` or `--flag=value`. */
 function optionOf(words: string[], flag: string): string | undefined {
@@ -25,56 +32,37 @@ function optionOf(words: string[], flag: string): string | undefined {
 }
 
 /** Whether `loft`, given `run`, closes the Yard Log of the agent that runs it. */
-function closes(run: Word[]): boolean {
+function runCloses(run: Word[]): boolean {
   const words = run.map(word => word.text)
   const [yard, command, action] = words
-  if (yard !== 'yard') return false
-  if (command !== 'assembly') return command === 'close'
-  return action === 'ship' || (action === 'pr' && isOwnMerge(optionOf(words, '--state'), optionOf(words, '--task')))
+  return yard === 'yard' && closes(command, action, optionOf(words, '--state'), optionOf(words, '--task'))
 }
 
 /** Whether the tool call `e` closes a Yard Log if it succeeds: by one of Yard's tools, or by its command in the shell. */
 export function closesLog(e: Record<string, unknown>): boolean {
-  if (e.tool === 'mcp__loft__yard_close') return true
-  if (e.tool === 'mcp__loft__yard_assembly') {
-    const action = String(e.action).toLowerCase()
-    return action === 'ship' || (action === 'pr' && isOwnMerge(e.state, e.task))
-  }
-  return e.tool === 'Bash' && typeof e.command === 'string' && loftRuns(e.command).some(closes)
+  if (e.tool === 'Bash') return typeof e.command === 'string' && loftRuns(e.command).some(runCloses)
+  const command = /^mcp__loft__yard_(\w+)$/.exec(String(e.tool))?.[1]
+  return closes(command, e.action, e.state, e.task)
 }
-
-/** What the mod had not posted as a call that closes a Yard Log ran, and why. */
-export type LeftOut = Tally & { reason: string }
 
 /**
  * Posts what `box` keeps before a call that closes a Yard Log runs, once `told`, the events still
  * being read, are kept too: for at most MOST_MS. Gives what is still not recorded then, if anything is.
  */
 export async function postBeforeClosing($: EngineInterface, box: Outbox, told: Promise<void>): Promise<LeftOut | undefined> {
-  let isLate = false
-  await new Promise<void>(resolve => {
-    const timer = $.clock.after(MOST_MS, () => {
-      isLate = true
-      resolve()
-    })
-    void told
-      .then(() => flushKept($, box))
-      .catch(() => {})
-      .then(() => {
-        timer.cancel()
-        resolve()
-      })
-  })
+  let expire!: () => void
+  const late = new Promise<boolean>(resolve => (expire = () => resolve(true)))
+  const timer = $.clock.after(MOST_MS, expire)
+  const posted = told.then(() => flushKept($, box)).then(() => false, () => false)
+  const isLate = await Promise.race([posted, late])
+  timer.cancel()
   const tally = unrecorded(box)
   if (tally.events === 0) return undefined
-  return { ...tally, reason: isLate ? `no page server answered within ${MOST_MS / 1000} seconds` : (box.unposted.reason ?? reasonOf('')) }
+  return { ...tally, reason: isLate ? `no page server answered within ${MOST_MS / 1000} seconds` : box.unposted.reason }
 }
 
 /** Tells the session what the Yard Log that a call closed leaves out. */
-export function tellLeftOut($: EngineInterface, { events, requests, reason }: LeftOut): void {
-  const why = reason.replace(/\.$/, '')
-  $.ui.toast(
-    `The Yard Log closed before Yard recorded ${counted(events, 'event', 'events')} of this session (model requests: ${requests}), and leaves them out: ${why}.`,
-    { timeoutMs: 15000 },
-  )
+export function tellLeftOut($: EngineInterface, left: LeftOut): void {
+  const told = `The Yard Log closed before Yard recorded ${numbersOf(left)}, and leaves them out: ${left.reason}.`
+  $.ui.toast(told, { timeoutMs: 15000 })
 }

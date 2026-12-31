@@ -1,10 +1,10 @@
 import { expect, test } from 'claude-code/testing'
 
 import { classOf, shellReads } from '../../hooks/adapter/events/consult'
-import { flush, MOST } from '../../hooks/adapter/outbox'
+import { answerOf, flush, MOST } from '../../hooks/adapter/outbox'
 import { withoutSettings } from '../../hooks/loft'
-import { start, TREE, world, type World } from '../yard-world'
-import { relaying, turns, type Observation } from './relay'
+import { observed, start, TREE, world } from '../yard-world'
+import { relaying, turns } from './relay'
 
 // Claude Code's built-in guard judges each command a mod runs, its arguments and its standard
 // input, and runs none that names one of its settings files. The mod leaves such a path out of
@@ -157,8 +157,6 @@ test('a call that names a settings file is classed as the file’s own path woul
   }
 })
 
-const observed = (w: World) => w.state.relayed.flatMap(batch => batch.observations as Observation[])
-
 test('a session whose agent names a settings file is recorded whole, with the path left out', async ($, on) => {
   const w = world(on, { protocol: 5, observations: 1 })
   await start($)
@@ -181,7 +179,19 @@ test('a session whose agent names a settings file is recorded whole, with the pa
   expect(JSON.stringify(w.state.relayed)).not.toMatch(/settings/i)
 })
 
-test('a tool call whose text names a settings file is refused with Claude Code’s reason and what to change', async ($, on) => {
+test('a beat whose reason names a settings file is sent with the path left out', async () => {
+  const { $, box } = relaying()
+  const given: string[] = []
+  $.process.run = (async (_argv: string[], { stdin }: { stdin: string }) => {
+    given.push(stdin)
+    return { exitCode: 0, stderr: '', stdout: '{"outcome":"posted","answer":{}}' }
+  }) as unknown as typeof $.process.run
+  const unposted = (reason: string) => ({ session: 's1', unposted: { events: 1, reason } })
+  expect(await answerOf($, box, '/api/heard', unposted('cannot read "/home/reader/.claude/settings.json"'))).toEqual({})
+  expect(given.map(each => JSON.parse(each))).toEqual([unposted('cannot read "/home/reader/left-out"')])
+})
+
+test('a tool call whose text names a settings file is refused with Claude Code’s reason and what to change',async ($, on) => {
   const w = world(on, { protocol: 5, observations: 1 })
   await start($)
   const batch = [{ id: 'n1', kind: 'note', stage: 'build', markdown: 'The hooks are in `.claude/settings.json`.' }]

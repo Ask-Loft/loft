@@ -3,7 +3,7 @@ import { expect, test } from 'claude-code/testing'
 import { flush, MOST } from '../../hooks/adapter/outbox'
 import { reasonOf } from '../../hooks/adapter/unposted'
 import { GUARDED, relaying } from './relay'
-import { SESSION, start, world } from '../yard-world'
+import { eventPosts, SESSION, start, world } from '../yard-world'
 
 // What the mod tells of the events it could not post, once its tries have failed for 60 seconds:
 // a notice in the session and its beat to the page server; and what a session that goes on in a
@@ -11,6 +11,9 @@ import { SESSION, start, world } from '../yard-world'
 // recorded").
 
 const MINUTE = 60_000
+
+/** A new process that goes on with what the mod keeps across sessions. */
+const goingOn = (stored: Map<string, unknown>) => relaying([], new Set(), stored)
 
 /** Tries again each 5 seconds for `ms`, as the beat does. */
 async function trying({ $, box, world }: ReturnType<typeof relaying>, ms: number) {
@@ -102,18 +105,18 @@ test('a session that goes on in a new process counts on its first event what the
   await flush(last.$, last.box)
   // The first process ends here. The second, which posts nothing before it ends, leaves the
   // numbers to the third.
-  const second = relaying([], new Set(), last.stored)
+  const second = goingOn(last.stored)
   await flush(second.$, second.box)
   second.world.isRunnable = false
   second.good('t2', 'request')
   await flush(second.$, second.box)
-  const third = relaying([], new Set(), last.stored)
+  const third = goingOn(last.stored)
   third.good('t3')
   third.good('t4')
   await flush(third.$, third.box)
   expect(third.taken.map(({ dropped, droppedRequests }) => [dropped, droppedRequests])).toEqual([[3, 2], [undefined, undefined]])
   // Told once, it is counted no more.
-  const fourth = relaying([], new Set(), last.stored)
+  const fourth = goingOn(last.stored)
   fourth.good('t5')
   await flush(fourth.$, fourth.box)
   expect(fourth.taken[0]).not.toHaveProperty('dropped')
@@ -124,14 +127,14 @@ test('a session whose events were all posted leaves none to count, and another s
   const session = relaying(['undelivered'])
   session.good('t1')
   await flush(session.$, session.box)
-  const other = relaying([], new Set(), session.stored)
+  const other = goingOn(session.stored)
   other.world.session = 's2'
   other.good('t1')
   await flush(other.$, other.box)
   expect(other.taken[0]).not.toHaveProperty('dropped')
   await flush(session.$, session.box)
   expect(session.taken).toHaveLength(1)
-  const next = relaying([], new Set(), session.stored)
+  const next = goingOn(session.stored)
   next.good('t2')
   await flush(next.$, next.box)
   expect(next.taken[0]).not.toHaveProperty('dropped')
@@ -146,7 +149,7 @@ test('what waits as the session goes on under a new id after /clear is left to t
   world.session = 's2'
   await flush($, box)
   const next = (id: string) => {
-    const process = relaying([], new Set(), new Map(stored))
+    const process = goingOn(new Map(stored))
     process.world.session = id
     process.good('later')
     return process
@@ -208,15 +211,14 @@ test('the first beat of a new process tells of what the last one lost, until a p
   for (const beat of w.state.beats) expect(beat.unposted).toEqual({ ...left, since: '2026-10-22T09:00:00Z' })
   await $.turn.start({ text: 'go', turnId: 't1' })
   await w.clock.advance(10_000)
-  const posted = w.state.posts.filter(post => post.url.endsWith('/api/events')).flatMap(post => post.events)
-  expect(posted[0]).toMatchObject({ dropped: 57, droppedRequests: 40 })
+  const [posted] = eventPosts(w)
+  expect(posted!.events[0]).toMatchObject({ dropped: 57, droppedRequests: 40 })
   expect(w.state.beats.at(-1)).not.toHaveProperty('unposted')
 })
 
-test('a reason told is one line of at most 300 characters that names no settings file by its path', () => {
-  expect(reasonOf('\n  first line \nsecond')).toBe('first line')
+test('a reason told is one line of at most 300 characters without its final period', () => {
+  expect(reasonOf('\n  first line. \nsecond')).toBe('first line')
   expect(reasonOf('x'.repeat(400))).toHaveLength(300)
   expect(reasonOf(GUARDED)).toBe(GUARDED)
-  expect(reasonOf('cannot read /home/reader/.claude/settings.json')).not.toContain('.claude/settings.json')
   expect(reasonOf('')).toBe('no reason was given')
 })

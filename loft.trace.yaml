@@ -57602,7 +57602,7 @@ links:
         body: b92da730565a1dfdf85dceb9fd1cf83e6f8a96f6a54b0cef333d1d2029816053
       - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
         name: "what waits when a call closes a Yard Log is posted before its command runs, the start of the call itself with it"
-        body: c4f745e8689d8253519a4745654fe3de005222f2e5d813bedb1907d2f42b2ce9
+        body: 4e25be0e349a09a897d38a2ee55f8750db5a55d73aada854c98ac3de0c1f012e
   - node: 01a2cbf2-6694-7035-b7d0-4afc5f0e313c
     reviewed: a03c2897c212a793bae6c47b8400fba9b25eaaf5d30e7be66f68e6f3265fb73a
     tests:
@@ -57611,25 +57611,25 @@ links:
         body: b92da730565a1dfdf85dceb9fd1cf83e6f8a96f6a54b0cef333d1d2029816053
       - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
         name: "what waits when a call closes a Yard Log is posted before its command runs, the start of the call itself with it"
-        body: c4f745e8689d8253519a4745654fe3de005222f2e5d813bedb1907d2f42b2ce9
+        body: 4e25be0e349a09a897d38a2ee55f8750db5a55d73aada854c98ac3de0c1f012e
   - node: 01a2cbf2-6694-7035-b7d0-4afde36cede1
     reviewed: ffc960969e064d4ee7a7654d56bce1d494d2eb13825f5272a10a540217cfd372
     tests:
       - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
         name: "what waits when a call closes a Yard Log is posted before its command runs, the start of the call itself with it"
-        body: c4f745e8689d8253519a4745654fe3de005222f2e5d813bedb1907d2f42b2ce9
+        body: 4e25be0e349a09a897d38a2ee55f8750db5a55d73aada854c98ac3de0c1f012e
       - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
         name: "where nothing waits, the start of the call that closes a Yard Log is posted before its command runs all the same"
-        body: af7c85eb13f576b624ad1f9c11cae21093fbc788f5375952901fcf62b0dfb972
+        body: dfa2cc21187d85d0498d1f1e9d882bcdbefd175e9a3f3fab5f208305c6ef8dd0
       - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
         name: "where the post under way fails, what it carried is posted again before the call that closes a Yard Log runs"
-        body: a5c4dbd48131db94926b9ab941abce5ff5748d478706506b5fb32510e7087fa3
+        body: eeacf7d0ad2e575124684ab695667417c15ca6fd4b17696d4b1180afccab4f45
   - node: 01a2cbf2-6694-7035-b7d0-4afe3a751afb
     reviewed: f2e557a75e977dea705b83a7eec2dabac552ee9dfb3cbff5e86a3afeaa05f9e4
     tests:
       - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
         name: "a call that closes a Yard Log waits for the post under way, and any other call waits for none"
-        body: d08f00869baabb51f9f1443cdb82a5aa2c60c5c8f442004331a54fef83742f26
+        body: 574a8d6f13412916853cce0bed6b9878fc9574b2c54a0825b041b4a02982a6fe
   - node: 01a2cbf2-6694-7035-b7d0-4affadc1af77
     reviewed: f0a38123de19f1c02e27a543f6027fae37e1a77b198f6614edcc584654c77e1b
     tests:
@@ -57653,7 +57653,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
         name: "a call that closes a Yard Log waits for the post under way, and any other call waits for none"
-        body: d08f00869baabb51f9f1443cdb82a5aa2c60c5c8f442004331a54fef83742f26
+        body: 574a8d6f13412916853cce0bed6b9878fc9574b2c54a0825b041b4a02982a6fe
   - node: 01a2cb98-8363-7269-a33a-1b02aac6cc59
     reviewed: 15ea2e0b2ff7a7c225492ccf3b3ca351de395a170b278ca51d476bbb164c1f30
     tests:
@@ -59020,11 +59020,17 @@ links:
     reviewed: d6e58bdf55fd183df19aa27df8dcd61b550dad471f7233d96a93ac763cd1ca2c
     tests:
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
-        name: "a reason told is one line of at most 300 characters that names no settings file by its path"
-        body: 40c0b5b465a4e7349a92364f842c70b2627b77c1c8a00d59f6af237c4374e31f
+        name: "a reason told is one line of at most 300 characters without its final period"
+        body: 417f5b916ea02f105a11b13d319d3c7db1c93119a6a073ea52da71f753914f0d
       - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
         name: "a_reason_is_kept_as_one_line_of_at_most_300_characters"
         body: 11385608644a17cd3fcf4f340299ba36ccde5f9d4f343f543aa2507de5b54128
+  - node: 01a2cc0e-1edd-7678-8cf6-71e5f0ddaba2
+    reviewed: 727ef3381968378729d59cf6700257cfd2470d4d6317506fee7d6e9bfd59d0e3
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-guarded.test.ts"
+        name: "a beat whose reason names a settings file is sent with the path left out"
+        body: 56a3efa10473a90f8f7dfaae998b64685d5ffcaa7450dfce173c4696b83faf3a
   - node: 01a2cbb6-69d7-74ff-b99f-735a7010aa97
     reviewed: 3c79608f24e6f44068693049fb3ccb270bdcd0137b330c709dda54f4cfcd0332
     tests:
@@ -59039,7 +59045,7 @@ links:
         body: 73cbf1ac148f2db812297383dbad83b0a861adc76a349207832c1dcfb7d4b853
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
         name: "what waits as the session goes on under a new id after /clear is left to that id alone"
-        body: fec3aa3a81e6f20c3f05b550ae7609cea32463f1d1e6fb3263bffcc39047143d
+        body: 50cd1e22c9ed63ccf50234e212c9906fef93559d3a7e1dc1ac04e1779fcb38bf
   - node: 01a2cbb6-69d7-74ff-b99f-735ce842c304
     reviewed: 5c69222d48cbab208965cf24aef03321bb1d552ed43fe42768121fc00394d73a
     tests:
@@ -59072,28 +59078,28 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
         name: "a session that goes on in a new process counts on its first event what the last process left unposted"
-        body: 8abd6ee30b534d6905d01ba7aaea2abbfaf857b7f6ba22f4570f258d53aee04e
+        body: cdf534e54a8718bf1f7e534f98543604ccfd9a8b1e32b7d744a53334e32e44a9
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
         name: "the first beat of a new process tells of what the last one lost, until a post has carried it"
-        body: fb8801faf4f6c159fca43cc8f5f6594d3708966288c5ab7ca532c6c7d173d606
+        body: ffa13460d52ba0ed11d5d4729a3bfa331736d18b9babb3e31df96cf85b194bf0
   - node: 01a2cbb6-69d7-74ff-b99f-736237351e41
     reviewed: 17fc0a3a5ff17a85196a0671b41696a6d9483c25ea01cd2913a120eddbe62e46
     tests:
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
         name: "a session that goes on in a new process counts on its first event what the last process left unposted"
-        body: 8abd6ee30b534d6905d01ba7aaea2abbfaf857b7f6ba22f4570f258d53aee04e
+        body: cdf534e54a8718bf1f7e534f98543604ccfd9a8b1e32b7d744a53334e32e44a9
   - node: 01a2cbb6-69d7-74ff-b99f-7363373a9f69
     reviewed: 96ec45d45bcf9a33d7a35e4734f3ec6e5e9c3a9e2cc691fae55be2b0174f2077
     tests:
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
         name: "a session whose events were all posted leaves none to count, and another session counts none of what one left"
-        body: 486b9aa9fdc13b444be96eda331cb50a4fac6cab4bf3822d9db0311a555a52ff
+        body: d68234e35e69f09036ad296683923a9618047731099257e028b90828641583ee
   - node: 01a2cbb6-69d7-74ff-b99f-7364522d51d1
     reviewed: 32e9ef2ddcf8756ff438320dbab531e1377dbbc2dcd5163444f614d7609c7dd9
     tests:
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
         name: "a session whose events were all posted leaves none to count, and another session counts none of what one left"
-        body: 486b9aa9fdc13b444be96eda331cb50a4fac6cab4bf3822d9db0311a555a52ff
+        body: d68234e35e69f09036ad296683923a9618047731099257e028b90828641583ee
   - node: 01a2cbb6-69d7-74ff-b99f-736654d2abca
     reviewed: bacea64a2cc11313f12325fe85804614a2107347719b57e4ec91604c13371dbd
     tests:
