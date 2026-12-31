@@ -23949,6 +23949,9 @@ links:
       - file: "crates/loftspec/tests/monitoring/bindings.rs"
         name: "a_reading_that_combines_a_measures_values_reads_as_the_aggregation_of_its_name"
         body: ee59eabd390f9ba88bbb475492cbd739faa10d53f77a3fc391e0cdc2d23c3dc6
+      - file: "crates/loftspec/tests/monitoring/declaration.rs"
+        name: "a_declaration_read_with_the_places_of_its_parts_is_the_one_read_alone"
+        body: 7fe63057bdb639ef19c3514f846c1d98bfdb7e9aabf7c94e0aa831b45ad29608
   - node: 01a2bbfa-c1d4-71c9-bb26-0d2c0ec27106
     reviewed: 2428f5d4b1136ceeb1b8b9ba03fd98d729eb94f22d01725befccd3c0ad43ce9b
     tests:

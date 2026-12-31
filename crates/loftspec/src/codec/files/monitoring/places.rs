@@ -26,6 +26,12 @@ impl SitedDeclaration {
         }
     }
 
+    /// The declaration alone, as [`read_declaration`](super::read_declaration) reads it.
+    #[must_use]
+    pub const fn declaration(&self) -> &Declaration {
+        &self.declaration
+    }
+
     /// Each monitoring binding, in the order written.
     pub(crate) fn bindings(&self) -> impl Iterator<Item = SitedBinding<'_>> {
         let bindings = self.declaration.bindings.iter().zip(&self.places);
