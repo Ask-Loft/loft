@@ -4,6 +4,7 @@
 //! its outcome, through a driver and a consequence, and CMP-1 as affected.
 
 mod edges;
+mod files;
 mod interfaces;
 mod pages;
 mod terms;

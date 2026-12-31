@@ -5,6 +5,7 @@
 
 pub mod claude;
 pub mod events;
+pub mod files;
 pub mod github_copilot;
 pub mod grok_build;
 

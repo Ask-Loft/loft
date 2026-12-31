@@ -116,18 +116,19 @@ function section(title, rows, aside = null) {
 }
 
 /**
- * The impact of the spec diff that touches `radius`, with what `loft` computed of it, `impact`, where
- * its report holds it. `name` names a node, and `path` is where its folds are kept.
- * @param {any} radius
+ * The impact of the spec diff `diff`, with what `loft` computed of it, `impact`, where its report
+ * holds it. `name` names a node, and `path` is where its folds are kept.
+ * @param {any} diff
  * @param {Impact | undefined} impact
  * @param {{ nodes: Map<string, Node>, name: (node: any, mark?: HTMLElement | null) => any, detail: (node: Node) => any, toggle: (node: Node) => any, path: string | null }} context
  */
-export function impactPanel(radius, impact, { path, ...context }) {
+export function impactPanel(diff, impact, { path, ...context }) {
   const { name } = context;
   const head = h('header', {}, h('h3', {}, 'Impact'));
   const panel = (/** @type {any[]} */ ...parts) => h('section', { class: 'card-panel touched' }, head, ...parts);
-  // A report of no change reaches nothing, and says so alone.
-  if (!impact?.products.some((product) => product.features) && !impact?.components.length) return panel(touchedList(radius, [], context));
+  // A change that reaches no Feature and no Component, as that of a Product's Constraint, has no
+  // figures to give: what it touches is listed alone, without the decisions and the tests on it.
+  if (!impact?.products.some((product) => product.features) && !impact?.components.length) return panel(touchedList(diff, [], context));
   const features = impact.products.flatMap((product) => product.features ?? []);
   const most = Math.max(...features.map(({ criteria }) => criteria.held + criteria.added), 1);
   const beside = (/** @type {Feature} */ { criteria }) => [h('span', { class: 'criteria-count' }, criteriaWords(criteria)), criteriaBar(criteria, most)];
@@ -147,12 +148,12 @@ export function impactPanel(radius, impact, { path, ...context }) {
   const named = (/** @type {any[]} */ nodes) => h('ul', { class: 'node-list' }, nodes.map((node) => h('li', {}, name({ ...node, change: null }))));
   const tests = impact.tests.flatMap((node) => node.tests);
   const distinct = new Set(tests.map(({ file, name }) => `${file}\n${name}`)).size;
-  const untested = features.length ? (radius.changed ?? []).filter((/** @type {Node} */ { key, kind }) => kind === 'criterion' && !impact.tests.some((node) => node.key === key)) : [];
+  const untested = features.length ? (diff.blastRadius.changed ?? []).filter((/** @type {Node} */ { key, kind }) => kind === 'criterion' && !impact.tests.some((node) => node.key === key)) : [];
   return panel(
     figures(impact),
     impact.products.filter((product) => product.features).map(strip),
     left.length ? h('p', { class: 'change-note' }, `Not touched: ${left.map((product) => product.name).join(', ')}.`) : null,
-    touchedList(radius, approved.map((feature) => ({ node: { kind: 'feature', ...feature }, beside: beside(feature) })), context),
+    touchedList(diff, approved.map((feature) => ({ node: { kind: 'feature', ...feature }, beside: beside(feature) })), context),
     section(
       'Components shared with other Features',
       impact.components.filter(({ others }) => others.length).map((each) => row({ kind: 'component', ...each }, 'relies', count(each.others.length, 'other Feature'), named(each.others.map((feature) => ({ kind: 'feature', ...feature }))))),

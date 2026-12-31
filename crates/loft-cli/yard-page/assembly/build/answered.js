@@ -6,7 +6,7 @@ import { h, html } from '../../dom.js';
 import { count, who } from '../../format.js';
 import { blocksByKey } from '../../activity/yard-log.js';
 import { icon } from '../../drawing/icons.js';
-import { CHANGE_TONES, chip } from '../../loft/index.js';
+import { changeChip } from '../../loft/index.js';
 import { gatedBlock } from '../records.js';
 import { upward } from './groups.js';
 import { opened, opener } from './opening.js';
@@ -112,7 +112,7 @@ function changedBeneath(node, nodes) {
  */
 function nodeWords(node, { nodes, name }) {
   const { change } = node;
-  const mark = change === 'changed' || change === 'removed' ? chip(change, CHANGE_TONES[change]) : null;
+  const mark = change === 'changed' || change === 'removed' ? changeChip(change) : null;
   return [name(node, mark), node.kind === 'requirement' ? criteriaWords(node, nodes) : null];
 }
 

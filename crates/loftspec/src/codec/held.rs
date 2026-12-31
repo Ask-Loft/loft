@@ -13,7 +13,7 @@ use super::record::{Mode, Rec};
 use super::resolve::resolve;
 use super::{read_sited, written};
 use crate::model::document::{Companions, Document};
-use crate::paths::{LINT, MONITORING, SpecPath};
+use crate::paths::SpecPath;
 
 /// The document and the sites reading a tree gives, or every read error it holds.
 pub(crate) type Read = Result<(Document, Sites), Vec<ReadError>>;
@@ -35,7 +35,7 @@ pub(crate) fn write_and_read(document: &Document, companions: Companions<&str>) 
 
 /// Puts each text of `companions` in its file among `files`.
 fn put_beside(files: &mut Files, companions: Companions<&str>) {
-    for (name, text) in [(LINT, companions.lint), (MONITORING, companions.monitoring)] {
+    for (name, text) in companions.by_name() {
         if let Some(text) = text {
             files.insert(SpecPath::new(name), text.as_bytes().to_vec());
         }

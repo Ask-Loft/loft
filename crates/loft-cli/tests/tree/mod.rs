@@ -1,6 +1,7 @@
 //! The commands over the tree: checking, finding, formatting, importing, rendering, reviewing,
 //! the status, the terms, verifying and reconciling.
 
+mod changed_files;
 mod check;
 mod check_baseline;
 mod find;

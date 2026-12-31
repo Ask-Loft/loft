@@ -319,6 +319,22 @@ function pinned(diff) {
 }
 
 /**
+ * What the card says of a spec diff that lists no node: that it changes nothing, or that it changes
+ * no node, with each file that differs. It never says that only those files do, as a spec diff does
+ * not list a change to a term, for one. None where a node changed, by its counts or by `listed`,
+ * what its view lists as changed, which alone holds a copy of another document's Interface.
+ * @param {{ unchanged: boolean, counts: any[], files: import('../loft/index.js').ChangedFile[] }} diff
+ * @param {any[]} [listed]
+ */
+function nodeless({ unchanged, counts, files }, listed = []) {
+  if (listed.length) return null;
+  if (unchanged) return h('p', { class: 'clean' }, 'It adds, changes and removes nothing.');
+  if (counts.length) return null;
+  const paths = files.map(({ path }, at) => [at ? ' and ' : null, h('code', {}, path)]);
+  return h('p', { class: 'clean' }, 'It adds, changes and removes no node; ', paths, files.length > 1 ? ' differ' : ' differs', ' from the base revision.');
+}
+
+/**
  * The base revision and commit the spec diff's view compares with.
  * @param {any} body the view's body
  */
@@ -384,12 +400,12 @@ export function specDiffPanel(log, assembly, context) {
     standing,
     state: decided ? decidedState(decided, 'Approved') : waitingState(log, approval),
     decided,
-    words: [rejectedFor(decided), ...sentWith(approval.version.body, version?.body), standing === 'approved' && diff.pinned ? pinned(diff) : null, diff.unchanged ? h('p', { class: 'clean' }, 'It adds, changes and removes nothing.') : null],
+    words: [rejectedFor(decided), ...sentWith(approval.version.body, version?.body), standing === 'approved' && diff.pinned ? pinned(diff) : null, nodeless(diff, version?.body.report?.graph?.diff)],
     whole: [
       links.answered(),
       // Once tasks build it, how far they are comes first; before the plan, the change itself.
       links.tasked ? links.list() : null,
-      links.impact(diff.blastRadius),
+      links.impact(diff),
       links.tasked ? null : links.list(),
       version ? connections(version.body.report?.graph, diff.view, links.show) : null,
       growth(assembly),

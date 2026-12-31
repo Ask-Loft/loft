@@ -3,7 +3,8 @@
 //! decision ADR-96). An assertion is a Requirement, a criterion,
 //! a Constraint or a Quality Attribute. Without a base every assertion is reviewed; against a
 //! base, those the tree added, changed, moved or removed, each beside the base's node. [`pack`]
-//! gives the packet; [`page`] gives a page of its units as JSON, as every caller pages them.
+//! gives the packet; [`page`] gives a page of its units as JSON, as every caller pages them, with
+//! the files beside the document that differ from the base's.
 
 mod context;
 mod json;

@@ -77,6 +77,9 @@ follows.
   `diff::Version` take it. `codec::lint_configuration(&files)` is `codec::companions(&files)`;
   pass on all it gives, since both files enter the state root. `linted` alone takes the bytes of
   the two files, as `Companions<&[u8]>`, so that it reports a file that does not read.
+- `loftspec`: `review::Version` takes the `Companions` of its tree beside the document, as
+  `ReadTree::companions()` gives them, and `review::Page` gives in `files` each of the two files
+  that differs from the base's.
 - `loftspec`: `TreeMergeError::File` is `TreeMergeError::Files`, a list of each file the two
   sides changed apart with its error.
 - `loftspec`: a binding's life after it is made goes through one entry point:

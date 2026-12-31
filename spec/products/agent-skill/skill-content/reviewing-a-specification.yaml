@@ -85,8 +85,8 @@ requirements:
         name: "The workflow tells the agent to read each changed assertion against its whole unit, unchanged nodes included."
       - key: 01a154c3-02c1-74da-a483-d49e45bfb7c3
         name: "The workflow tells the agent to name the base it reviewed against."
-      - key: 01a2bdf9-4a1d-73e2-b008-6d4afc6c73af
-        name: "The workflow tells the agent to read in git what the change does to `spec/berth.yaml`."
+      - key: 01a2bdcb-8504-70af-b3de-ea0e5ad44b25
+        name: "The workflow tells the agent to read in `git diff` what changed in each file that `loft review --base` names."
   - key: 01a154c3-02c1-74da-a483-d49f932495e5
     statement:
       form: ubiquitous

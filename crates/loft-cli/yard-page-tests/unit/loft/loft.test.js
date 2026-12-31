@@ -343,10 +343,10 @@ test('a report recorded without the words lists every changed node by its kind, 
   assert.match(view.querySelector('.recorded').textContent, /Recorded abcdef0123 on feat\/shelf/);
 });
 
-/** A spec-change view of a report whose diff holds `diff`. */
-function diffView(diff) {
+/** A spec-change view of a report whose diff holds `diff`, and that names `files`, or holds no list of them. */
+function diffView(diff, files) {
   const report = {
-    status: { base: { revision: 'develop', commit: '0123456789abcdef', added: [], changed: [], removed: [] } },
+    status: { base: { revision: 'develop', commit: '0123456789abcdef', files, added: [], changed: [], removed: [] } },
     graph: { nodes: [product, group, feature], decisions: [], edges: [], diff },
   };
   return loftView({ view: 'spec-change', report, recorded: RECORDED, base: 'develop', reasons: [] });
@@ -450,6 +450,49 @@ test('a spec change view of no change says that the specification has not change
   const report = { status: { base: { revision: 'develop', added: [], changed: [], removed: [] } }, graph: { nodes: [], decisions: [], edges: [] } };
   const view = loftView({ view: 'spec-change', report, recorded: RECORDED, reasons: [] });
   assert.match(view.querySelector('.clean').textContent, /has not changed since develop/);
+});
+
+const LINT = { path: 'spec/lint.yaml', change: 'changed' };
+const MONITORING = { path: 'spec/berth.yaml', change: 'added' };
+/** A diff of one changed node. */
+const ONE_NODE = [{ key: 'f', kind: 'feature', label: 'F-3', name: 'Share a list', change: 'changed', words: { before: 'Share', after: 'Share a list' } }];
+
+/** A spec-change view of a report that names `files`, or that holds no list of them, beside the changed nodes `diff`. */
+const filesView = (files, diff = []) => diffView(diff, files);
+
+/** What `view` says of each file it names. @param {Element} view */
+const filesOf = (view) => [...view.querySelectorAll('.changed-files > li')].map((item) => item.textContent);
+
+test('a spec change view names each of the lint configuration and the monitoring declaration it records by its path, with its change in a word', () => {
+  assert.deepEqual(filesOf(filesView([LINT, MONITORING], ONE_NODE)), ['changed spec/lint.yaml', 'added spec/berth.yaml']);
+  assert.deepEqual(filesOf(filesView([{ ...MONITORING, change: 'removed' }])), ['removed spec/berth.yaml'], 'also where no node changed');
+});
+
+test('a file or a node whose change this page does not know, as a later loft may record, keeps the recorded word, in a plain chip', () => {
+  for (const change of ['renamed', 'constructor']) {
+    const view = filesView([{ ...LINT, change }], [{ ...ONE_NODE[0], change }]);
+    const chips = [view.querySelector('.changed-files .chip'), view.querySelector('.change-tree .chip')];
+    assert.deepEqual(chips.map((each) => [each.textContent, each.className]), [[change, 'chip chip--plain'], [change, 'chip chip--plain']]);
+  }
+});
+
+test('a spec change view names its files above the diagram', () => {
+  const parts = filesView([MONITORING], ONE_NODE).querySelectorAll('.changed-files, .spec-diagram');
+  assert.deepEqual([...parts].map((part) => part.classList.contains('changed-files')), [true, false]);
+});
+
+test('a spec change view in which only a file changed says that no node or decision has, and not that the specification has not changed', () => {
+  const view = filesView([MONITORING]);
+  assert.doesNotMatch(view.textContent, /specification has not changed/);
+  assert.match(view.textContent, /No node or decision has changed\./);
+  assert.match(view.querySelector('.base').textContent, /Compared with develop at 0123456789/);
+});
+
+test('a spec change view recorded without its files names none, and one of no change still says that the specification has not changed', () => {
+  const [changed, unchanged] = [filesView(undefined, ONE_NODE), filesView(undefined)];
+  assert.ok(changed.querySelector('.spec-diagram') && changed.querySelector('.change-tree'));
+  assert.equal(unchanged.querySelector('.clean').textContent, 'The specification has not changed since develop.');
+  assert.ok(![changed, unchanged].some((view) => view.querySelector('.changed-files')));
 });
 
 const finding = (more) => ({ rule: 'LQ-005', severity: 'info', message: 'The text may hold more than one statement.', path: 'spec/a.yaml', line: 7, change: 'introduced', subjects: [{ key: 'n1' }], ...more });
@@ -697,6 +740,14 @@ test('a tree that differs from the lock lists each node added, changed or remove
   const view = drawn(publishView({ status: { lock, base } }, { recorded: RECORDED }, {}));
   assert.match(view.querySelector('.lock').textContent, /differs from the lock/);
   assert.deepEqual([...view.querySelectorAll('.changes li')].map((item) => item.textContent.replace(/\s+/g, ' ').trim()), ['added criterion ACCriterion, no label yet New', 'changed feature F-1 Old']);
+});
+
+test('a tree that differs from the lock names each of the lint configuration and the monitoring declaration changed since the publish, with its change in a word and outside any fold', () => {
+  const lock = { publishSequence: 12, publishedAt: '2026-01-01T09:00:00Z', stateRoot: 'x', matches: false };
+  const base = { files: [LINT, MONITORING], added: [{ kind: 'criterion', label: null, name: 'New' }], changed: [], removed: [] };
+  const view = drawn(publishView({ status: { lock, base } }, { recorded: RECORDED }, {}));
+  assert.deepEqual(filesOf(view), ['changed spec/lint.yaml', 'added spec/berth.yaml']);
+  assert.ok(!view.querySelector('.changed-files').closest('details'));
 });
 
 test('a working tree with no lock says that the specification has not been published', () => {

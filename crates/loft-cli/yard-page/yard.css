@@ -952,7 +952,7 @@ textarea:focus { border-color: var(--signal); }
 .touched-part { display: grid; gap: 6px; min-width: 0; padding-left: 18px; }
 .touched-head { font-size: 13px; }
 .touched-part > .node-list { padding-left: 18px; }
-.touched-group > :is(.node-list, .node-words, .change-note) { margin-left: 18px; }
+.touched-group > :is(.node-list, .node-words, .change-note, .changed-files) { margin-left: 18px; }
 .touched-group :is(.touched-head, .node-list) .is-context { color: var(--muted); }
 .node-list { list-style: none; display: grid; gap: var(--node-gap); margin: 0; padding: 0; font-size: 13px; }
 .superseded-by { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; }
@@ -1177,6 +1177,7 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
    words it opens to. */
 :is(.criteria-list, .touched) .chip { margin-right: 3px; font-size: 11px; font-weight: 400; line-height: 15px; padding: 0 5px; }
 :is(.criteria-list, .touched) del { color: var(--muted); text-decoration: line-through; }
+:is(.criteria-list, .touched) .changed-files { font-size: 13px; }
 .node-words .diff-words { max-width: 90ch; font-size: 13px; white-space: pre-line; }
 /* What opens more of a node, after the last of its name: filled while they are open. */
 .opener { display: inline-flex; align-items: center; gap: 1px; margin: -2px 0 -2px 6px; padding: 2px 4px; border: 0; border-radius: 3px; background: none; color: var(--muted); font: inherit; font-size: 12.5px; vertical-align: -2px; cursor: pointer; }
@@ -1379,7 +1380,7 @@ body:has(.modal[open]:not(.modal--docked)) { overflow: hidden; }
 .chip--removed { color: var(--wait); }
 .chip--plain { color: var(--muted); border-color: var(--rail); }
 .counts { display: flex; flex-wrap: wrap; gap: 6px; }
-.findings, .criteria, .changes, .tests, .consequences, .subjects { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.findings, .criteria, .changes, .changed-files, .tests, .consequences, .subjects { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .finding { border-top: 1px solid var(--line); padding-top: 6px; }
 .rule { font-family: var(--mono); font-size: 12px; font-weight: 700; }
 .site { color: var(--muted); }

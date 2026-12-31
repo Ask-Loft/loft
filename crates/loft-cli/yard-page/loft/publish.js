@@ -1,12 +1,12 @@
 // A `publish` view: the publish sequence and time the lock pins, the start of its state root,
-// whether the tree matches it, each node and decision added, changed or removed since the publish,
-// and the labeled nodes and decisions counted by kind.
+// whether the tree matches it, each file that holds no node and each node and decision added, changed
+// or removed since the publish, and the labeled nodes and decisions counted by kind.
 
 import { h } from '../dom.js';
 import { when } from '../format.js';
 import * as kept from '../drawing/kept.js';
 import { KIND_PLURALS } from '../diagrams/spec-graph.js';
-import { changeItem, chip } from './index.js';
+import { changeItem, chip, fileList } from './index.js';
 
 /**
  * @param {any} report
@@ -21,6 +21,7 @@ export function publishView(report, body, context) {
   const changes = ['added', 'changed', 'removed'].flatMap((change) =>
     (base[change] ?? []).map((node) => ({ ...node, change })),
   );
+  const differs = lock && !lock.matches;
   const labels = Object.entries(report.labels ?? {});
   return [
     after
@@ -38,7 +39,8 @@ export function publishView(report, body, context) {
           h('dd', {}, lock.matches ? chip('matches the lock', 'success') : chip('differs from the lock', 'warning')),
         )
       : h('p', { class: 'unpublished' }, 'The specification has not been published: the tree holds no lock.'),
-    lock && !lock.matches && changes.length
+    differs ? fileList(base.files) : null,
+    differs && changes.length
       ? kept.details(
           { path: context.key ? `${context.key}/changes` : null, open: false },
           { class: 'fold' },

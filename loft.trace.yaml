@@ -10922,7 +10922,7 @@ links:
         body: 56f6b2b6c5e9676c47975ccf21368c546ccdf61a31ecb7229ed2f72538ee56bb
       - file: "crates/loft-cli/tests/connect/pull/whole.rs"
         name: "a_pull_refused_over_a_file_taken_whole_goes_through_once_the_tree_s_change_to_it_is_undone"
-        body: ec8bf74becec22726f3cb4f5a461000bc55dc354ee57a65c8bf68d7fcbdf69b2
+        body: 9d366794bb44984d570b25688ea8eb4adbe6fe603922ee64f7cc69a544bb0fcc
   - node: 01a158d8-c6e0-708e-a3c7-64181f771baa
     reviewed: 69c0899ee41cf308a66793fc00cfe0e935dacae4e49fe8bd20d82d97f496ad10
     tests:
@@ -10949,7 +10949,7 @@ links:
         body: 06f42f7d02c9f407dfeb455ba53dbcca5fb74e3f6ac74f15e9ebed33cf006233
       - file: "crates/loft-cli/tests/connect/pull/whole.rs"
         name: "a_pull_refused_over_a_file_taken_whole_goes_through_once_the_tree_s_change_to_it_is_undone"
-        body: ec8bf74becec22726f3cb4f5a461000bc55dc354ee57a65c8bf68d7fcbdf69b2
+        body: 9d366794bb44984d570b25688ea8eb4adbe6fe603922ee64f7cc69a544bb0fcc
   - node: 01a2bbfa-c1d5-7301-8b90-ada8177867c9
     reviewed: 47f7d5ba42cea22174f540721d15adecc5849d98fb467b918b3e9edd2a3c10e6
     tests:
@@ -12852,6 +12852,12 @@ links:
       - file: "crates/loftspec/tests/compare/review/pages.rs"
         name: "a_caller_that_holds_no_repository_gets_a_packet_of_its_tree"
         body: 00ce9cc5eb4af4dc9fe72abfd4fa1e87ae6631680d5de50dfec26f56c044a768
+  - node: 01a2bdcb-8507-7735-8b6c-e7d3f0ca5a1a
+    reviewed: 0948740ffed38d0a985858f633d0fc26ad276492970b1a92f842fe16e0a9c174
+    tests:
+      - file: "crates/loftspec/tests/compare/review/files.rs"
+        name: "the_two_texts_are_given_in_memory_beside_the_document_of_the_tree_and_of_the_base"
+        body: ada8e155f90743cbfa61332bbc39add49931b1b02ab842873f2b20c5d5d7e347
   - node: 01a156a8-d773-72ae-a006-09d14b900403
     reviewed: de774d01f08d2292d028014692049acbd36c25f97dfd8aa1a4b9a2ac9854be07
     tests:
@@ -13059,6 +13065,12 @@ links:
       - file: "crates/loft-cli/tests/tree/review.rs"
         name: "without_a_base_every_assertion_is_reviewed_with_no_change"
         body: 2d0ae5d13f69c4bc0ede04fcd6689e334a04055605ca8492070830d108c12d11
+  - node: 01a2c2df-a5b4-7769-86d8-e448141cb4c7
+    reviewed: 8eb1fa234c9656c20a7bbca827ce7ac15c62aea37a6a1c8887c465251b23fb02
+    tests:
+      - file: "crates/loftspec/tests/compare/review/files.rs"
+        name: "without_a_base_no_file_is_named"
+        body: 39a7adad59754d858a61985a349e64727cd2e068c01c2d39093ecc3bb16547a1
   - node: 01a154b0-f757-7647-acce-6bf7a99e2e9e
     reviewed: f641ddbbad4f9ea1e66ab1152d348008cd887c934a18fcb82f8a5bcb83b5e310
     tests:
@@ -13149,6 +13161,42 @@ links:
       - file: "crates/loft-cli/tests/tree/review.rs"
         name: "a_tree_the_same_as_its_base_gives_an_empty_packet"
         body: b568b40d19f1509c812c4b96813631bd5f17509d8683c729aad7180861b34fc9
+  - node: 01a2bdcb-8507-7735-8b6c-e7d511cdd393
+    reviewed: 522c07ad886db8b0bbb93f53f483a77c3734ed4005f07842ff2da6919d0d360b
+    tests:
+      - file: "crates/loftspec/tests/compare/review/files.rs"
+        name: "a_file_that_only_the_tree_holds_is_named_as_added"
+        body: b91fa683a8792aed6f58a474e89d19691a27f048b7a43e492dab9afffc276311
+  - node: 01a2bdcb-8507-7735-8b6c-e7d67743c93f
+    reviewed: 689d96c6c2f0883f573b34f951e45684bb2593bfb9c657dd55c71d53d73ac297
+    tests:
+      - file: "crates/loftspec/tests/compare/review/files.rs"
+        name: "a_file_that_only_the_base_holds_is_named_as_removed"
+        body: 9a521e73d66800b80fb17d02afeaa35c35784ed54382899b09a7191526acff9e
+  - node: 01a2bdcb-8507-7735-8b6c-e7d72805c484
+    reviewed: f38ca8feced1a84e88ff0d8a19169d9f554d4e80baa85ba85299f487972d898f
+    tests:
+      - file: "crates/loftspec/tests/compare/review/files.rs"
+        name: "a_file_whose_text_differs_from_the_base_s_is_named_as_changed"
+        body: 33abe913f0fb989088478469f10a61d5a0672311755dc8c5eaef82bcdd6f2c7a
+  - node: 01a2bdcb-8507-7735-8b6c-e7d85ae67fa5
+    reviewed: b6dca2f808b1c3623de6ec8cff86d038eadf5c7713eb798ca556ae512f2c0203
+    tests:
+      - file: "crates/loftspec/tests/compare/review/files.rs"
+        name: "a_file_whose_text_is_the_base_s_is_not_named"
+        body: 17ae5cf23242314e3bf65ac1d4db58cd08f5aab060184b7d2947c4b41d506772
+  - node: 01a2bdcb-8507-7735-8b6c-e7d99215f724
+    reviewed: ad0193391681da56ee0db71fe95de18eafefc923d0a94c1fb68d7a7706890fbb
+    tests:
+      - file: "crates/loftspec/tests/compare/review/files.rs"
+        name: "every_page_names_every_file_that_differs"
+        body: 028a046a7bff72f64d75fee741ccedea305b5662491eeb33c5fdf6f43359607d
+  - node: 01a2bdcb-8507-7735-8b6c-e7da2bcd318b
+    reviewed: 5004bac5cba5abd4a3320e374d603553f8893a8a4b4945c10eeefab344fc01bf
+    tests:
+      - file: "crates/loftspec/tests/compare/review/files.rs"
+        name: "each_file_that_differs_is_named_whichever_node_the_packet_is_narrowed_to"
+        body: e82842d5db0d8be05afce7874f798ba2e7f1ff2584a8808a43ec2ca2c03522e0
   - node: 01a156a8-d773-72ae-a006-09d3de22bee8
     reviewed: f74f79e3fd03948b2c1c779c2c7f6008d300134bc9b300a8649e90f8ac639c23
     tests:
@@ -18201,6 +18249,42 @@ links:
       - file: "crates/loftspec-store/tests/git_contract/base.rs"
         name: "the_port_reads_the_same_base_and_files_from_the_simulator_and_real_git"
         body: 28e25eaf487eacf1b57314ccc72de3367eebe93996cab1c50d4bbf389fcb7682
+  - node: 01a2bdcb-8506-72ce-a87d-0129e981ef9f
+    reviewed: bdd05d3ac128c467e85ab98c900c880395e0186669b4f4924feac056e8e81e1f
+    tests:
+      - file: "crates/loft-cli/tests/tree/changed_files.rs"
+        name: "status_reports_a_file_that_the_tree_holds_and_the_base_does_not_as_added"
+        body: 9502932e44a0b6274b1c2b788983ac6a80e185c5078680dbaf2329c217f57071
+  - node: 01a2bdcb-8506-72ce-a87d-012a824942a4
+    reviewed: dbbcfbfa0a824aedbd5fd13aa86fa7bfb96d45d0fd401293b39b3d9dcd627d80
+    tests:
+      - file: "crates/loft-cli/tests/tree/changed_files.rs"
+        name: "status_reports_a_file_that_the_base_holds_and_the_tree_does_not_as_removed"
+        body: 686385b9992a3160eac5e46c8a26b38e433af7d0895dd569c61f8cb8c8b911d4
+  - node: 01a2bdcb-8506-72ce-a87d-012bc7f9059c
+    reviewed: 27277ed151f65d2b1b0f118a363bf48c82ea9f74857055d8764eccd794ba4757
+    tests:
+      - file: "crates/loft-cli/tests/tree/changed_files.rs"
+        name: "status_reports_a_file_whose_text_differs_from_the_base_s_as_changed"
+        body: 432e7b769c0d148dfcd3fb045df1c70245befe3884071d58264f1a1861a91b50
+  - node: 01a2bdcb-8506-72ce-a87d-012cea0fab64
+    reviewed: 991968ea0a4e892d44f2a3bf02b0070b70fa30bf5c7db9cd2bc9b9710350281d
+    tests:
+      - file: "crates/loft-cli/tests/tree/changed_files.rs"
+        name: "status_does_not_report_a_file_whose_text_is_the_base_s_beside_one_that_changed"
+        body: 6d489d76bd6f12fc31a3fbba20196ca469e3e69efe5d7b61eacc14741f8fdc4a
+  - node: 01a2bdcb-8506-72ce-a87d-012d4bc1b6f8
+    reviewed: 8918333db7b77fc96c4b32fb159f9f2c466045c8a6d598c2e9e84b9eae59b83b
+    tests:
+      - file: "crates/loft-cli/tests/tree/changed_files.rs"
+        name: "status_reports_each_file_by_its_path_and_change_apart_from_the_nodes_and_decisions"
+        body: 0ae7b4645612456d445e3cac8c6f3d43fb97b91f2620b75dffb38e642d186f55
+  - node: 01a2bdcb-8506-72ce-a87d-012e1e40a7fc
+    reviewed: 958ea9a3f159319f891f393875cfed31525570ed1b58b3f1e00af01e37a641ae
+    tests:
+      - file: "crates/loft-cli/tests/tree/changed_files.rs"
+        name: "the_status_line_that_names_the_base_names_each_file_and_how_it_changed"
+        body: ebd3c82a9c757d16ee9a33b00b72b1c00ca3dfe016d5930d3542f70997141b48
   - node: 01a144ee-c59f-7034-9c62-3c5f959d6c4f
     reviewed: 95f8890828b0838868524ba533be38877c02adf37c74c3f92f015d74b8d0f0cc
     tests:
@@ -18267,6 +18351,18 @@ links:
       - file: "crates/loft-cli/tests/tree/status.rs"
         name: "the_outcome_is_reported_and_the_base_is_left_out_without_base"
         body: 8f9176121a35f323d57b9800c90929556412b556a35fccd934209c73949f3642
+  - node: 01a2bdcb-8506-72ce-a87d-012f5974a664
+    reviewed: ae92d149c46bbc8144729d9cf15cd6cd3cac1ffcf26207369d1c387e8dc9fadf
+    tests:
+      - file: "crates/loft-cli/tests/tree/changed_files.rs"
+        name: "status_gives_an_empty_list_of_files_when_neither_differs_from_the_base_s"
+        body: 8d2588749741fa4e05ea1fd81f77b27b82a2a3956d05fa0ded487dbe6d06adfb
+  - node: 01a2bdcb-8506-72ce-a87d-01305cabced5
+    reviewed: f56570267a4d2e794b2b7a2f9cd58d8139274eb1af5502dc3c568f87fbec4ce8
+    tests:
+      - file: "crates/loft-cli/tests/tree/changed_files.rs"
+        name: "without_a_base_status_gives_no_list_of_files_and_names_neither"
+        body: a3baf81482a321544ed342b2703966bb2d60b91a1562577d14317218f000b33a
   - node: 01a14b3e-5b57-704d-a82e-5e5a5817f111
     reviewed: 2e63d70ad752f5ffcda3d680d154799d20955b1113f51588febeafdfb2f00bdb
     tests:
@@ -18438,6 +18534,24 @@ links:
       - file: "crates/loft-cli/tests/tree/review.rs"
         name: "pages_take_whole_units_in_order_up_to_the_limit"
         body: e0e18afc0bab361301dbdc8291e045c802de4081867fb778835dde1f99b30b60
+  - node: 01a2bdcb-8505-73b4-a5dc-9f00fdae607b
+    reviewed: 9b49e4ff65bd6389529c18003e255809d339599922b47b4d8ffaa70ed765c2a7
+    tests:
+      - file: "crates/loft-cli/tests/tree/changed_files.rs"
+        name: "a_review_that_names_a_file_is_packed_whether_or_not_its_page_holds_a_unit"
+        body: 336febd53688550535362de53e04d710cfd27aa58ee6bf444c7e14d1149fe86c
+  - node: 01a2bdcb-8505-73b4-a5dc-9f01cf048a85
+    reviewed: 23a1e666cf6e2030b8f44fbe60ad36f5e4fc57426d67bda4390e6d6b2b6a6864
+    tests:
+      - file: "crates/loft-cli/tests/tree/changed_files.rs"
+        name: "a_review_lists_each_file_that_differs_by_its_path_and_how_it_changed"
+        body: cf2b3f9b09121f7e912d9d660749e625323913e033e91a78813a8ebf6a643215
+  - node: 01a2bdcb-8505-73b4-a5dc-9f02bd67df91
+    reviewed: b48a814ee7721f10de4f78fa1fcbcff2d13a2869e3a1f978a13043914294b037
+    tests:
+      - file: "crates/loft-cli/tests/tree/changed_files.rs"
+        name: "a_review_gives_an_empty_list_of_files_when_neither_differs_or_no_base_is_given"
+        body: 404459bffe015bc28ef01a54dfc5a99a08e52ba6064909c872c7cada553392ca
   - node: 01a154b0-f757-7647-acce-6c0e44f8fb84
     reviewed: 2a89116b2f74c8a8d66a229f8b2db5a4bb4bc148356d8809b65a59ffb9062eb8
     tests:
@@ -18450,6 +18564,18 @@ links:
       - file: "crates/loft-cli/tests/tree/review.rs"
         name: "the_text_is_an_index_of_the_page"
         body: 7e44a08f799360fe5a789a2f9a6297936c6c4787147e781dfd0529dc62057f81
+  - node: 01a2bdcb-8505-73b4-a5dc-9f03c9d36010
+    reviewed: 6664decd40255682bc4dbdfbed64eb2175e443fe135980b191fd5b1dbdb3b6a8
+    tests:
+      - file: "crates/loft-cli/tests/tree/changed_files.rs"
+        name: "a_review_s_index_gives_each_file_a_line_with_its_path_and_change_above_the_units"
+        body: 9a252f302aec1cd53046c9b4479a205107bca1e9036b0f8164779fea133a7cfe
+  - node: 01a2c2df-a5b3-779c-aaf7-d571180b3035
+    reviewed: 7159a13004d7d78513c75d688d4dea146bfd28bb6b64563330d85a4bd1c3c7fb
+    tests:
+      - file: "crates/loft-cli/tests/tree/changed_files.rs"
+        name: "a_review_s_index_gives_each_file_a_line_with_its_path_and_change_above_the_units"
+        body: 9a252f302aec1cd53046c9b4479a205107bca1e9036b0f8164779fea133a7cfe
   - node: 01a154b0-f757-7647-acce-6c1663e3dea9
     reviewed: 4a935b701762607d838a28cba14a7326e33134b2cf1c74e4f0c21e3df6d4c638
     tests:
@@ -18833,13 +18959,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/connect/pull/whole.rs"
         name: "a_head_and_a_tree_that_changed_files_taken_whole_apart_are_refused_naming_each_of_them"
-        body: 4ec00608c459ba2a4dd19f35e3e9d3aead35146807ba8800bec70ab02d09fb59
+        body: 76b0bde6e7894399a3d744f02d64e5e2fb5aa760d5a404a7288786a5479d7005
   - node: 01a2bdf9-4a1d-73e2-b008-6d4d938d0653
     reviewed: cd9842940bd87441d55ef64ba48561fb2d582f4c3cb7a15cb42e014bf23e620c
     tests:
       - file: "crates/loft-cli/tests/connect/pull/whole.rs"
         name: "a_head_and_a_tree_that_changed_files_taken_whole_apart_are_refused_naming_each_of_them"
-        body: 4ec00608c459ba2a4dd19f35e3e9d3aead35146807ba8800bec70ab02d09fb59
+        body: 76b0bde6e7894399a3d744f02d64e5e2fb5aa760d5a404a7288786a5479d7005
   - node: 01a156ad-1b9f-72a4-9f6c-30728c042288
     reviewed: afed874ec877b862dc25310b8ec711e0f8389f1a70bcccfc48c21a7f27188c31
     tests:
@@ -22391,7 +22517,7 @@ links:
         body: 56651fb6df71e6096ded0c2444af9c9358b308fb32a64cc1432305c7e1177216
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a156a9-87a5-7158-a2c2-dc751b135291
     reviewed: 500d1821392a2705c00e99ffe0ca6377145602fcc95823092a292238bef81984
     tests:
@@ -22400,7 +22526,7 @@ links:
         body: 56651fb6df71e6096ded0c2444af9c9358b308fb32a64cc1432305c7e1177216
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a156a9-87a5-7158-a2c2-dc778d84f5a2
     reviewed: 0770b253c2abbc732faf29a7e627300c4b1704c45ac97ddc2b874f5f1b18a2ea
     tests:
@@ -22409,7 +22535,7 @@ links:
         body: e7174593dea88dd0b17639f5444b585d426ce38e3b7a81896e34e6f8a6a67450
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a156a9-87a5-7158-a2c2-dc78323e9d84
     reviewed: 2ad122d44984518bef2aee13516d2462e4929813a8ceb63ccda117962ffb6b1a
     tests:
@@ -22418,7 +22544,7 @@ links:
         body: e7174593dea88dd0b17639f5444b585d426ce38e3b7a81896e34e6f8a6a67450
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a156a9-87a5-7158-a2c2-dc790bec316e
     reviewed: 1ad0ddc7db780175dbcb330cc6ffb24979ef4060c78ae630100732c18427ece7
     tests:
@@ -22433,7 +22559,7 @@ links:
         body: 6ba1e5c34416a2761fd4e5b3b8ec5a0676b65542ab6f0e7fa5a6e26455e33010
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a156a9-87a5-7158-a2c2-dc7cdc541a30
     reviewed: a44548aa3640fc51f43ed700c805abfa69fb0d4ea1c925ec8c2704411c2abe15
     tests:
@@ -22442,7 +22568,7 @@ links:
         body: 6ba1e5c34416a2761fd4e5b3b8ec5a0676b65542ab6f0e7fa5a6e26455e33010
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a156a9-87a5-7158-a2c2-dc7e3034a82d
     reviewed: 36d2f011b6f4a5fea3780345fa36db73b395c0ba8a4e92fc43c280829a846825
     tests:
@@ -22451,7 +22577,7 @@ links:
         body: db6e387d7932429cad770229294fe1eacae45d94946f06b121b74c7b93ea95b3
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a156a9-87a5-7158-a2c2-dc7fed214368
     reviewed: eb206b8d5607270de957dbb79f4c6289efa2e5ad6c6d205be46e3992a461edcd
     tests:
@@ -22463,7 +22589,7 @@ links:
         body: c6fd5d68b58b4345c7edf094847db3bf24b2d02a90a151e814c528a7ba06bb2d
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a158d6-455e-70a9-83d3-66ac5cf5679d
     reviewed: bb3f49c1f0fd16e2477f98481cd9ab9c4e3b2d1e7ed8304400a0109c616ab046
     tests:
@@ -22478,7 +22604,7 @@ links:
         body: f5340990fcca2b44ca70c722dc2b797ae84bdaf380269dcfabafbda17984cc65
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a158da-f4df-76ee-9125-8f45298d0785
     reviewed: 8383289f45d3433d596777d86b19ddfaa3040d77a48b19592b19842bf2eb6dbd
     tests:
@@ -22511,7 +22637,7 @@ links:
         body: 7e8c19cf2aa6c0c1e63255dd031d12115a4031b182098617a3ec5c27df86f015
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a158da-f4df-76ee-9125-8f4b5b6c1d05
     reviewed: 9f11d9d636dc3bb04a069be0d40649cef99704c13a6e1e3f4529e8622725c33e
     tests:
@@ -22550,7 +22676,7 @@ links:
         body: f2084dabccc5bfdebee6e808ef358253037d4650b7fd92527f28f6a2be465f11
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a158da-f4df-76ee-9125-8f524c087eab
     reviewed: 4649c2c8dc89bf01d2acd2af17632d21f531a90d76587aa5ae37503af39c2d4a
     tests:
@@ -22595,7 +22721,7 @@ links:
         body: f4a68bf418d8e040aa7aaee3cc50387886ed16c5255247937a3256b7b56ea22f
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a158da-f4df-76ee-9125-8f5adddb1094
     reviewed: a7449fefd75b35aab20ed92ece6594cab043d93d968db968fb664c9a095629aa
     tests:
@@ -29817,8 +29943,8 @@ links:
   - node: 01a154c3-02c1-74da-a483-d49e45bfb7c3
     reviewed: 9cad4f54576313d170c2be53ce83f670dafac364ff558a82ebc54a9cf6cae98d
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/reviewing.md, read it there."
-  - node: 01a2bdf9-4a1d-73e2-b008-6d4afc6c73af
-    reviewed: 0c35c7ee9ebd5aaa35c53a08985dbdc728b91fc7dabf8c574005c196722826fe
+  - node: 01a2bdcb-8504-70af-b3de-ea0e5ad44b25
+    reviewed: e5009a2fbfdd723922c7550bee4a36a6eef4a86343864ff0cae336cc81ebf91b
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/reviewing.md, read it there."
   - node: 01a154c3-02c1-74da-a483-d4a041349c8a
     reviewed: e55f1d5c33304fd89330385c37d66c59b4f336f42e598e4912e4c9adcdbfc632
@@ -30506,6 +30632,9 @@ links:
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/choosing-the-next-change.md, read it there."
   - node: 01a154c3-02c1-74da-a483-d47e8620353b
     reviewed: 3dff73a471ecd98c161aa2314be912e9e0aac1b8e4f8a4ded90586fb395ca22d
+    unverified: "Guidance an agent reads and acts on; the skill text states it in references/choosing-the-next-change.md, read it there."
+  - node: 01a2c66f-3fa2-770c-821b-b152ee0b2693
+    reviewed: 225489da57b6628ff863854904d4b76242c43f3ae5c497e63818638bd4ec68d6
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/choosing-the-next-change.md, read it there."
   - node: 01a2bdf9-4a1c-7193-ad6d-cd125fc2162d
     reviewed: e2aa3ce814bcca1dc8e66a0fb4444e4b57a7516f4ed835d5339fcb203a83d0e2
@@ -38664,6 +38793,27 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/mod.rs"
         name: "the_spec_diff_gives_its_counts_and_its_blast_radius_apart_from_what_it_adds"
         body: 021ea5c72e3c85e08a6f73b50d5dd886876e80e370c7dab6c0ce159a804503b3
+  - node: 01a2bdcb-850b-7653-835e-8171849705ae
+    reviewed: 99cf1e4e25e5ff5c1905fb6a8bf8ab88795f960fa4b0d35e1c81b1d0c3726ca2
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/files.rs"
+        name: "an_assembly_s_spec_diff_gives_each_changed_file_by_its_path_and_how_it_changed"
+        body: 604a309eaf4c04b049075bda793d9a4290d7151f16a37d89cfc6c5b614625869
+      - file: "crates/loft-cli/src/yard/page/render_spec_diff/mod.rs"
+        name: "a_file_is_given_by_its_path_and_its_change_alone_whatever_else_a_later_loft_records_of_it"
+        body: d295f04f5f2ea48245f09386831d9049fa398865ecf14dee983eb4d7c231bb6c
+  - node: 01a2bdcb-850b-7653-835e-81720fd85be9
+    reviewed: 92d4d28e8cca8087e3555ab29a897d79801afebe14aebc9d0245903933b009fe
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/files.rs"
+        name: "a_spec_diff_that_changes_only_a_file_does_not_read_as_no_change"
+        body: cecc75eb523ebdac5337619933c682b5d25613f777d411c96b793413da21e694
+  - node: 01a2c2df-a5b8-70c2-b278-86ba04c6ddb7
+    reviewed: e71bbd3a6a0ca9354113f047cb5933dcca0029c6ad0a529bad5170220863d15b
+    tests:
+      - file: "crates/loft-cli/src/yard/page/render_spec_diff/mod.rs"
+        name: "a_report_that_an_earlier_loft_recorded_without_the_files_gives_none"
+        body: a1761ef35b794394437b1c3fb579ed71046f9df90f5adee0b409228318079c46
   - node: 01a280cd-0240-77bd-b875-4b21469ad0bc
     reviewed: 54fca001a09739b0e2a678124656ec1da7d7e82a714cfe492b18fd7c6f9e50d0
     tests:
@@ -39437,7 +39587,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "at_build_and_qa_a_spec_diff_that_changes_nothing_gives_the_approval_naming_what_the_work_builds_on"
-        body: 4659ba37693a63e322c7d179ee27c110ff88da5936426379c48564f92093f41e
+        body: c02786332c30620faafe7e6ad02b01b9ca62966652e8b1284f64b4bd72dd73c1
       - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "a_spec_diff_that_changes_something_gives_no_approval_text_in_the_brief"
         body: 38ac2a9107ee1d77bf5b2e50fdd484d907f829d9cddf9217ca47ee3a32254996
@@ -39543,6 +39693,63 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "the_brief_says_whether_the_session_that_asks_recorded_anything_before_the_cycle_began"
         body: d97d4562850a132d82110345d25bb64d3d70b58b1127611e6b5483b4aca2e27b
+  - node: 01a2bdcb-850b-7653-835e-817466dfd781
+    reviewed: 2755b117603bb64e43b39f9c4b5ecbc3d28f5ac93de35f1765c185e02aa63201
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "at_build_the_brief_gives_each_changed_file_by_its_path_and_how_it_changed"
+        body: 53572c369259d011ca55a0f10d8fdc72c8f6e4d2237f41afc170d5e7f8f1811a
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "a_spec_diff_of_files_and_nodes_gives_both_in_the_briefs_and_no_approval_text"
+        body: 03c542f0a2ad45fe972fa3e6cb68a9a4cb7da7314367165fe02311075440ea6a
+  - node: 01a2bdcb-850b-7653-835e-817584bc9b38
+    reviewed: aa030c60e1d6871920d15baf69538f9f055d70e144a3d21bc5cf6b1e7749beff
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "at_qa_the_brief_gives_each_changed_file_by_its_path_and_how_it_changed"
+        body: 73fe8223b2910dffef6e68dbf04465d4f019cffbddd4ee146643d49dd7ba2120
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "a_spec_diff_of_files_and_nodes_gives_both_in_the_briefs_and_no_approval_text"
+        body: 03c542f0a2ad45fe972fa3e6cb68a9a4cb7da7314367165fe02311075440ea6a
+  - node: 01a2c2df-a5b8-70c2-b278-86bb8b290252
+    reviewed: 96b708241c95e56e9d0b6f73139f06e6a585609a35e5b67b92843cca44a817dd
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "for_a_file_the_spec_diff_changes_or_removes_the_briefs_give_the_git_diff_since_the_base_commit"
+        body: f92cf5307585e14c84519a72f2d7476ab29b0d87e00b0ee39e9b46703261ccf7
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "the_git_diff_of_a_brief_starts_at_the_base_of_the_approved_view_and_not_of_one_recorded_later"
+        body: 4c686948edc8d652a18eac06b0770689539cb106108946bf37dae3a463ae528e
+  - node: 01a2c66f-3fa2-770c-821b-b153026c7798
+    reviewed: 8dbf9452843745c2298f74a87240fe31d0a679c37b15fa521f55315a291a935c
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "the_briefs_say_to_run_the_git_diff_they_give_in_the_directory_that_holds_the_specification"
+        body: 7aaa1b415e19b9d2d1a0ab02ed1393a962f5e5c5302eecfa39ea1b392879b742
+  - node: 01a2c2df-a5b8-70c2-b278-86bcf4700c86
+    reviewed: c01dd289097d28303268d6f08d29a5d5bdcb1040f9eb55346a96ba903593e95c
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "for_a_file_the_spec_diff_adds_the_briefs_say_to_read_the_whole_file_and_give_no_git_diff"
+        body: 0a8490184d429fa6dde3922506942b51b73c0e57e30035ca38ab26606bc5e09e
+  - node: 01a2bdcb-850b-7653-835e-8176ad3cdbcf
+    reviewed: a760df6bfed78aff93fd40d015bd29b534de5395abb8f25297f0f42324c0e30c
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "where_only_a_file_changed_the_briefs_say_that_no_node_changes_and_not_that_nothing_does"
+        body: 03f65cc888da635e6712dc6c85dbb98856d56cf34b66386355267f2e1abe88d8
+  - node: 01a2bdcb-850b-7653-835e-81776400d218
+    reviewed: 465ed237cb572ffdc8992cf18197ffc5d774467045e022b0f2e881bb10c978e6
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "where_only_a_file_changed_the_briefs_give_the_answer_the_person_approved"
+        body: e9de4b84e6ef9c9c1370bd3799b5a0757a8f6e25149949cb7758c8b5dcd263df
+  - node: 01a2c2df-a5b8-70c2-b278-86bd9d97ea3a
+    reviewed: faedbd276a9218436f364a0f0d0700357d8b084054ed5ea5a3f2301715fd0534
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "where_only_a_file_changed_the_briefs_give_the_words_of_an_approval_with_no_answer"
+        body: 5affae6374e779f27e3092778437292a4d865b23522aa086f4eaa6729ec7c5e8
   - node: 01a24043-6b89-71c6-bc34-9e549affc4aa
     reviewed: 1f19869cbdcd3b837ec9441e45fb9b3e712a6976f528ba5abc6d50b90f06609a
     tests:
@@ -40842,6 +41049,12 @@ links:
       - file: "crates/loft-cli/tests/yard/commands/read.rs"
         name: "without_reports_a_loft_block_gives_the_number_of_items_of_each_list_its_report_counts"
         body: 0d1f87a9e1bdba2a4b3309ef6d51636fa8835e64e64e93f9e0700494e59afbeb
+  - node: 01a2bdcb-850e-761b-b963-5966cc7b575e
+    reviewed: 8da63c8e2a60de70e964984ec95a9b5178381c40ebc975cd885662cb4b778332
+    tests:
+      - file: "crates/loft-cli/tests/yard/views/files.rs"
+        name: "a_read_counts_the_files_of_a_spec_change_and_of_a_publish_report_among_their_lists"
+        body: 62dbc71546cf292d5ff83cf3bbdb9b21343ebfc91e608b46a849b7774900a6fd
   - node: 01a16880-126c-7301-9603-b98ee4fc50ed
     reviewed: bc529665f539c14de80dbc2c533f6b5eb68b5ea1a7a4617a6c79857c3d39c013
     tests:
@@ -49859,7 +50072,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
         name: "a spec diff recorded before its impact was shows what it touches and no figures, and one that reaches nothing says so alone"
-        body: ed7e221e703d752b7ff403402f5647a9164af90e2c7138cc9b695d0db46767dd
+        body: 57e76e73073ceb77f1884ee65ab3f4ae449376a67e773836bf1502ff68df855b
   - node: 01a28015-a9f5-7433-8dbe-df692505e3bd
     reviewed: 89851140515b4dc77bf884736a53534dc24eb3f956f952a75efb9e53a3599016
     tests:
@@ -49881,6 +50094,9 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, and no count of its changes"
         body: 50c4a06f48b58daa39f5df6b76da3068aafa0e544590894c34ac57c54c7a9085
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the card says nothing of the nodes where its view lists a copy of another document’s Interface that moved, which no count holds"
+        body: 3add3d2f9272d6f2ee15dbc772bfb63f1db81c7914cb60b769ecfe3d5943625e
   - node: 01a2377e-15f0-72f6-894d-85c3e9837a8c
     reviewed: e306cf13186ed396a062fe6ff85d9a23611882afa2a268729fc7762da1d064ea
     tests:
@@ -49908,6 +50124,42 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "an earlier version the agent withdrew before the person decided it says so, and one sent again after that does not"
         body: b1f27df3f22925610d605dadb7aa50bf4df50bb60b742e484e3a40c036f76d51
+  - node: 01a2bdcb-850d-7637-accd-9b7b21506ac7
+    reviewed: 4b0e31aa474f08c9da670072e289d401f82d26eb0e1d1281e6e9d651f50027a9
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/criteria.test.js"
+        name: "the list names each file the spec diff changes by its path, marked new, changed or removed, and outside any fold"
+        body: 0750cf5dfd1031e0040d4262191a3ccbb470ed675197a4a4f3918490291d55d0
+  - node: 01a2c2df-a5b9-7779-901a-0f8aa4a38384
+    reviewed: 8a81f83d6f322314278e88ad646ed951998dc29ae799556c1c55b5b0ea582f60
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/criteria.test.js"
+        name: "the list names each file the spec diff changes by its path, marked new, changed or removed, and outside any fold"
+        body: 0750cf5dfd1031e0040d4262191a3ccbb470ed675197a4a4f3918490291d55d0
+  - node: 01a2bdcb-850d-7637-accd-9b7c6fb5e9c6
+    reviewed: 84e606fd4374071cbe15b219c8f3a0c9ba6b340189a5bb291dd3dfc8e92f2fb9
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "the impact names each file the spec diff changes or removes by its path, marked changed or removed, and leaves one it adds to the scope"
+        body: 8c7dffb21ec28b2ce4a74db49d554bf9510b372a6707ce3db252b566e184bd2d
+  - node: 01a2bdcb-850d-7637-accd-9b7d746724bf
+    reviewed: 30e35c785b2eaaab903a1c6ecfa36e87c78525f3e27aeeb2adaf84f9c23cf5f2
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "the impact of a spec diff that changes or removes only a file does not say that nothing approved changes, and that of one that only adds a file does"
+        body: 5ba5eab9d6db686dcf5b32926df75ef35f6365687b6aaad7af0bc575b827a85e
+  - node: 01a2bdcb-850d-7637-accd-9b7e59f91294
+    reviewed: f448f0f3e7d3a1e9700c479adc7c474451699e440bc4009dbb2480ef003a2c20
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the card of a spec diff that changes only a file says that it adds, changes and removes no node, with each file that differs, and not that nothing else does"
+        body: 59e84446f74bb5e21661eda743657f013979f0678634921f057b27071f996404
+  - node: 01a2c66f-3fa2-770c-821b-b15637b1af58
+    reviewed: a090ddd6e859e2daaffadf14a886717bce9efada7e5fd662f35abf02a600336e
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the card of a spec diff that changes only a file says that it adds, changes and removes no node, with each file that differs, and not that nothing else does"
+        body: 59e84446f74bb5e21661eda743657f013979f0678634921f057b27071f996404
   - node: 01a280cd-0241-713d-a3ae-cdc085ffa2a4
     reviewed: be77864ae16888b20a794f86479f910970ff5e86b61da43af3f628e6a21bee66
     tests:
@@ -52461,6 +52713,12 @@ links:
       - file: "crates/loft-cli/tests/yard/views/impact.rs"
         name: "a_spec_change_view_records_the_tests_linked_to_each_node_it_changes"
         body: 145e34b20e07b87d6ed5ad1979abe6bab38dfce2e21c3c2323ab5bb8d95e63d1
+  - node: 01a2bdcb-850c-7722-9c5e-702393c54806
+    reviewed: 293ce142902670f405210917b6fc01f294f216024bb38f1432252aba5bc593cd
+    tests:
+      - file: "crates/loft-cli/tests/yard/views/files.rs"
+        name: "a_spec_change_view_records_each_file_that_differs_from_the_base_s_by_path_and_change"
+        body: 5295bfb7e2e21e71ebc94b7304f7471a2ad7f654bc7ca6c962bba1d3804ba845
   - node: 01a16571-d769-7590-94aa-9785944c7484
     reviewed: 03cf7688a67b5550592c6d3d0eb70d2a9d2bc5139cf2d1d3a077fe2b6c0c1f25
     tests:
@@ -52473,6 +52731,12 @@ links:
       - file: "crates/loft-cli/tests/yard/views/reports.rs"
         name: "a_publish_view_counts_the_labeled_nodes_and_decisions_by_kind"
         body: b5bf89dccb673c5f76a2e98b85f691cbcc57f185c373fc43a0ded513d9cf16c4
+  - node: 01a2bdcb-850c-7722-9c5e-7024dcb237e2
+    reviewed: 6f34c62da693cc255f0c6477ecc44cecd90c63ca37c8f52c2dde25da7788cd9d
+    tests:
+      - file: "crates/loft-cli/tests/yard/views/files.rs"
+        name: "a_publish_view_records_each_file_that_differs_from_the_last_publish_s_by_path_and_change"
+        body: 6b1946840b25fcc20850898f73daa5cf03a690bd8cf5fd56de4e69ef7393b753
   - node: 01a1646f-546d-7042-befd-eaa7516bae91
     reviewed: 4f1b9a9c02e16ae10d15f20cfcd36a4084067ffbe69dc909f4a1c3e9b9abc9c0
     tests:
@@ -52818,6 +53082,39 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a spec change view of no change says that the specification has not changed since the base revision"
         body: 4518e36f431f870d396db1c24a82dfaf912feb3100420bbf33ee4d44b808e141
+  - node: 01a2bdcb-850c-7722-9c5e-70263bb2fe03
+    reviewed: 3fe4708cefc55df605a81f35447bd389e893fdb34879b971511031c61d171100
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
+        name: "a spec change view names each of the lint configuration and the monitoring declaration it records by its path, with its change in a word"
+        body: 93dc2967049fe27e74cb325391098681fd20e0513b9670a2524862180e51e26e
+  - node: 01a2c66f-3fa2-770c-821b-b155fee0ca2a
+    reviewed: 4f853b0233e06cc06d5c2871bb11dcefbb92f5d23f2238b31b9ab75c4eea0250
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
+        name: "a file or a node whose change this page does not know, as a later loft may record, keeps the recorded word, in a plain chip"
+        body: 194ea0d6794a806112d8d3edba9220206e8716f660eb757ea7f122f9c5ea5925
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/criteria.test.js"
+        name: "the list marks a file whose change this page does not know, as a later loft may record, with the recorded word, in a plain chip"
+        body: d2fee297a05e3393993b83579dcfb2781b67e654202266ce2ddf1cf8cfefde93
+  - node: 01a2bdcb-850c-7722-9c5e-7027413a528c
+    reviewed: 705fc1ab7f0d52e11f68f42644486322a1a3f899dea81b2cc836640f8c8d203f
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
+        name: "a spec change view names its files above the diagram"
+        body: f291016a32e3788687295ab78897868faf6e0f95e244cd9cdaf7d1b21c5233ed
+  - node: 01a2bdcb-850c-7722-9c5e-7028c126f6dc
+    reviewed: 881bec72c7310e66d4ab19899aeb94daf48a0c3618b4fe443f25088c425214d3
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
+        name: "a spec change view in which only a file changed says that no node or decision has, and not that the specification has not changed"
+        body: b07cbda1ad7a9b477193062dce669185ae4fec1ec8bdb4ba146fdac67afa78fa
+  - node: 01a2bdcb-850c-7722-9c5e-7029863a0a8a
+    reviewed: 9e03dd4353a35de18f84d411b800a9a5ee923627ba3ededfb8548d16fd17fdc3
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
+        name: "a spec change view recorded without its files names none, and one of no change still says that the specification has not changed"
+        body: e85d87d921fde00b9d1549d0cda877add7ba736b866852c8aef52475eaa0224b
   - node: 01a2046e-409d-70db-9f5b-3d44cdb547ce
     reviewed: 8ef03196bb3e0cd7116911b723dcf7257a5b17a6cf4bb2a98241818f91bd1383
     tests:
@@ -53319,6 +53616,18 @@ links:
       - file: "crates/loft-cli/tests/yard/views/reports.rs"
         name: "a_publish_view_compares_the_tree_with_the_commit_that_last_wrote_the_lock"
         body: f508db52ccd4328d467d3fc9053e8daaa1c7552ee30c1ddb50c2036106f19bd8
+  - node: 01a2bdcb-850c-7722-9c5e-702a68d74e2b
+    reviewed: af85f0716a21c100913f55796ed2868c04b47a4d6c68b5abf76d4185a86988aa
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
+        name: "a tree that differs from the lock names each of the lint configuration and the monitoring declaration changed since the publish, with its change in a word and outside any fold"
+        body: 43ebf16fa941b3dc54877ddc8e8e708fd5d3b8c245a76deb8c5239fc328d3f64
+  - node: 01a2c2df-a5b9-7779-901a-0f89cc34a7d1
+    reviewed: 89301f755f7cede4d542949db1fe0d6ec3175e267ece51261d8b57576a9d5f00
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
+        name: "a tree that differs from the lock names each of the lint configuration and the monitoring declaration changed since the publish, with its change in a word and outside any fold"
+        body: 43ebf16fa941b3dc54877ddc8e8e708fd5d3b8c245a76deb8c5239fc328d3f64
   - node: 01a1646f-546d-7042-befd-ead9aab1918f
     reviewed: c8c380c5c69c979ccb733dce5d9a11c45fe3850b4af3722e9afdf3429e9c4a1c
     tests:

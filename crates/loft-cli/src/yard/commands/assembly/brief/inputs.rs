@@ -55,8 +55,9 @@ fn intent(log: &YardLog) -> String {
     )
 }
 
-/// The spec diff the person approved, as it was pinned, with each node and decision it adds,
-/// changes or removes, or with its answer to the intent where it changes nothing.
+/// The spec diff the person approved, as it was pinned, with each file, node and decision it adds,
+/// changes or removes, how to read the change of each file, and its answer to the intent where it
+/// changes no node or decision.
 fn spec_diff(log: &YardLog, tree: &Path) -> String {
     let (Some(diff), Some(nodes)) = (render_spec_diff::of(log), render_spec_diff::nodes(log))
     else {
@@ -78,6 +79,8 @@ fn spec_diff(log: &YardLog, tree: &Path) -> String {
             at("commit").unwrap_or_else(|| "unrecorded".to_owned())
         ),
     ];
+    let base = render_spec_diff::base_commit(log);
+    lines.extend(changed_files(&diff, base.as_deref()));
     let mut entries = Vec::new();
     for list in ["added", "changed", "removed"] {
         for entry in nodes[list].as_array().into_iter().flatten() {
@@ -85,14 +88,7 @@ fn spec_diff(log: &YardLog, tree: &Path) -> String {
         }
     }
     if entries.is_empty() {
-        let approved = approval(gates::spec_approval(log));
-        entries.push(match approved.map(|held| points::answer(log, tree, held)) {
-            Some(text) => format!(
-                "It changes nothing: the work builds on the specification as it stands, as the \
-                 approval the person approved says.\n\n{text}"
-            ),
-            None => "It changes nothing.".to_owned(),
-        });
+        entries.push(builds_on(log, tree, diff["unchanged"] == true));
     } else {
         entries.push(
             "`loft find <key>` names where each is written, and `loft status` compares the tree \
@@ -102,6 +98,53 @@ fn spec_diff(log: &YardLog, tree: &Path) -> String {
     }
     lines.push(entries.join("\n"));
     lines.join("\n\n")
+}
+
+/// That the spec diff changes nothing, where it is `unchanged`, or else no node, with the answer
+/// the person approved, which names what the work builds on.
+fn builds_on(log: &YardLog, tree: &Path, unchanged: bool) -> String {
+    let (what, stands) = if unchanged {
+        ("nothing", "as it stands")
+    } else {
+        ("no node", "as this change leaves it")
+    };
+    let approved = approval(gates::spec_approval(log));
+    match approved.map(|held| points::answer(log, tree, held)) {
+        Some(text) => format!(
+            "It changes {what}: the work builds on the specification {stands}, as the approval \
+             the person approved says.\n\n{text}"
+        ),
+        None => format!("It changes {what}."),
+    }
+}
+
+/// The files beside the document that the spec diff `diff` adds, changes or removes, each by how
+/// it changed and its path, with how to read its change since the commit `base`. One that it adds
+/// is read whole, as `git diff` shows nothing of a file that git does not track yet; for the others
+/// it says where to run the command, as git reads the path from the current directory. None where
+/// the spec diff gives no file.
+fn changed_files(diff: &Value, base: Option<&str>) -> Option<String> {
+    let files = diff["files"].as_array().filter(|files| !files.is_empty())?;
+    let line = |file: &Value| {
+        let change = file["change"].as_str().unwrap_or_default();
+        let path = file["path"].as_str().unwrap_or_default();
+        let read = match base {
+            Some(base) if change != "added" => {
+                format!("`git diff {base} -- {path}` shows its change")
+            }
+            _ => "read the whole file".to_owned(),
+        };
+        format!("- {change} file `{path}`: {read}")
+    };
+    let mut parts = vec![files.iter().map(line).collect::<Vec<_>>().join("\n")];
+    if base.is_some() && files.iter().any(|file| file["change"] != "added") {
+        parts.push(
+            "Run `git diff` in the directory of the Assembly's worktree that holds `spec/`: \
+             elsewhere it prints nothing, and does not fail."
+                .to_owned(),
+        );
+    }
+    Some(parts.join("\n\n"))
 }
 
 /// The line of a node or decision `entry` the spec diff lists as `list`.

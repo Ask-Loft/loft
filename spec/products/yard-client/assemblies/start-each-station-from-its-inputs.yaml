@@ -66,6 +66,36 @@ requirements:
         name: "The command writes nothing to Yard Log or to the tree."
       - key: 01a24069-2eb7-7002-a4d1-b96f979a23b3
         name: "The brief says whether the session that asks for it recorded anything in Yard Log before the cycle the Assembly is in started, such as starting the Assembly."
+  - key: 01a2bdcb-850b-7653-835e-817340f31aa0
+    statement:
+      form: optional
+      where: "the spec diff the person approved adds, changes or removes `spec/lint.yaml` or `spec/berth.yaml`"
+      system: "`loft yard assembly brief`"
+      shall: "name each such file, with how to read its change, in every brief that gives the spec diff."
+    criteria:
+      - key: 01a2bdcb-850b-7653-835e-817466dfd781
+        name: "At Build, the brief gives each such file by its path and how it changed."
+      - key: 01a2bdcb-850b-7653-835e-817584bc9b38
+        name: "At QA, the brief gives each such file by its path and how it changed."
+      - key: 01a2c2df-a5b8-70c2-b278-86bb8b290252
+        name: "For each such file that the spec diff changes or removes, the brief gives the `git diff` command that shows its change since the base commit."
+      - key: 01a2c66f-3fa2-770c-821b-b153026c7798
+        name: "The brief says to run that command in the directory of the Assembly's worktree that holds `spec/`."
+      - key: 01a2c2df-a5b8-70c2-b278-86bcf4700c86
+        name: "For each such file that the spec diff adds, the brief says to read the whole file."
+  - key: 01a2c66f-3fa2-770c-821b-b154ff34d7b0
+    statement:
+      form: optional
+      where: "the spec diff the person approved changes nothing but `spec/lint.yaml` or `spec/berth.yaml`"
+      system: "`loft yard assembly brief`"
+      shall: "say what the work builds on, in every brief that gives the spec diff."
+    criteria:
+      - key: 01a2bdcb-850b-7653-835e-8176ad3cdbcf
+        name: "The brief says that the spec diff changes no node, not that it changes nothing."
+      - key: 01a2bdcb-850b-7653-835e-81776400d218
+        name: "The brief gives the answer the person approved."
+      - key: 01a2c2df-a5b8-70c2-b278-86bd9d97ea3a
+        name: "Where the `approval` has no answer, the brief gives its words."
   - key: 01a24043-6b89-71c6-bc34-9e53ddcdbf90
     statement:
       form: event_driven

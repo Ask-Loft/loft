@@ -8,6 +8,7 @@ use yardlog::record::body::View;
 fn lists(view: View) -> &'static [&'static [&'static str]] {
     match view {
         View::SpecChange => &[
+            &["status", "base", "files"],
             &["status", "base", "added"],
             &["status", "base", "changed"],
             &["status", "base", "removed"],
@@ -17,6 +18,7 @@ fn lists(view: View) -> &'static [&'static [&'static str]] {
             &["graph", "diff"],
         ],
         View::Publish => &[
+            &["status", "base", "files"],
             &["status", "base", "added"],
             &["status", "base", "changed"],
             &["status", "base", "removed"],

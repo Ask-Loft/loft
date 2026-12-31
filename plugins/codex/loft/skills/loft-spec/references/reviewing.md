@@ -41,9 +41,10 @@ assertions are read with:
    `loft status --base` and `git diff` show. It judges nothing.
 3. Read each page in turn (`--page`), and each changed assertion against its whole unit,
    unchanged nodes included: most contradictions lie between a new assertion and an old one.
-4. Read `git diff --merge-base <base> -- spec/berth.yaml` too, or the whole file where git does
-   not track it yet: neither `loft review` nor `loft status --base` lists a change to the
-   monitoring declaration.
+4. Read what changed in each file that `loft review` names in `files`, `spec/lint.yaml` or
+   `spec/berth.yaml`. Neither holds an assertion, so only its path and its change are given: run
+   `git diff --merge-base <base> -- <path>`, or read the whole file where git does not track it
+   yet.
 
 `loft check` looks up nothing that a monitoring binding names. In a review of a whole document,
 and of a change to `spec/berth.yaml` or to a Quality Attribute it reads, read every binding of the

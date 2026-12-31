@@ -1,7 +1,7 @@
 key: 01a156a8-d773-72ae-a006-09cc9d538bb3
 slug: the-review-packet
 name: "The review packet"
-body: "What the review packer gathers for a reviewer from a tree and, where it is given one, a base version, both in memory: each assertion under review in the unit of its scope, with the nodes, decisions and terms it is read against, paged by whole units. Every caller pages alike, so that `loft review` and a server give the same pages for the same versions. The packet carries context and judges nothing."
+body: "What the review packer gathers for a reviewer from a tree and, where it is given one, a base version, both in memory: each assertion under review in the unit of its scope, with the nodes, decisions and terms it is read against, paged by whole units, and, against a base, each of `spec/lint.yaml` and `spec/berth.yaml` that changed, by name. Every caller pages alike, so that `loft review` and a server give the same pages for the same versions. The packet carries context and judges nothing."
 realizes:
   - 01a156a8-d770-7010-b103-3e5b59fb62be
 mentions:
@@ -17,6 +17,8 @@ requirements:
         name: "The tree and the base are each given as a document in memory."
       - key: 01a156a8-d773-72ae-a006-09cfdc0f82bf
         name: "A caller that holds no repository gets a packet of its tree."
+      - key: 01a2bdcb-8507-7735-8b6c-e7d3f0ca5a1a
+        name: "The texts of `spec/lint.yaml` and `spec/berth.yaml` are given in memory beside the document of the tree and of the base."
   - key: 01a156a8-d773-72ae-a006-09d03a315365
     statement:
       form: ubiquitous
@@ -104,6 +106,8 @@ requirements:
         name: "Every assertion of the tree lands in a unit."
       - key: 01a154b0-f757-7647-acce-6bf4571c5c59
         name: "No assertion carries a change."
+      - key: 01a2c2df-a5b4-7769-86d8-e448141cb4c7
+        name: "Neither `spec/lint.yaml` nor `spec/berth.yaml` is named."
   - key: 01a154b0-f757-7647-acce-6bf5ca053fe3
     statement:
       form: optional
@@ -125,6 +129,26 @@ requirements:
         name: "A changed, moved or removed assertion carries the base's node as `before`."
       - key: 01a154b0-f757-7647-acce-6bfc86b66757
         name: "An assertion that is the same at both sides is not reviewed."
+  - key: 01a2bdcb-8507-7735-8b6c-e7d4a07cb82e
+    statement:
+      form: optional
+      where: "a base is given"
+      system: "the review packer"
+      shall: "name each of `spec/lint.yaml` and `spec/berth.yaml` that was added, changed or removed since the base."
+    body: "Neither file holds an assertion, so a change to one of them alone makes no unit. The packet names the file, and the reviewer reads what changed in it from the file itself."
+    criteria:
+      - key: 01a2bdcb-8507-7735-8b6c-e7d511cdd393
+        name: "A file that only the tree holds is `added`."
+      - key: 01a2bdcb-8507-7735-8b6c-e7d67743c93f
+        name: "A file that only the base holds is `removed`."
+      - key: 01a2bdcb-8507-7735-8b6c-e7d72805c484
+        name: "A file whose text differs from the base's is `changed`."
+      - key: 01a2bdcb-8507-7735-8b6c-e7d85ae67fa5
+        name: "A file whose text is the base's is not named."
+      - key: 01a2bdcb-8507-7735-8b6c-e7d99215f724
+        name: "Each page of a packet names every such file."
+      - key: 01a2bdcb-8507-7735-8b6c-e7da2bcd318b
+        name: "Each such file is named whichever node is given."
   - key: 01a154b0-f757-7647-acce-6bfdc47fe57b
     statement:
       form: optional

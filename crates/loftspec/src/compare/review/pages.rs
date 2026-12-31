@@ -11,16 +11,18 @@ use serde_json::Value;
 use super::json::Render;
 use super::{Unkeyed, pack};
 use crate::codec::Sites;
+use crate::compare::diff::{FileDifference, file_changes};
 use crate::ids::NodeId;
 use crate::inspect::check::{Placed, conflicted};
-use crate::model::document::Document;
+use crate::model::document::{Companions, Document};
 
-/// A version as the review packer is given it: the document, and where its keys are written,
-/// which is empty for a document that no tree holds.
+/// A version as the review packer is given it: the document, where its keys are written, which is
+/// empty for a document that no tree holds, and the texts of the files its tree holds beside it.
 #[derive(Debug, Clone, Copy)]
 pub struct Version<'a> {
     pub document: &'a Document,
     pub sites: &'a Sites,
+    pub companions: Companions<&'a str>,
 }
 
 /// A unit's JSON on its page, and the characters of its compact JSON, which a unit marked
@@ -34,6 +36,9 @@ pub struct PagedUnit {
 /// The page asked for, its number counted from 1, and the number of pages, one at least.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Page {
+    /// Each file beside the document that differs from the base's, the same on every page and
+    /// whichever node is given: neither holds an assertion, so none is a unit.
+    pub files: Vec<FileDifference>,
     pub units: Vec<PagedUnit>,
     pub number: usize,
     pub of: usize,
@@ -76,7 +81,15 @@ pub fn page(
     if number > of {
         return Err(Refused::PastLast { of });
     }
-    Ok(Page { units, number, of })
+    let files = base.map_or_else(Vec::new, |base| {
+        file_changes(base.companions, tree.companions)
+    });
+    Ok(Page {
+        files,
+        units,
+        number,
+        of,
+    })
 }
 
 /// Whole units into pages, page `number` of them kept, with the number of pages: each page takes

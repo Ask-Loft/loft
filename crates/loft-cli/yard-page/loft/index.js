@@ -110,8 +110,19 @@ export function slotted(node, mark = null) {
   return node.label || !node.kind || !(node.kind in KIND_NAMES) ? named(node, mark) : [slot(node.kind), named(node, mark)];
 }
 
-/** The chip of each change a node can have gone through, as Loft Web draws them. @type {Record<string, string>} */
-export const CHANGE_TONES = { added: 'new', changed: 'changed', removed: 'removed' };
+/** The color of each change a node can have gone through, as Loft Web draws them. @type {Record<string, string>} */
+const CHANGE_TONES = { added: 'new', changed: 'changed', removed: 'removed' };
+
+/**
+ * A change as a report records it, in a chip of its color, by the word `words` gives for it or else
+ * by its own. One this page does not know, as a later `loft` may record, keeps its own word and has
+ * no color.
+ * @param {string} change
+ * @param {Record<string, string>} [words]
+ */
+export function changeChip(change, words = {}) {
+  return chip(Object.hasOwn(words, change) ? words[change] : change, Object.hasOwn(CHANGE_TONES, change) ? CHANGE_TONES[change] : 'plain');
+}
 
 /**
  * A node in a list of changes: how it changed, its kind, its label or the slot for one, and its
@@ -120,7 +131,20 @@ export const CHANGE_TONES = { added: 'new', changed: 'changed', removed: 'remove
  */
 export function changeItem(node) {
   const kind = node.kind === 'document' ? 'other document' : node.kind;
-  return h('li', {}, chip(node.change, CHANGE_TONES[node.change]), ' ', h('span', { class: 'kind' }, kind), ' ', node.change === 'removed' ? named(node) : slotted(node));
+  return h('li', {}, changeChip(node.change), ' ', h('span', { class: 'kind' }, kind), ' ', node.change === 'removed' ? named(node) : slotted(node));
+}
+
+/** @typedef {{ path: string, change: string }} ChangedFile */
+
+/**
+ * The files that hold no node, the lint configuration and the monitoring declaration, where a change
+ * adds, changes or removes them: each by its path, after its change as `mark` draws it. None where
+ * neither changed, or where the report was recorded before it listed them.
+ * @param {ChangedFile[]} [files]
+ * @param {(file: ChangedFile) => HTMLElement | null} [mark]
+ */
+export function fileList(files = [], mark = ({ change }) => changeChip(change)) {
+  return files.length ? h('ul', { class: 'changed-files' }, files.map((file) => h('li', {}, mark(file), ' ', h('code', {}, file.path)))) : null;
 }
 
 

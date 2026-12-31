@@ -61,6 +61,7 @@ fn each_entry_point_is_public_and_takes_only_what_is_held_in_memory() {
     let tree = review::Version {
         document: &document,
         sites: &none,
+        companions: Companions::default(),
     };
     assert!(page(tree, None, None, 1000, NonZeroUsize::MIN).is_ok());
     let unheld: NodeId = FeatureId::new(key(1)).into();

@@ -5,6 +5,7 @@
 
 mod constraints;
 mod documents;
+mod files;
 mod impact;
 mod placement;
 mod reports;

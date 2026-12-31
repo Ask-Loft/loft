@@ -263,6 +263,7 @@ export function delivered() {
       stateRoot: 'f00dfeed0123456789',
       commit: 'c0ffee0123456789',
       unchanged: false,
+      files: [],
       counts: [
         { kind: 'feature', added: 1, changed: 0, removed: 0 },
         { kind: 'criterion', added: 2, changed: 1, removed: 1 },

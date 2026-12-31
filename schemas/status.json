@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "loft-status-3.json",
-  "title": "The result of `loft status --format json`, version 3",
+  "$id": "loft-status-4.json",
+  "title": "The result of `loft status --format json`, version 4",
   "oneOf": [
     {
       "type": "object",
@@ -15,7 +15,7 @@
       ],
       "properties": {
         "schema": {
-          "const": "loft-status/3"
+          "const": "loft-status/4"
         },
         "outcome": {
           "const": "reported"
@@ -54,7 +54,7 @@
       ],
       "properties": {
         "schema": {
-          "const": "loft-status/3"
+          "const": "loft-status/4"
         },
         "outcome": {
           "const": "error"
@@ -139,6 +139,7 @@
       "required": [
         "revision",
         "commit",
+        "files",
         "added",
         "changed",
         "removed"
@@ -149,6 +150,13 @@
         },
         "commit": {
           "type": "string"
+        },
+        "files": {
+          "description": "Each of `spec/lint.yaml` and `spec/berth.yaml` added, changed or removed since the base; no node or decision lists a change to them",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/file"
+          }
         },
         "added": {
           "type": "array",
@@ -167,6 +175,26 @@
           "items": {
             "$ref": "#/$defs/node"
           }
+        }
+      }
+    },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "change"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "change": {
+          "enum": [
+            "added",
+            "changed",
+            "removed"
+          ]
         }
       }
     },
