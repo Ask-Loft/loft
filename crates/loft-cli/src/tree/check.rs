@@ -23,7 +23,7 @@ use crate::out::outln;
 use crate::stop::{self, Stop};
 
 /// The schema `--format json` writes to, by name and version (RQ-156).
-const SCHEMA: &str = "loft-check/3";
+const SCHEMA: &str = "loft-check/4";
 
 const FAILED: &str = "failed";
 pub const PASSED: &str = "passed";

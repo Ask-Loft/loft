@@ -23,6 +23,7 @@ fn finding(subjects: Vec<Subject>) -> Finding {
     Finding {
         rule: RuleId::Lq008,
         severity: Severity::Info,
+        site: None,
         subjects,
         term: None,
         body_line: None,

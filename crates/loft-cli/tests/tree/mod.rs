@@ -3,6 +3,7 @@
 
 mod check;
 mod check_baseline;
+mod check_monitoring;
 mod find;
 mod fmt;
 mod import;

@@ -4,10 +4,10 @@
 use loftspec::base::content::attributes::Boundary;
 use loftspec::canonical::canonical_bytes;
 use loftspec::codec;
-use loftspec::codec::{Problem, Sites};
+use loftspec::codec::Problem;
 use loftspec::identity::Key;
 use loftspec::ids::{ComponentId, ConstraintId};
-use loftspec::inspect::lint::{LintConfig, RuleId, lint};
+use loftspec::inspect::lint::RuleId;
 use loftspec::interop::render::render;
 use loftspec::model::boundary::Boundaries;
 use loftspec::model::document::Document;
@@ -16,6 +16,7 @@ use loftspec::model::tree::{Constraint, Details};
 use loftspec::model::validate::{ValidationError, validate};
 
 use crate::common;
+use crate::common::check::lint::{self, keys_of};
 use crate::common::text::{COMPONENT, edited, files, text};
 use crate::common::{key, small_document};
 
@@ -144,11 +145,7 @@ fn external_beneath_external_raises_no_error() {
 // The obligation rules.
 
 fn findings(document: &Document, rule: RuleId) -> Vec<Vec<Key>> {
-    lint(document, &Sites::default(), &LintConfig::default())
-        .into_iter()
-        .filter(|finding| finding.rule == rule)
-        .map(|finding| finding.subjects.iter().map(|subject| subject.key).collect())
-        .collect()
+    keys_of(&lint::findings(document), rule)
 }
 
 #[test]

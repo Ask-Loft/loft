@@ -35,6 +35,7 @@ raises its rule, and no other rule at warning.
 - Rules of the writing craft
 - Rules of decision history
 - Rules of Interfaces
+- Rules of monitoring bindings
 - Rules of the term report
 
 ## Errors
@@ -83,6 +84,20 @@ body: "Where notes are kept."
 constraints:
   - name: "The note store shall keep each note on the device."
     verificationFate: proved
+qualityAttributes:
+  - key: 00000000-0000-7000-8000-000000000102
+    name: "Saving a note completes within 200 milliseconds at the 95th percentile."
+    qaKind: latency
+    qualityTarget:
+      metric: "save.wall-time"
+      band:
+        kind: at_most
+        upper: "200"
+      unit: "ms"
+      aggregation: p95
+      scenario: "saving one note"
+      environment: "a phone in use"
+    verificationFate: monitored
 ```
 
 ```yaml path=spec/products/notes/writing/write-a-note.yaml
@@ -601,6 +616,38 @@ requirements:
       shall: "list every kept note."
     criteria:
       - name: "Each kept note is listed once."
+```
+
+## Rules of monitoring bindings
+
+A monitoring binding of `spec/berth.yaml` says how events become one number for a Quality
+Attribute, as `format.md` says. One that these rules report does not apply: it reads no events, so
+the promise it was written for goes unmeasured. A finding stands at the line of the file to put
+right, not at a node's; its `term` is the name of the binding, and its subject the key that
+`qualityAttribute` gives. A suppression with that key silences the rule for every binding of the
+Quality Attribute. None refuses a publish, and a monitored Quality Attribute that no binding reads
+is no finding.
+
+| Rule | Default | Reports | Usual fix |
+|---|---|---|---|
+| `V2-015` | warning | A `qualityAttribute` that is the key of no Quality Attribute of the document, or of one that takes no binding: its `verificationFate` is not `monitored`, or its `aggregation` is `single` | Give the key that `loft find` prints for the Quality Attribute. Where it takes no binding, set its `verificationFate` to `monitored` and choose an aggregation that many events give, or remove the binding |
+
+The key below is the Note store's own, not its Quality Attribute's.
+
+```yaml rule=V2-015 path=spec/berth.yaml
+sources:
+  - name: notes-app
+events:
+  - name: note_saved
+    measures:
+      - name: duration_ms
+bindings:
+  - name: time_to_save
+    qualityAttribute: 00000000-0000-7000-8000-000000000101
+    event: note_saved
+    reading: p95
+    measure: duration_ms
+    window: 24h
 ```
 
 ## Rules of the term report

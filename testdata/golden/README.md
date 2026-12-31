@@ -198,7 +198,8 @@ rule's `enabled` and `severity`, the lexicons of `LQ-001`..`LQ-005` as `replace`
 `LQ-005` conjunction threshold, and the `LQ-008` minimum token count and similarity threshold.
 A tree without `spec/lint.yaml` is linted as if it held this file. The Interface rules `V2-012`
 and `V2-013` joined it with Interfaces, a deliberate change of the defaults: a tree that holds no
-Interface raises neither. `rules` and `suppressions` are
+Interface raises neither. The rules of monitoring bindings, from `V2-015`, joined it the same way:
+a tree without `spec/berth.yaml` raises none of them. `rules` and `suppressions` are
 lists of records: a rule's record names it in `rule`; a suppression names `rule`, `key` and a
 non-blank `reason`.
 

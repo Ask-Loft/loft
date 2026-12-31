@@ -3896,7 +3896,7 @@ links:
         body: b8208d4241bb9be9491e9ddf02a62e434bff78498e1664fc6459a637f107c2d2
       - file: "crates/loftspec/tests/check/lint/mod.rs"
         name: "findings_are_ordered_by_path_line_column_rule_and_keys_and_stable"
-        body: 085a0e6bfa1bdbfb0219e42638b5ab9e3d0d20f080aed91ec755ce691417bcf8
+        body: 8964c54cc65613c89c1e2112d2168a66cbeca4df05cf805b334b5c5b8128bfc0
       - file: "crates/loft-cli/tests/project/skill/mod.rs"
         name: "each_wrong_example_raises_its_rule_and_no_other_warning"
         body: 946460c4e32039e58dc8e6c2f4ee99caee4709c7cba9bf553184f564267af0cc
@@ -7412,43 +7412,61 @@ links:
     tests:
       - file: "crates/loftspec/tests/check/lint/mod.rs"
         name: "a_finding_carries_rule_severity_keys_path_line_and_column"
-        body: a1978a6bcd36fe1e2267353dcdf49798f44e2bcc932e7fff175ba280f196739c
+        body: 9c1e7b13d72238a31ae636d1734a77d04cd338431447ff11bf849b31c734abe2
   - node: f761e2ba-58c8-4c4e-a5e9-d744a3dbe95d
     reviewed: 693a34cec064e8290aa76361bd804b3e1b0298fcc67753d00d9e1772862c1665
     tests:
       - file: "crates/loftspec/tests/check/lint/mod.rs"
         name: "a_finding_carries_rule_severity_keys_path_line_and_column"
-        body: a1978a6bcd36fe1e2267353dcdf49798f44e2bcc932e7fff175ba280f196739c
+        body: 9c1e7b13d72238a31ae636d1734a77d04cd338431447ff11bf849b31c734abe2
   - node: 13a04199-3ad9-4ba9-b93d-26673d27efe6
     reviewed: 044a51ee1aa9c522a371e1223020adefbc193af8ac7326823efd4c200880940e
     tests:
       - file: "crates/loftspec/tests/check/lint/mod.rs"
         name: "a_finding_carries_rule_severity_keys_path_line_and_column"
-        body: a1978a6bcd36fe1e2267353dcdf49798f44e2bcc932e7fff175ba280f196739c
+        body: 9c1e7b13d72238a31ae636d1734a77d04cd338431447ff11bf849b31c734abe2
   - node: b1cb67a4-1115-475f-8397-4335ece00141
     reviewed: f9b00b326821d74b775a15ef9a7a548e5ab0e0561a297a1713ed4c33780de6cf
     tests:
       - file: "crates/loftspec/tests/check/lint/mod.rs"
         name: "a_finding_carries_rule_severity_keys_path_line_and_column"
-        body: a1978a6bcd36fe1e2267353dcdf49798f44e2bcc932e7fff175ba280f196739c
+        body: 9c1e7b13d72238a31ae636d1734a77d04cd338431447ff11bf849b31c734abe2
   - node: d22eae7d-d2eb-4ee2-a4e3-d3b80d1a7de1
     reviewed: 5404fd97821b7b72c9903ed5241d892bf68da6b709f8e844b4453d26bc82803f
     tests:
       - file: "crates/loftspec/tests/check/lint/mod.rs"
         name: "a_finding_carries_rule_severity_keys_path_line_and_column"
-        body: a1978a6bcd36fe1e2267353dcdf49798f44e2bcc932e7fff175ba280f196739c
+        body: 9c1e7b13d72238a31ae636d1734a77d04cd338431447ff11bf849b31c734abe2
+  - node: 01a2c7d9-bb46-70cc-b54f-4da590bc4fa2
+    reviewed: 6f3701dc04faf746a9b5839f2a9711e4f6de2a8a76f8913ea3f0cab3b7660cd9
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/findings.rs"
+        name: "a_finding_stands_in_a_report_at_its_own_line_before_the_place_of_its_quality_attribute"
+        body: 426baec81cde4411a4616e9d3551575affcaa992f262fd6d207d75c03483086c
+      - file: "crates/loft-cli/tests/tree/check_monitoring.rs"
+        name: "a_fault_of_a_binding_stands_in_json_at_its_own_line_beside_that_of_its_quality_attribute"
+        body: ede175c70b76f73d75bdb3fd8585ba529845a203c289d35598a649e93e5b8894
   - node: 6b8845ec-2d3e-4793-b21b-bfb03c1f23b8
     reviewed: 5d758229cd182b2481addf46dbc3e8697a834249dd7e257ba25e66fc804bc78e
     tests:
       - file: "crates/loftspec/tests/check/lint/mod.rs"
         name: "findings_are_ordered_by_path_line_column_rule_and_keys_and_stable"
-        body: 085a0e6bfa1bdbfb0219e42638b5ab9e3d0d20f080aed91ec755ce691417bcf8
+        body: 8964c54cc65613c89c1e2112d2168a66cbeca4df05cf805b334b5c5b8128bfc0
+  - node: 01a2c7e7-03d4-7624-b1fc-d272c68d330f
+    reviewed: 007532c352a2e310fe544e2e0138fd51706befea20f80ec55512a6c94b567b7b
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/findings.rs"
+        name: "findings_of_one_declaration_are_ordered_by_line"
+        body: 458ec6557dcc18cf829330182fdea769c7a708c025ac0baa0d6ad586499d977b
+      - file: "crates/loftspec/tests/monitoring/lint/findings.rs"
+        name: "a_finding_stands_in_a_report_at_its_own_line_before_the_place_of_its_quality_attribute"
+        body: 426baec81cde4411a4616e9d3551575affcaa992f262fd6d207d75c03483086c
   - node: 5d1fb070-cd33-4b8f-8d79-ce80c4bf40a2
     reviewed: c41d0c50a938f8a8adfda9ac674d8f30aa3986bf3dc181e3530928413ba44fd7
     tests:
       - file: "crates/loftspec/tests/check/lint/mod.rs"
         name: "findings_are_ordered_by_path_line_column_rule_and_keys_and_stable"
-        body: 085a0e6bfa1bdbfb0219e42638b5ab9e3d0d20f080aed91ec755ce691417bcf8
+        body: 8964c54cc65613c89c1e2112d2168a66cbeca4df05cf805b334b5c5b8128bfc0
   - node: 418741da-1f21-4b99-b1d1-d01694b2c0e4
     reviewed: 0f2dc4adfab2b4469a18315cdf39bb035a2acf28b8f1173b3456277f316a2005
     tests:
@@ -8084,13 +8102,118 @@ links:
         body: 6f7e4ac9cadd9ceb0227350e595737fd5724c71f63be2ddc0ec3b82268528fc3
       - file: "crates/loftspec/tests/check/baseline.rs"
         name: "the_linter_against_a_base_judges_the_base_under_the_configuration_it_is_given"
-        body: 6262463eb39fc0146270309a6a524d933463ef83351f7412cf1483f2626cdd98
+        body: 86b7c7b4cbd3c0da45bac2c4edbf49fe8b33eabd25fbcbacf8d522dd8368aa5a
   - node: 01a156a9-2bee-7416-a139-2357c875ebc0
     reviewed: fbc6dcd031cbe900241d08793f9a90df5fb86b4e8be73748ec91b4d3e8a9501b
     tests:
       - file: "crates/loftspec/tests/check/baseline.rs"
         name: "the_linter_against_a_base_takes_the_tree_and_the_base_as_documents_in_memory"
-        body: 6ba1e5c34416a2761fd4e5b3b8ec5a0676b65542ab6f0e7fa5a6e26455e33010
+        body: 0913a70cec17b59f1f5b8937538fcd9c59092b8883ba1b85baf60ef50cabd4fd
+  - node: 01a2c7d9-bb46-70cc-b54f-4da4e6c69f7b
+    reviewed: 1adada2d480db0f913067be81fbbd6142e8e9ec7b9b459984de0c7978256dd6f
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/findings.rs"
+        name: "each_side_of_a_comparison_judges_its_declaration_by_its_own_document"
+        body: 6a720e0273acfe63bb9650cb12ef02a4b644c6163cdd923c3d400f1dde7fcb53
+  - node: 01a2c7e7-03d4-7624-b1fc-d275e66c374f
+    reviewed: 73f2c53bdc29e268abd5ab679ddbdfcef6ffeaa967d6301b67cb6552f5e5ac2d
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/attributes.rs"
+        name: "a_binding_that_gives_a_key_of_no_node_is_reported_at_the_key"
+        body: a455012479a570c81f673037fcbf68e5ff8298ffee4f7348db6f7600fbb85183
+      - file: "crates/loftspec/tests/monitoring/lint/attributes.rs"
+        name: "a_binding_that_gives_the_key_of_another_kind_of_node_is_told_the_kind"
+        body: ee31c53ac68eaf612799224c1e60f6760edbee1d50fdead7f75723b7a72b7c89
+      - file: "crates/loftspec/tests/monitoring/lint/attributes.rs"
+        name: "a_binding_to_a_quality_attribute_in_a_copy_of_another_documents_interface_is_reported"
+        body: 4e817a89d788a0988184d82bf99c076aac7a52b6cd7144c9f0505d5ad1809237
+  - node: 01a2c7e7-03d4-7624-b1fc-d27694f15792
+    reviewed: 78c013469956676c7652276cc9815fc279e5a4461e9636f11fb1a4e40b4641c0
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/attributes.rs"
+        name: "a_binding_to_a_quality_attribute_that_is_not_monitored_is_reported_with_its_fate"
+        body: 16994f728cd50cf152b5efaacf6dde9349a16ad17500e04b17c89e53d04a7413
+  - node: 01a2c7e7-03d4-7624-b1fc-d277f2e976f0
+    reviewed: 12e35c1c750395288703f415d43ca90f032519804733c33ef49a4a752be7e0e8
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/attributes.rs"
+        name: "a_binding_to_a_quality_attribute_aggregated_as_single_is_reported"
+        body: 5a7cff0319354a570ef5fa460fabf039ca6765fbbc8b24959c8f508f70a30def
+  - node: 01a2c7e7-03d4-7624-b1fc-d278d9ad4cd5
+    reviewed: 64714dd2c0d8630d76bacdf0806734642e0bd03694ec36e4642c825b89c58161
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/attributes.rs"
+        name: "a_quality_attribute_that_takes_none_for_two_reasons_raises_one_finding_that_gives_both"
+        body: ca697c7e5298452a73e0e5d76a74eb3432814579ecf5311374e2b3f2843b33b9
+  - node: 01a2c848-0946-73c9-83d6-9e2b5e35c8ba
+    reviewed: f454738e0005c45e83bdc9a4f5b2f29ef207bb2a68c9246efa1d230d502c27eb
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/attributes.rs"
+        name: "a_quality_attribute_that_takes_none_for_two_reasons_raises_one_finding_that_gives_both"
+        body: ca697c7e5298452a73e0e5d76a74eb3432814579ecf5311374e2b3f2843b33b9
+      - file: "crates/loftspec/tests/monitoring/lint/attributes.rs"
+        name: "a_binding_to_a_quality_attribute_that_is_not_monitored_is_reported_with_its_fate"
+        body: 16994f728cd50cf152b5efaacf6dde9349a16ad17500e04b17c89e53d04a7413
+  - node: 01a2c7e7-03d4-7624-b1fc-d2790fcab3a3
+    reviewed: 7541196df6ddced3bbfb3877e32b44c2b08eb24d95b85581ef45d45b5d59a99a
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/mod.rs"
+        name: "a_declaration_whose_every_binding_applies_raises_no_finding"
+        body: 1b71186b515df609163d5c3874afcac7a4d6949eecfa3322474be4194032ee56
+  - node: 01a2c7e7-03d4-7624-b1fc-d27a0a72eb76
+    reviewed: d129f549680739224cb2b522ea552b70f21753218307bb7b56c4c275e4c18988
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/attributes.rs"
+        name: "a_monitored_quality_attribute_that_no_binding_reads_raises_no_finding"
+        body: 2848229bfb0bbdcb97de9293db5e7fab686e8d9cb358a8d2052a4f0095aaa776
+  - node: 01a2c7e7-03d4-7624-b1fc-d27b04d0e1fd
+    reviewed: c020d21a47dc1212552e407f92c984250503a873784ec5bc75e6234df4b1f4b0
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/attributes.rs"
+        name: "a_binding_to_a_quality_attribute_that_takes_none_is_a_warning_by_default"
+        body: 13cd46a440a82d37f5557aaa18978bebd9ba1b75cf59797c15c17e6201cdcd98
+  - node: 01a2c7e7-03d4-7624-b1fc-d2a16028df14
+    reviewed: aee0e00ea29ef3bc0417216fca0c78679ac592545a51b6e7617e66dc1c82c401
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/attributes.rs"
+        name: "a_binding_that_gives_a_key_of_no_node_is_reported_at_the_key"
+        body: a455012479a570c81f673037fcbf68e5ff8298ffee4f7348db6f7600fbb85183
+  - node: 01a2c7e7-03d5-7777-973a-084344bef544
+    reviewed: a3737023455e9a0566fc2fccaa5ca37288f7b2b9cefe1703bb5a68e7ec668c89
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/findings.rs"
+        name: "a_finding_carries_the_name_of_its_binding_and_the_key_that_the_binding_gives"
+        body: e423b3a1f4b7d47b5a60936d9c7d3536d64eeded418d573660e5c36f5f273021
+  - node: 01a2c7e7-03d5-7777-973a-0844ad089acf
+    reviewed: 8bcf884938432f859061cdf1642103815c77c12645aeaec27d58330369ffcbd1
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/findings.rs"
+        name: "a_finding_carries_the_name_of_its_binding_and_the_key_that_the_binding_gives"
+        body: e423b3a1f4b7d47b5a60936d9c7d3536d64eeded418d573660e5c36f5f273021
+  - node: 01a2c7e7-03d5-7777-973a-0845dc78ae33
+    reviewed: 487ccf81a1a16f2c8199dc6c129d56ad2e84f09b676118944cc770b63cfd1fff
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/findings.rs"
+        name: "a_fault_of_one_binding_is_introduced_beside_the_same_fault_of_another"
+        body: 5bce6b813d19aa983e3f0310fdcfa1add3d7f83dc8de95b350cd52cdceb64770
+  - node: 01a2c7e7-03d5-7777-973a-08464258ba07
+    reviewed: 3b982ef76b78ed9eb6ec8aea000b3bf9b31e2b8daeb9fac28d27e6a2f4c1c808
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/findings.rs"
+        name: "a_suppression_for_the_key_that_a_binding_gives_drops_its_finding"
+        body: a8007a75796992cab2eab5bd02aac292a188673769b153d06e9d5452234cf063
+  - node: 01a2c7e7-03d5-7777-973a-08488a8d6c99
+    reviewed: 037f2b0cc6d175c285be8b2d79820d85034161166c3f2add8afc959314e77d0c
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/findings.rs"
+        name: "a_tree_whose_bindings_raise_findings_is_valid_and_is_published"
+        body: 988551531f845a2e31fd1e0b3487e5ab0fe410838f2530c893ad9e80db1cb19c
+  - node: 01a2c7e7-03d5-7777-973a-08495f24b6bc
+    reviewed: b21b59587ccefa86f953bee4abb557d92c7f6c0449a885037df6458c21466bb0
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/findings.rs"
+        name: "a_tree_whose_bindings_raise_findings_is_valid_and_is_published"
+        body: 988551531f845a2e31fd1e0b3487e5ab0fe410838f2530c893ad9e80db1cb19c
   - node: b2ee5722-bf7f-4ecf-81dc-ae89f54def58
     reviewed: fbdc40484ac341f30ac4a3014ad6480c0c99941c908614052610bc1b84457097
     tests:
@@ -13968,9 +14091,6 @@ links:
   - node: 01a2bbfe-dde1-76cf-8d95-9118944e723a
     reviewed: 39e854d5b391e382088bfde85ec6c9fc252740a92e1e335326ce2a11115857d5
     unverified: "Nothing in this repository evaluates events, so no test here can see what a monitoring binding makes of them."
-  - node: 01a2c1b4-a5c5-75af-80d9-723ef0ef9231
-    reviewed: e793a3a8c3eef871cb9544c5f53656780a5f729c0f4022ede8e8ace32f3f8327
-    unverified: "Nothing in this repository evaluates events, so no test here can see what a monitoring binding makes of them."
   - node: 01a2c1b4-a5c5-75af-80d9-723f3b23d289
     reviewed: 36651c934767b3049b5b6440e2119058209afbffd0e1a54e364837cf6c1567e5
     tests:
@@ -14306,7 +14426,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/monitoring/tree.rs"
         name: "a_tree_reads_into_the_same_document_with_a_declaration_as_without_it"
-        body: 366c61a9e8919598b128cce6172d75cbf564c980dfbdf1c16a72f41ef708377e
+        body: 409674a324458aab0d7e7439adb859b4955ee0ab9b1fb7e82745226033f00bde
   - node: 01a2bbfa-c1d6-73ab-811b-539232bf43c0
     reviewed: 58bb475c2bb1430ef3ca18c8bbfc5e865f569da239bdc1cf1e15fa779ba94176
     tests:
@@ -14862,6 +14982,69 @@ links:
       - file: "crates/loft-cli/tests/connect/publish/connected.rs"
         name: "a_monitoring_declaration_added_since_the_lock_is_sent_and_the_returned_lock_pins_it"
         body: faaad39baa0127540496eccf44e692d3cdec46b76670528bf119484c1ec25fee
+  - node: 01a2c7e7-03d3-76cd-a87f-2798a0aac6af
+    reviewed: 72192466bf997fb2f2557f04fa34f8c36ca61170e134df662618be9e70f9b8e3
+    unverified: "Nothing in this repository evaluates events, so no test here can see what a monitoring binding makes of them."
+  - node: 01a2c7e7-03d3-76cd-a87f-27996c24a9ed
+    reviewed: 0087c14d2b7604da0d7eb850547d09addb4e670348898fe31df174b887d8831d
+    unverified: "Nothing in this repository evaluates events, so no test here can see what a monitoring binding makes of them."
+  - node: 01a2c7e7-03d3-76cd-a87f-279a7de87f20
+    reviewed: 31e89617a399edde0bb9b13f5772aee6c5250a7aa3db9365f785fd3fa364101c
+    unverified: "Nothing in this repository evaluates events, so no test here can see what a monitoring binding makes of them."
+  - node: 01a2c7e7-03d3-76cd-a87f-279b315bb35d
+    reviewed: 1e9058e77791ecf3c9b827eeed18a00490d6550b5fb7645c0739076dd386bf4e
+    unverified: "Nothing in this repository evaluates events, so no test here can see what a monitoring binding makes of them."
+  - node: 01a2c7e7-03d4-7624-b1fc-d24766cd365b
+    reviewed: a3fb68db2c35d295f9caca757f90b7608be5370313181b053a47ae426485b8ff
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/mod.rs"
+        name: "a_declaration_whose_every_binding_applies_raises_no_finding"
+        body: 1b71186b515df609163d5c3874afcac7a4d6949eecfa3322474be4194032ee56
+  - node: 01a2c7e7-03d4-7624-b1fc-d248e3abfff3
+    reviewed: 99e8ef7a7498580efa935eb1dbe0ddbc70feac19b7722cb78cab9ff40a12ad2d
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/attributes.rs"
+        name: "a_binding_that_gives_a_key_of_no_node_is_reported_at_the_key"
+        body: a455012479a570c81f673037fcbf68e5ff8298ffee4f7348db6f7600fbb85183
+  - node: 01a2c7e7-03d4-7624-b1fc-d2495ba1f40e
+    reviewed: 2fd53c0eca7e160fe6906feb582b147c61660040edcd8db13ecab670ef82130f
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/attributes.rs"
+        name: "a_binding_that_gives_the_key_of_another_kind_of_node_is_told_the_kind"
+        body: ee31c53ac68eaf612799224c1e60f6760edbee1d50fdead7f75723b7a72b7c89
+  - node: 01a2c7e7-03d4-7624-b1fc-d24a46f617b8
+    reviewed: 63b37115632eecaabbf43eb9b2a7eb0f1fe8121b8d22c0191c41d7a8683241a7
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/attributes.rs"
+        name: "a_binding_to_a_quality_attribute_in_a_copy_of_another_documents_interface_is_reported"
+        body: 4e817a89d788a0988184d82bf99c076aac7a52b6cd7144c9f0505d5ad1809237
+  - node: 01a2c7e7-03d4-7624-b1fc-d24b33e8b558
+    reviewed: 8af5da27ea5d9f14c2b943d60cf166946fa9d479601f6633675beebd70d2d76f
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/attributes.rs"
+        name: "a_binding_to_a_quality_attribute_that_is_not_monitored_is_reported_with_its_fate"
+        body: 16994f728cd50cf152b5efaacf6dde9349a16ad17500e04b17c89e53d04a7413
+  - node: 01a2c7e7-03d4-7624-b1fc-d24c45b84754
+    reviewed: 484df06477a3620ec40ce42e6a844b6da2a2d1c47f5e99fe99593ab490be77b7
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/attributes.rs"
+        name: "a_binding_to_a_quality_attribute_that_is_not_monitored_is_reported_with_its_fate"
+        body: 16994f728cd50cf152b5efaacf6dde9349a16ad17500e04b17c89e53d04a7413
+  - node: 01a2c7e7-03d4-7624-b1fc-d24d6feb0bf3
+    reviewed: 2b31b3f52f34857f9880c82406013a4aab808c3cd436581215346498d54073cd
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/attributes.rs"
+        name: "a_binding_to_a_quality_attribute_that_is_not_monitored_is_reported_with_its_fate"
+        body: 16994f728cd50cf152b5efaacf6dde9349a16ad17500e04b17c89e53d04a7413
+  - node: 01a2c7e7-03d4-7624-b1fc-d24e970415fa
+    reviewed: 7ba2f59f1d96c0a0041ca4eaeed7dc7c2cdcadfdb4576d5a6a85e32a92876ff0
+    tests:
+      - file: "crates/loftspec/tests/monitoring/lint/attributes.rs"
+        name: "a_binding_to_a_quality_attribute_aggregated_as_single_is_reported"
+        body: 5a7cff0319354a570ef5fa460fabf039ca6765fbbc8b24959c8f508f70a30def
+  - node: 01a2c1b4-a5c5-75af-80d9-723ef0ef9231
+    reviewed: e793a3a8c3eef871cb9544c5f53656780a5f729c0f4022ede8e8ace32f3f8327
+    unverified: "Nothing in this repository evaluates events, so no test here can see what a monitoring binding makes of them."
   - node: 01a1d600-053b-77ad-8132-b98169820900
     reviewed: 1eec5b8a9c4f69a36e631d989dad171ef286f3412d790558be031843502542ce
     tests:
@@ -15309,6 +15492,12 @@ links:
       - file: "crates/loftspec/tests/check/baseline.rs"
         name: "the_base_is_linted_under_the_working_tree_s_configuration"
         body: 6f7e4ac9cadd9ceb0227350e595737fd5724c71f63be2ddc0ec3b82268528fc3
+  - node: 01a2c7d9-bb43-76d2-8540-ab4b1c6ca889
+    reviewed: 964343faf0edc8391709468298cb344f66c29258b63c4b927497a8a3c6985d66
+    tests:
+      - file: "crates/loft-cli/tests/tree/check_monitoring.rs"
+        name: "each_tree_s_declaration_is_judged_by_the_quality_attributes_of_that_tree"
+        body: ff54d479b1f448580afd49c0ca4310759d6e6bd5b329fae31c7a84739b997c80
   - node: 01a154a3-4f92-72c0-97ef-635820cd8e8b
     reviewed: ca832a91423f3502c0fcf003fa5c3f171a23a2abbe384b92bec4f3abb7fdd8bd
     tests:
@@ -22391,7 +22580,7 @@ links:
         body: 56651fb6df71e6096ded0c2444af9c9358b308fb32a64cc1432305c7e1177216
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: 96ef8c8e855bd88d6eb280dea3fcd06994792e2b66de9a7d601f52d5d6b47435
   - node: 01a156a9-87a5-7158-a2c2-dc751b135291
     reviewed: 500d1821392a2705c00e99ffe0ca6377145602fcc95823092a292238bef81984
     tests:
@@ -22400,7 +22589,7 @@ links:
         body: 56651fb6df71e6096ded0c2444af9c9358b308fb32a64cc1432305c7e1177216
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: 96ef8c8e855bd88d6eb280dea3fcd06994792e2b66de9a7d601f52d5d6b47435
   - node: 01a156a9-87a5-7158-a2c2-dc778d84f5a2
     reviewed: 0770b253c2abbc732faf29a7e627300c4b1704c45ac97ddc2b874f5f1b18a2ea
     tests:
@@ -22409,7 +22598,7 @@ links:
         body: e7174593dea88dd0b17639f5444b585d426ce38e3b7a81896e34e6f8a6a67450
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: 96ef8c8e855bd88d6eb280dea3fcd06994792e2b66de9a7d601f52d5d6b47435
   - node: 01a156a9-87a5-7158-a2c2-dc78323e9d84
     reviewed: 2ad122d44984518bef2aee13516d2462e4929813a8ceb63ccda117962ffb6b1a
     tests:
@@ -22418,7 +22607,7 @@ links:
         body: e7174593dea88dd0b17639f5444b585d426ce38e3b7a81896e34e6f8a6a67450
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: 96ef8c8e855bd88d6eb280dea3fcd06994792e2b66de9a7d601f52d5d6b47435
   - node: 01a156a9-87a5-7158-a2c2-dc790bec316e
     reviewed: 1ad0ddc7db780175dbcb330cc6ffb24979ef4060c78ae630100732c18427ece7
     tests:
@@ -22430,19 +22619,25 @@ links:
     tests:
       - file: "crates/loftspec/tests/check/baseline.rs"
         name: "the_linter_against_a_base_takes_the_tree_and_the_base_as_documents_in_memory"
-        body: 6ba1e5c34416a2761fd4e5b3b8ec5a0676b65542ab6f0e7fa5a6e26455e33010
+        body: 0913a70cec17b59f1f5b8937538fcd9c59092b8883ba1b85baf60ef50cabd4fd
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: 96ef8c8e855bd88d6eb280dea3fcd06994792e2b66de9a7d601f52d5d6b47435
   - node: 01a156a9-87a5-7158-a2c2-dc7cdc541a30
     reviewed: a44548aa3640fc51f43ed700c805abfa69fb0d4ea1c925ec8c2704411c2abe15
     tests:
       - file: "crates/loftspec/tests/check/baseline.rs"
         name: "the_linter_against_a_base_takes_the_tree_and_the_base_as_documents_in_memory"
-        body: 6ba1e5c34416a2761fd4e5b3b8ec5a0676b65542ab6f0e7fa5a6e26455e33010
+        body: 0913a70cec17b59f1f5b8937538fcd9c59092b8883ba1b85baf60ef50cabd4fd
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: 96ef8c8e855bd88d6eb280dea3fcd06994792e2b66de9a7d601f52d5d6b47435
+  - node: 01a2c7d9-bb44-741f-b6f1-ec2c5988862d
+    reviewed: dae83caa110537bc5333dc8ad562d6d9333190c30f387611e2618ef1d48378fb
+    tests:
+      - file: "crates/loftspec/tests/entry_points.rs"
+        name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
+        body: 96ef8c8e855bd88d6eb280dea3fcd06994792e2b66de9a7d601f52d5d6b47435
   - node: 01a156a9-87a5-7158-a2c2-dc7e3034a82d
     reviewed: 36d2f011b6f4a5fea3780345fa36db73b395c0ba8a4e92fc43c280829a846825
     tests:
@@ -22451,7 +22646,7 @@ links:
         body: db6e387d7932429cad770229294fe1eacae45d94946f06b121b74c7b93ea95b3
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: 96ef8c8e855bd88d6eb280dea3fcd06994792e2b66de9a7d601f52d5d6b47435
   - node: 01a156a9-87a5-7158-a2c2-dc7fed214368
     reviewed: eb206b8d5607270de957dbb79f4c6289efa2e5ad6c6d205be46e3992a461edcd
     tests:
@@ -22463,7 +22658,7 @@ links:
         body: c6fd5d68b58b4345c7edf094847db3bf24b2d02a90a151e814c528a7ba06bb2d
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: 96ef8c8e855bd88d6eb280dea3fcd06994792e2b66de9a7d601f52d5d6b47435
   - node: 01a158d6-455e-70a9-83d3-66ac5cf5679d
     reviewed: bb3f49c1f0fd16e2477f98481cd9ab9c4e3b2d1e7ed8304400a0109c616ab046
     tests:
@@ -22478,7 +22673,7 @@ links:
         body: f5340990fcca2b44ca70c722dc2b797ae84bdaf380269dcfabafbda17984cc65
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: 96ef8c8e855bd88d6eb280dea3fcd06994792e2b66de9a7d601f52d5d6b47435
   - node: 01a158da-f4df-76ee-9125-8f45298d0785
     reviewed: 8383289f45d3433d596777d86b19ddfaa3040d77a48b19592b19842bf2eb6dbd
     tests:
@@ -22511,7 +22706,7 @@ links:
         body: 7e8c19cf2aa6c0c1e63255dd031d12115a4031b182098617a3ec5c27df86f015
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: 96ef8c8e855bd88d6eb280dea3fcd06994792e2b66de9a7d601f52d5d6b47435
   - node: 01a158da-f4df-76ee-9125-8f4b5b6c1d05
     reviewed: 9f11d9d636dc3bb04a069be0d40649cef99704c13a6e1e3f4529e8622725c33e
     tests:
@@ -22550,7 +22745,7 @@ links:
         body: f2084dabccc5bfdebee6e808ef358253037d4650b7fd92527f28f6a2be465f11
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: 96ef8c8e855bd88d6eb280dea3fcd06994792e2b66de9a7d601f52d5d6b47435
   - node: 01a158da-f4df-76ee-9125-8f524c087eab
     reviewed: 4649c2c8dc89bf01d2acd2af17632d21f531a90d76587aa5ae37503af39c2d4a
     tests:
@@ -22595,7 +22790,7 @@ links:
         body: f4a68bf418d8e040aa7aaee3cc50387886ed16c5255247937a3256b7b56ea22f
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: 96ef8c8e855bd88d6eb280dea3fcd06994792e2b66de9a7d601f52d5d6b47435
   - node: 01a158da-f4df-76ee-9125-8f5adddb1094
     reviewed: a7449fefd75b35aab20ed92ece6594cab043d93d968db968fb664c9a095629aa
     tests:

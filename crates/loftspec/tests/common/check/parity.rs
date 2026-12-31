@@ -6,9 +6,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use loftspec::base::content::statement::Statement;
 use loftspec::codec;
-use loftspec::codec::Sites;
-use loftspec::inspect::lint;
-use loftspec::inspect::lint::LintConfig;
 use loftspec::interop::convert::v1::convert;
 use loftspec::interop::convert::v1::export::Export;
 use loftspec::model::boundary::Boundaries;
@@ -99,7 +96,7 @@ pub fn v1_lint(reference: &str) -> BTreeSet<Normal> {
 /// loftspec's structural and language findings on the document, one per rule, severity and
 /// subject set.
 pub fn v2_lint(document: &Document) -> BTreeSet<Normal> {
-    lint::lint(document, &Sites::default(), &LintConfig::default())
+    super::lint::findings(document)
         .into_iter()
         .filter(|finding| !finding.rule.as_str().starts_with("V2-"))
         .map(|finding| {

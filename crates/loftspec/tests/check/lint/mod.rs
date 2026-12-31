@@ -22,12 +22,12 @@ use loftspec::base::names::TagName;
 use loftspec::codec;
 use loftspec::identity::{Key, LabelPrefix};
 use loftspec::ids::{ComponentId, FeatureId, RequirementId, TagId};
-use loftspec::inspect::lint::{Finding, LintConfig, RuleId, Severity, lint};
+use loftspec::inspect::lint::{Finding, LintConfig, RuleId, Severity};
 use loftspec::model::document::{Document, TagEntry};
 use loftspec::model::edge::Edge;
 use loftspec::model::tree::{Constraint, Details};
 
-use crate::common::check::lint::{findings, keys_of, severity};
+use crate::common::check::lint::{findings, keys_of, severity, sited};
 use crate::common::text::{FEATURE, files, path};
 use crate::common::{
     component, criterion, feature, key, product, requirement, root, small_document,
@@ -367,7 +367,7 @@ fn a_reference_with_its_mentions_edge_is_not_v2_003() {
 #[test]
 fn a_finding_carries_rule_severity_keys_path_line_and_column() {
     let (document, sites) = codec::read_sited(&files()).unwrap();
-    let all = lint(&document, &sites, &LintConfig::default());
+    let all = sited(&document, &sites, &LintConfig::default());
     let finding = all.iter().find(|f| f.rule == RuleId::Sh006).unwrap();
     assert_eq!(finding.severity, Severity::Info);
     assert_eq!(finding.subjects[0].key, key(30));
@@ -388,13 +388,13 @@ fn findings_are_ordered_by_path_line_column_rule_and_keys_and_stable() {
     let edited = feature.replace("body: \"Keys address nodes.\"", "body: \"## Keys\"");
     files.insert(path(FEATURE), edited.into_bytes());
     let (document, sites) = codec::read_sited(&files).unwrap();
-    let first = lint(&document, &sites, &LintConfig::default());
+    let first = sited(&document, &sites, &LintConfig::default());
     let text: Vec<String> = first.iter().map(ToString::to_string).collect();
     let mut sorted = text.clone();
     sorted.sort();
     assert_eq!(text.len(), 3, "{text:#?}");
     assert_eq!(text, sorted);
-    assert_eq!(lint(&document, &sites, &LintConfig::default()), first);
+    assert_eq!(sited(&document, &sites, &LintConfig::default()), first);
 }
 
 #[test]
