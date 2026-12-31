@@ -26,14 +26,14 @@ impl SitedDeclaration {
         }
     }
 
-    #[must_use]
-    pub const fn declaration(&self) -> &Declaration {
-        &self.declaration
-    }
-
-    /// Each monitoring binding with the places of its parts, in the order written.
-    pub(crate) fn bindings(&self) -> impl Iterator<Item = (&MonitoringBinding, &BindingPlaces)> {
-        self.declaration.bindings.iter().zip(&self.places)
+    /// Each monitoring binding, in the order written.
+    pub(crate) fn bindings(&self) -> impl Iterator<Item = SitedBinding<'_>> {
+        let bindings = self.declaration.bindings.iter().zip(&self.places);
+        bindings.map(|(binding, places)| SitedBinding {
+            declaration: &self.declaration,
+            binding,
+            places,
+        })
     }
 
     pub(super) fn into_declaration(self) -> Declaration {
@@ -41,20 +41,63 @@ impl SitedDeclaration {
     }
 }
 
-/// Where the parts of one monitoring binding stand, each at its value.
+/// One monitoring binding, with the declaration that holds it and where its parts stand.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct SitedBinding<'a> {
+    pub declaration: &'a Declaration,
+    pub binding: &'a MonitoringBinding,
+    pub places: &'a BindingPlaces,
+}
+
+/// Where the parts of one monitoring binding stand, each at its value; a part that the binding
+/// leaves out has the place where the binding begins.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct BindingPlaces {
+    /// Where the binding begins.
+    pub start: Position,
     pub quality_attribute: Position,
+    pub event: Position,
+    pub measure: Position,
+    /// One for each of the event sources it names.
+    pub sources: Vec<Position>,
+    pub reads: Vec<ChoicePlaces>,
+    pub counts: Vec<ChoicePlaces>,
 }
 
 impl BindingPlaces {
     fn of(binding: &Node) -> Self {
-        // A field that the binding leaves out has the place where the binding begins.
-        let at = |name| field(binding, name).map_or(binding.position, |value| value.position);
+        let choices = |name| items(binding, name).iter().map(ChoicePlaces::of).collect();
+        let sources = items(binding, "sources").iter();
         Self {
-            quality_attribute: at("qualityAttribute"),
+            start: binding.position,
+            quality_attribute: place(binding, "qualityAttribute"),
+            event: place(binding, "event"),
+            measure: place(binding, "measure"),
+            sources: sources.map(|source| source.position).collect(),
+            reads: choices("reads"),
+            counts: choices("counts"),
         }
     }
+}
+
+/// Where the parts of one entry of `reads` or of `counts` stand.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ChoicePlaces {
+    pub dimension: Position,
+}
+
+impl ChoicePlaces {
+    fn of(choice: &Node) -> Self {
+        Self {
+            dimension: place(choice, "dimension"),
+        }
+    }
+}
+
+/// Where the value of the field `name` of `record` stands, or where the record begins that leaves
+/// the field out.
+fn place(record: &Node, name: &str) -> Position {
+    field(record, name).unwrap_or(record).position
 }
 
 /// The items of the list that the field `name` of `record` holds.

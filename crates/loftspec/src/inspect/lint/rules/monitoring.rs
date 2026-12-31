@@ -1,11 +1,14 @@
 //! The rules of monitoring bindings, which judge each binding of `spec/berth.yaml` against the
 //! declaration and the document beside it: whether the Quality Attribute it names takes one
-//! (`V2-015`). A binding that they report does not apply, and reads no events.
+//! (`V2-015`), and whether the declaration declares each name it gives (`V2-016`). A binding that
+//! they report does not apply, and reads no events.
+
+mod names;
 
 use crate::base::content::attributes::{QualityAggregation, VerificationFate};
-use crate::base::monitoring::MonitoringBinding;
+use crate::base::monitoring::{Choice, Declaration, MonitoringBinding, Reading};
 use crate::base::yaml::{Location, Position};
-use crate::codec::{BindingPlaces, Site, SitedDeclaration};
+use crate::codec::{BindingPlaces, ChoicePlaces, Site, SitedDeclaration};
 use crate::identity::Key;
 use crate::inspect::lint::context::Context;
 use crate::inspect::lint::{Raw, RuleId};
@@ -13,9 +16,10 @@ use crate::model::node::Node;
 use crate::model::tree::QualityAttribute;
 use crate::paths::{MONITORING, SpecPath};
 
-/// A monitoring binding, where its parts stand, and the Quality Attribute it names, none where
-/// the document holds no such one.
+/// A monitoring binding as the rules judge it: the declaration that holds it, where its parts
+/// stand, and the Quality Attribute it names, none where the document holds no such one.
 struct Judged<'a> {
+    declaration: &'a Declaration,
     binding: &'a MonitoringBinding,
     places: &'a BindingPlaces,
     attribute: Option<&'a QualityAttribute>,
@@ -32,20 +36,32 @@ impl Judged<'_> {
             .at(site)
             .term(self.binding.name.as_str())
     }
+
+    /// Each entry of the binding's `reads`, then of its `counts`, with the places of its parts.
+    fn choices(&self) -> impl Iterator<Item = (&Choice, &ChoicePlaces)> {
+        let counts: &[Choice] = match &self.binding.reading {
+            Reading::Share { counts } => counts,
+            _ => &[],
+        };
+        let reads = self.binding.reads.iter().zip(&self.places.reads);
+        reads.chain(counts.iter().zip(&self.places.counts))
+    }
 }
 
 pub(super) fn check(context: &Context<'_>, declaration: &SitedDeclaration, out: &mut Vec<Raw>) {
-    for (binding, places) in declaration.bindings() {
-        let item = context.item(binding.quality_attribute.into());
+    for sited in declaration.bindings() {
+        let item = context.item(sited.binding.quality_attribute.into());
         let judged = Judged {
-            binding,
-            places,
+            declaration: sited.declaration,
+            binding: sited.binding,
+            places: sited.places,
             attribute: item.and_then(|item| match item.node {
                 Node::QualityAttribute(attribute) => Some(attribute),
                 _ => None,
             }),
         };
         out.extend(takes_none(context, &judged));
+        names::check(&judged, out);
     }
 }
 

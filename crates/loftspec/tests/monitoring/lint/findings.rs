@@ -30,22 +30,31 @@ fn of_the_rules(findings: &[Finding]) -> Vec<&Finding> {
     found
 }
 
+/// A declaration with a fault for each of these rules, in their order.
+fn faulty() -> String {
+    let edits = [
+        (LATENCY, NOWHERE),
+        ("dimension: outcome", "dimension: outcom"),
+    ];
+    with(APPLIES, &edits)
+}
+
 #[test]
 fn a_finding_carries_the_name_of_its_binding_and_the_key_that_the_binding_gives() {
-    let text = with(APPLIES, &[(LATENCY, NOWHERE), (FAILURES, NOWHERE)]);
-    let found = found(&document(), &text);
+    let found = found(&document(), &faulty());
     let carried: Vec<_> = found
         .iter()
-        .map(|finding| (finding.term.as_deref(), finding.subjects[0].key))
+        .map(|finding| {
+            let keys: Vec<_> = finding.subjects.iter().map(|named| named.key).collect();
+            (finding.rule, finding.term.as_deref(), keys)
+        })
         .collect();
-    let nowhere = key(0x3e7);
-    assert_eq!(
-        carried,
-        [
-            (Some("page_latency"), nowhere),
-            (Some("failed_searches"), nowhere)
-        ]
-    );
+    let expected = [
+        (RuleId::V2015, Some("page_latency"), vec![key(0x3e7)]),
+        (RuleId::V2016, Some("failed_searches"), vec![key(10)]),
+    ];
+    assert_eq!(carried, expected);
+    assert_eq!(expected.map(|(rule, ..)| rule), RULES);
 }
 
 #[test]
@@ -160,7 +169,7 @@ fn a_document_held_in_memory_is_linted_with_the_bytes_of_its_declaration() {
 
 #[test]
 fn a_tree_whose_bindings_raise_findings_is_valid_and_is_published() {
-    let files = tree(&applies_with(LATENCY, NOWHERE));
+    let files = tree(&faulty());
     let raised: Vec<RuleId> = of_the_rules(check(&files).findings())
         .iter()
         .map(|finding| finding.rule)

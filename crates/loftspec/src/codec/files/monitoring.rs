@@ -22,8 +22,8 @@ use crate::identity::Key;
 use crate::ids::QualityAttributeId;
 use crate::paths::{MONITORING, SpecPath};
 
-pub(crate) use places::BindingPlaces;
 pub use places::SitedDeclaration;
+pub(crate) use places::{BindingPlaces, ChoicePlaces};
 
 /// The most bytes the file holds: 256 KiB.
 const MAX_BYTES: usize = 262_144;

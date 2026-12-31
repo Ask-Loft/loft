@@ -1,8 +1,8 @@
 //! The linter (CMP-7, F-19..F-23): the structural rules `SH-001`..`SH-011`, the language
 //! rules `LQ-001`..`LQ-010`, the v2 rules `V2-001`..`V2-004` and `V2-009`, the rules of the
 //! writing craft `V2-005`..`V2-008` and `V2-014`, the rules of decision history `V2-010` and
-//! `V2-011`, the rules of Interfaces `V2-012` and `V2-013`, and the rule of monitoring bindings
-//! `V2-015`, each finding a typed record in a stable order. The configuration is
+//! `V2-011`, the rules of Interfaces `V2-012` and `V2-013`, and the rules of monitoring bindings
+//! `V2-015` and `V2-016`, each finding a typed record in a stable order. The configuration is
 //! `spec/lint.yaml`, part of the tree the linter is given; no flag, environment variable, clock
 //! or locale changes a finding (RQ-106). The linter changes nothing in the document (CON-9).
 
@@ -69,6 +69,7 @@ pub enum RuleId {
     V2013,
     V2014,
     V2015,
+    V2016,
     Td001,
     Td002,
     Td003,
@@ -111,6 +112,7 @@ wire_names!(RuleId {
     V2013 => "V2-013",
     V2014 => "V2-014",
     V2015 => "V2-015",
+    V2016 => "V2-016",
     Td001 => "TD-001",
     Td002 => "TD-002",
     Td003 => "TD-003",

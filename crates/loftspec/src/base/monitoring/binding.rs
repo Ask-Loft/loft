@@ -67,6 +67,18 @@ pub enum Reading {
     },
 }
 
+impl Reading {
+    /// The measure whose values the reading takes; none for the share of the events that `counts`
+    /// chooses.
+    #[must_use]
+    pub const fn measure(&self) -> Option<&MeasureName> {
+        match self {
+            Self::Combined { measure, .. } | Self::ShareOver { measure, .. } => Some(measure),
+            Self::Share { .. } => None,
+        }
+    }
+}
+
 /// What the `reading` of a monitoring binding may be.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]

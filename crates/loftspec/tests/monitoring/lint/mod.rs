@@ -4,6 +4,7 @@
 
 mod attributes;
 mod findings;
+mod names;
 
 use loftspec::base::content::attributes::{
     QualityAggregation, QualityBand, QualityTarget, VerificationFate,
@@ -17,7 +18,7 @@ use crate::common::merge::with;
 use crate::common::small_document;
 
 /// The rules that read the declaration.
-const RULES: [RuleId; 1] = [RuleId::V2015];
+const RULES: [RuleId; 2] = [RuleId::V2015, RuleId::V2016];
 
 /// A declaration whose every monitoring binding applies over [`document`].
 const APPLIES: &str = "\

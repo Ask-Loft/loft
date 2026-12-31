@@ -631,6 +631,7 @@ is no finding.
 | Rule | Default | Reports | Usual fix |
 |---|---|---|---|
 | `V2-015` | warning | A `qualityAttribute` that is the key of no Quality Attribute of the document, or of one that takes no binding: its `verificationFate` is not `monitored`, or its `aggregation` is `single` | Give the key that `loft find` prints for the Quality Attribute. Where it takes no binding, set its `verificationFate` to `monitored` and choose an aggregation that many events give, or remove the binding |
+| `V2-016` | warning | A name that the declaration does not declare: the `event`, the `measure` or a `dimension` of `reads` or `counts`, which the binding's own event kind has to declare, or an entry of `sources`. Also a binding without `sources` where more than one event source is declared. `text: true` declares no dimension | Correct the name, or declare it. Name in `sources` the event sources whose events the binding reads |
 
 The key below is the Note store's own, not its Quality Attribute's.
 
@@ -648,6 +649,30 @@ bindings:
     reading: p95
     measure: duration_ms
     window: 24h
+```
+
+The misspelled dimension below stands under `not`, so it would match every event.
+
+```yaml rule=V2-016 path=spec/berth.yaml
+sources:
+  - name: notes-app
+events:
+  - name: note_saved
+    dimensions:
+      - outcome
+    measures:
+      - name: duration_ms
+bindings:
+  - name: time_to_save
+    qualityAttribute: 00000000-0000-7000-8000-000000000102
+    event: note_saved
+    reading: p95
+    measure: duration_ms
+    window: 24h
+    reads:
+      - dimension: outcom
+        not:
+          - failed
 ```
 
 ## Rules of the term report
