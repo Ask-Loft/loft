@@ -9,7 +9,7 @@ use serde_json::Value;
 use yardlog::Time;
 use yardlog::actor::identity::is_session_id;
 
-use super::consult::{Word, programs};
+use super::consult::programs;
 use super::event_ids::Receipt;
 use crate::yard::home_json::strings;
 
@@ -70,11 +70,11 @@ pub fn agent_event(
 }
 
 /// The `shell` event of `agent` in `dir` at `at`, for a shell command of an Assembly that runs
-/// no declared check (the Feature "Record an Assembly's checks"): the programs `commands` run,
-/// and nothing else of them.
-pub fn shell_event(agent: &yardlog::Agent, dir: &str, commands: &[Vec<Word>], at: Time) -> Value {
+/// no declared check (the Feature "Record an Assembly's checks"): the programs `command` runs,
+/// and nothing else of it.
+pub fn shell_event(agent: &yardlog::Agent, dir: &str, command: &str, at: Time) -> Value {
     let mut event = agent_event(agent, dir, "shell", at);
-    event["programs"] = serde_json::json!(programs(commands));
+    event["programs"] = serde_json::json!(programs(command));
     event
 }
 

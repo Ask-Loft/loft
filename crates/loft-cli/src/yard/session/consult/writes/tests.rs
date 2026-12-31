@@ -1,5 +1,5 @@
 use super::*;
-use crate::yard::session::consult::{Class, class_of, commands_of};
+use crate::yard::session::consult::{Class, class_of, commands_of, programs};
 fn work(line: &str) -> Option<&'static str> {
     shell_work(&commands_of(line), "/tree", |path, dir| {
         if class_of(path, dir, &["/tree".to_owned()]) == Class::Other {
@@ -159,8 +159,7 @@ fn a_lookup_and_a_wrapper_that_changes_directory_supply_no_direct_evidence() {
 fn a_wrapped_check_survives_an_ignored_output() {
     let command = "timeout 120 cargo test > ignored.log";
     assert_eq!(work(command), Some("write"));
-    let names = crate::yard::session::consult::programs(&commands_of(command));
-    assert!(names.iter().any(|program| program == "cargo"));
+    assert!(programs(command).iter().any(|program| program == "cargo"));
 }
 
 #[test]
@@ -220,11 +219,7 @@ fn shell_control_flow_does_not_make_a_lone_checker_a_writer() {
         "! cargo fmt",
     ] {
         assert_eq!(work(line), Some("check"), "{line}");
-        assert!(
-            programs(&commands_of(line))
-                .iter()
-                .any(|name| name == "cargo")
-        );
+        assert!(programs(line).iter().any(|name| name == "cargo"));
     }
     assert_eq!(work("if test -f a; then script; fi"), Some("compare"));
     assert_eq!(work("if true; then tee a; fi"), Some("write"));

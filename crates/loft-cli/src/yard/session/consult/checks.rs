@@ -75,10 +75,12 @@ fn reached(pieces: &[Piece], first: usize) -> bool {
             Joint::None if piece.is("(") => before,
             // What runs as a subshell's own word is no command: its output is the word's.
             Joint::Or | Joint::None => return false,
-            Joint::And | Joint::Next | Joint::Background => match opening(pieces, at) {
-                Some(open) => open,
-                None => return true,
-            },
+            Joint::And | Joint::Next | Joint::Clause | Joint::Background => {
+                match opening(pieces, at) {
+                    Some(open) => open,
+                    None => return true,
+                }
+            }
         };
     }
     true

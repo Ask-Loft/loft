@@ -138,6 +138,8 @@ pub enum Joint {
     Pipe,
     /// `;` or a new line
     Next,
+    /// `;;`, `;&` or `;;&`, which ends a clause of a `case`
+    Clause,
     /// `&`
     Background,
 }
@@ -151,6 +153,8 @@ impl Joint {
             ['|', '&', ..] => (Self::Pipe, 2),
             ['|', ..] => (Self::Pipe, 1),
             ['&', ..] => (Self::Background, 1),
+            [';', ';', '&', ..] => (Self::Clause, 3),
+            [';', ';' | '&', ..] => (Self::Clause, 2),
             _ => (Self::Next, 1),
         }
     }
@@ -161,6 +165,8 @@ impl Joint {
 pub struct Piece {
     pub words: Vec<Word>,
     pub joint: Joint,
+    /// Whether it goes on from the piece before it with nothing between, as the `(` of `$(` does.
+    pub glued: bool,
 }
 
 impl Piece {
@@ -176,11 +182,18 @@ struct Reading {
     pieces: Vec<Piece>,
     words: Vec<Word>,
     word: Option<Word>,
+    /// Whether nothing stands between the last piece and what is read next.
+    adjacent: bool,
+    /// Whether nothing stood between the last piece and the one being read.
+    glued: bool,
 }
 
 impl Reading {
     /// The word being read, begun where none is.
     fn word(&mut self) -> &mut Word {
+        if self.word.is_none() && self.words.is_empty() {
+            self.glued = self.adjacent;
+        }
         self.word.get_or_insert_with(|| Word {
             text: String::new(),
             quoted: false,
@@ -190,19 +203,29 @@ impl Reading {
         })
     }
 
+    /// Ends the word being read, at a space.
     fn end_word(&mut self) {
         self.words.extend(self.word.take());
+        self.adjacent = false;
     }
 
     /// Ends the piece being read at `joint`; with none being read, joins the last piece, as a
-    /// subshell's `)`, where nothing joined it yet.
+    /// subshell's `)`, where nothing joined it yet, or where a clause of a `case` ends on a line
+    /// of its own.
     fn end_piece(&mut self, joint: Joint) {
+        let goes_on = self.word.is_some() || self.words.is_empty() && self.adjacent;
         self.end_word();
+        self.adjacent = goes_on && joint == Joint::None;
         if !self.words.is_empty() {
             let words = std::mem::take(&mut self.words);
-            self.pieces.push(Piece { words, joint });
+            let glued = self.glued;
+            self.pieces.push(Piece {
+                words,
+                joint,
+                glued,
+            });
         } else if let Some(last) = self.pieces.last_mut()
-            && last.joint == Joint::None
+            && (last.joint == Joint::None || joint == Joint::Clause)
         {
             last.joint = joint;
         }
@@ -340,33 +363,6 @@ pub fn loft_args(words: &[Word]) -> Option<&[Word]> {
     let n = assignments(words);
     let first = words.get(n)?;
     (!first.quoted && is_loft(&first.text)).then(|| &words[n + 1..])
-}
-
-/// Whether `word` reads as setting a shell variable, however it is quoted: `NAME=value`, and
-/// `NAME+=value` and `NAME[at]=value`, whose value may be private.
-fn sets_variable(word: &str) -> bool {
-    word.split_once('=').is_some_and(|(set, _)| {
-        let set = set.strip_suffix('+').unwrap_or(set);
-        is_name(set.split_once('[').map_or(set, |(name, _)| name))
-    })
-}
-
-/// The programs the simple commands run, each named once, in the order they run: each one's
-/// first word after any environment assignments, and none of the words after it, nor any value
-/// assigned. A command that only assigns variables, and a subshell's `(` and `)`, run none.
-pub fn programs(commands: &[Vec<Word>]) -> Vec<String> {
-    let mut programs: Vec<String> = Vec::new();
-    for words in commands {
-        let Some(first) = words.iter().find(|word| !sets_variable(&word.text)) else {
-            continue;
-        };
-        let subshell = !first.quoted && (first.text == "(" || first.text == ")");
-        let program = first.output().map_or(first.text.as_str(), |(name, _)| name);
-        if !subshell && !program.is_empty() && !programs.iter().any(|name| name == program) {
-            programs.push(program.to_owned());
-        }
-    }
-    programs
 }
 
 /// The `loft` subcommands the simple commands run, each named once, in the order they run.

@@ -40009,14 +40009,35 @@ links:
         name: "no_command_line_but_the_declared_check_s_is_written_under_yard"
         body: d046906d08b3fc132bc77ca0c8ba20193e8e345e97f678b70c13204c335948db
   - node: 01a23da4-e4df-70ac-ab2e-0273d1e4c84f
-    reviewed: 79e83385649f3bd784c85814d6a3b24da1822809b8e7ba991b8539cb1304f037
+    reviewed: 17e87e0405b0cbb98d2a9aea9b470aed400415eba1d0a37783a3338783115368
     tests:
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
         name: "a_command_s_program_is_its_first_word_after_its_assignments_and_no_argument_is_kept"
-        body: cea0afcf81a99c45ccfdd548b4a1b445ea5a589f2d50f2a92a4a8a93345bb2ff
+        body: 07118f706dae93e7b17c702b5982d3b2d7ccd3b3e3e11e32006a6c411ca9cf31
+      - file: "crates/loft-cli/src/yard/session/consult/programs.rs"
+        name: "a_command_after_a_value_that_another_gives_is_counted"
+        body: fb7f6503d2f794c9caf64cc3e17cbeb4345ddcc7cfd634ef7d07f97883145b10
       - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
         name: "codex_s_hook_queues_the_programs_of_a_shell_command_that_runs_no_declared_check"
         body: 8d006aa894da715b7244da77782c1953d93ae9428a1a33752dfe60134f7adc64
+  - node: 01a2cbcb-142e-748f-ab60-efc24310d266
+    reviewed: 0f0ddb123dd0a05606433f8353d8cecbf27b7f24b3b86c5a284ee72d8b5f8e0e
+    tests:
+      - file: "crates/loft-cli/src/yard/session/consult/programs.rs"
+        name: "a_word_of_the_shell_s_grammar_is_no_program_and_the_command_after_it_is_counted"
+        body: f23f59bae9803595a4f7334487c526abe94d3669452b6b0212c6bedadd227a25
+  - node: 01a2cbcb-142e-748f-ab60-efc3c8f9625c
+    reviewed: 4b7dfe47443134c7626e46a5fc800037d7277fbe1ee2ac4be157fbeab20f5d99
+    tests:
+      - file: "crates/loft-cli/src/yard/session/consult/programs.rs"
+        name: "a_word_after_a_command_that_another_holds_is_that_other_s_argument"
+        body: a2ca492edb7f853563e663350a63106db72d805c0be3e58360a1d14fd025fc71
+  - node: 01a2cbcb-142e-748f-ab60-efc4cdd85cb9
+    reviewed: 35679e71e2632502a1eae6fa269cd2285aa11996ceafe16a2ffa48b12a70d688
+    tests:
+      - file: "crates/loft-cli/src/yard/session/consult/programs.rs"
+        name: "an_array_s_element_a_case_s_pattern_a_defined_name_and_a_file_written_are_no_programs"
+        body: 14054969d4f021f743f4bc8f6216b6d4a3bcbd3a623a3a2c3025ecbf53274974
   - node: 01a23e6c-84f6-76f5-b536-7bbc91f57cdb
     reviewed: facd7a17ac31f6ff7d1a8d6e34dce3edfece82342c4c44c674f8447f32d24c3c
     tests:
@@ -58451,7 +58472,7 @@ links:
         body: 8645fbddca243d4d179cb005b77294892afab87fc39e5d39639368c83792ab2b
       - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
         name: "a_wrapped_check_survives_an_ignored_output"
-        body: 9f6adecc44effa1c84d8dbdf9cf51750df966753a206af89c6abe7e4c8e3673b
+        body: 2f11a20aa65dde76717436007047fe9a603c7238119651dcbe8a9bbdfa0d574f
       - file: "crates/loft-cli/src/yard/serve/events/steps/tests.rs"
         name: "a_wrapped_checker_starts_checks_without_exposing_its_arguments"
         body: cdb01a5320436bb4efb74a82f61abb24ad730ed0af61dbf794317264247e0602
@@ -58484,7 +58505,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
         name: "shell_control_flow_does_not_make_a_lone_checker_a_writer"
-        body: 0434975956f4abbb9eb68a1dc8dd2ff948124e6a89bf9ec9d2f5917de2097141
+        body: dcc3facf69ae6621ecf0306427fc2a234685744d1158875cb76f8a2d843f6a3f
   - node: 01a2a85e-2838-71e7-9c42-7d0306931906
     reviewed: e60a75db288d84d13c7d734a602b22695c8e2893c54d5c978fc9bb61dfd8c4aa
     tests:

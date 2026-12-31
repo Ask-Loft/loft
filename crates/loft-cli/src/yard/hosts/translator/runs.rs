@@ -214,7 +214,7 @@ pub fn start(
         Shell::Runs(started) => Some(Begun::Runs(of(&started.runs))),
         Shell::Unchecked => {
             let at = observation.at.or_else(|| now().ok())?;
-            let event = shell_event(agent, dir, work.commands(), at);
+            let event = shell_event(agent, dir, command, at);
             Some(Begun::Unchecked(event))
         }
         Shell::Outside => None,
