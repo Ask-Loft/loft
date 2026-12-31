@@ -5,7 +5,7 @@ context: "An agent that closes an Assembly's Yard Log before its merge, as the g
 state:
   kind: accepted
   selectedOption: 01a2c113-93c2-729e-b2b9-32f010fec88a
-  outcome: "`loft yard assembly pr` records, in Yard Log that the agent closed while the Assembly awaited its merge, a pull request as merged and one recorded as open as closed, and refuses any other record there; `loft yard close --drop` drops an Assembly whose Yard Log its agent closed. Each keeps the agent's close. The `yard` skill tells the agent to leave an Assembly's Yard Log for the record of its merge to close."
+  outcome: "`loft yard assembly pr` records, in Yard Log that the agent closed once the person approved the ship request or that holds the pull request already, a pull request as merged and one recorded as open as closed, and refuses any other record there; `loft yard close --drop` drops an Assembly whose Yard Log its agent closed. Each keeps the agent's close. The `yard` skill tells the agent to leave an Assembly's Yard Log for the record of its merge to close."
 drivers:
   - key: 01a2c113-93c2-729e-b2b9-32ee4ce22328
     kind: local
