@@ -57617,13 +57617,13 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
         name: "a shell command that another program runs loft by, or that a control word of the shell comes before, closes a Yard Log as the bare one does"
-        body: 195d1298456f67c9fd64e46d86ff058d5392a02e01ddc1549030acb6d5aa9ce5
+        body: 494197b073b8e97babba347882c5873b685b6eed6bb6eb439af074c7de2dc52b
   - node: 01a2cc26-955f-7587-9d49-96dca70ab17d
     reviewed: 4394a8f6e844cc02701b962fa44ae675f34f693a96e921bf77de8a02296b3f9c
     tests:
       - file: "plugins/claude/loft/tests/events/yard-closing.test.ts"
         name: "a shell command that another program runs loft by, or that a control word of the shell comes before, closes a Yard Log as the bare one does"
-        body: 195d1298456f67c9fd64e46d86ff058d5392a02e01ddc1549030acb6d5aa9ce5
+        body: 494197b073b8e97babba347882c5873b685b6eed6bb6eb439af074c7de2dc52b
   - node: 01a2cbf2-6694-7035-b7d0-4afde36cede1
     reviewed: ffc960969e064d4ee7a7654d56bce1d494d2eb13825f5272a10a540217cfd372
     tests:

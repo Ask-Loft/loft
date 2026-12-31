@@ -136,16 +136,23 @@ const isLoft = (word: string) => word === 'loft' || /[\\/]loft(\.exe)?$/.test(wo
 /** The words of the shell's own grammar that a command follows. */
 const CONTROL = new Set(['!', '{', 'if', 'then', 'elif', 'else', 'while', 'until', 'do'])
 
-/** The programs that run the command their words end in: the options of each that take a word as value, and how many words of its own it takes. */
-const WRAPPERS = new Map<string, { valued: string[]; own: number }>([
-  ['command', { valued: [], own: 0 }],
-  ['env', { valued: ['-u', '-C'], own: 0 }],
-  ['exec', { valued: ['-a'], own: 0 }],
-  ['gtimeout', { valued: ['-k', '-s'], own: 1 }],
-  ['nice', { valued: ['-n'], own: 0 }],
-  ['nohup', { valued: [], own: 0 }],
-  ['time', { valued: [], own: 0 }],
-  ['timeout', { valued: ['-k', '-s'], own: 1 }],
+/**
+ * A program that runs the command its words end in: its options that take the next word as their value,
+ * how many words of its own come before the command, and the options with which it runs none.
+ */
+type Wrapper = { valued?: string[]; own?: number; idle?: RegExp }
+
+const TIMEOUT: Wrapper = { valued: ['-k', '--kill-after', '-s', '--signal'], own: 1 }
+const WRAPPERS = new Map<string, Wrapper>([
+  // With `-v` or `-V` it says what a name stands for.
+  ['command', { idle: /^-[a-z]*v/i }],
+  ['env', { valued: ['-u', '--unset', '-C', '--chdir', '-P'] }],
+  ['exec', { valued: ['-a'] }],
+  ['gtimeout', TIMEOUT],
+  ['nice', { valued: ['-n', '--adjustment'] }],
+  ['nohup', {}],
+  ['time', { valued: ['-f', '--format', '-o', '--output'] }],
+  ['timeout', TIMEOUT],
 ])
 
 /** The command that `words` run in the end: past the shell's control words, its assignments and the programs that run another. */
@@ -156,10 +163,12 @@ export function commandWithin(words: Word[]): Word[] {
     const wrapper = WRAPPERS.get(text.replace(/^.*\//, ''))
     if (wrapper === undefined && !CONTROL.has(text)) break
     at++
-    if (wrapper !== undefined) {
-      while (words[at]?.text.startsWith('-')) at += wrapper.valued.includes(words[at]!.text) ? 2 : 1
-      at += wrapper.own
+    while (wrapper !== undefined && words[at]?.text.startsWith('-')) {
+      const option = words[at]!.text
+      if (wrapper.idle?.test(option)) return []
+      at += wrapper.valued?.includes(option) ? 2 : 1
     }
+    at += wrapper?.own ?? 0
     at += assignments(words.slice(at))
   }
   return words.slice(at)
