@@ -93,6 +93,8 @@ requirements:
         name: "Each session's event log is kept in `~/.yard/events/<session id>.jsonl`."
       - key: 01a1649f-62f0-7320-902c-7d8d45d2007a
         name: "When each session was last heard is kept in `~/.yard/sessions.json`."
+      - key: 01a2cbb6-69d8-76a6-ae43-19a379c5865c
+        name: "What each session's mod last told of its events that are not recorded is kept in `~/.yard/unposted.json`."
       - key: 01a1649f-62f0-7320-902c-7d8ed7da2988
         name: "The revision each agent last read is kept in `~/.yard/last-read.json`."
       - key: 01a1647c-e680-7753-bf17-f18342ac8828
