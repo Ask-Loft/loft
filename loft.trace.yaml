@@ -40016,7 +40016,7 @@ links:
         body: 07118f706dae93e7b17c702b5982d3b2d7ccd3b3e3e11e32006a6c411ca9cf31
       - file: "crates/loft-cli/src/yard/session/consult/programs.rs"
         name: "a_command_after_a_value_that_another_gives_is_counted"
-        body: fb7f6503d2f794c9caf64cc3e17cbeb4345ddcc7cfd634ef7d07f97883145b10
+        body: 80124b8425b09dcbd8646671f9ee148e736a3d44f471066e441c3aebf107a7ac
       - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
         name: "codex_s_hook_queues_the_programs_of_a_shell_command_that_runs_no_declared_check"
         body: 8d006aa894da715b7244da77782c1953d93ae9428a1a33752dfe60134f7adc64

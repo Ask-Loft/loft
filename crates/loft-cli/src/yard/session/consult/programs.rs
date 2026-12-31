@@ -4,7 +4,7 @@
 //! the shell's own grammar is one, nor an argument, an array's element, a pattern of a `case` or
 //! the name of a function where it is defined.
 
-use super::readers::simple;
+use super::readers::{redirection, simple};
 use super::words::{Joint, Piece, Word, is_name, pieces_of};
 use super::writes::{checker, unwrapped};
 
@@ -103,7 +103,11 @@ impl<'a> Reader<'a> {
     /// `defines`.
     fn words(&mut self, words: &'a [Word], from: usize, defines: bool) {
         for at in from..words.len() {
-            self.word(&words[at..], defines && at + 1 == words.len());
+            if defines && at + 1 == words.len() && self.at == At::Command {
+                self.functions.push(&words[at].text);
+            } else {
+                self.word(&words[at..]);
+            }
         }
     }
 
@@ -157,22 +161,21 @@ impl<'a> Reader<'a> {
         };
     }
 
-    /// Reads the first of `words`, which are a piece's from it on, and which names a function
-    /// where `is_defined`.
-    fn word(&mut self, words: &'a [Word], is_defined: bool) {
+    /// Reads the first of `words`, which are a piece's from it on.
+    fn word(&mut self, words: &'a [Word]) {
         let word = &words[0];
         if std::mem::take(&mut self.is_operand) {
             return;
         }
         if word.quoted || !word.text.contains('`') {
-            self.part(&word.text, words, is_defined);
+            self.part(&word.text, words);
             return;
         }
         for (i, part) in word.text.split('`').enumerate() {
             // What follows a backquoted command goes on the word that holds it.
             let goes_on = i > 0 && self.backquote(word);
             if !goes_on && !part.is_empty() {
-                self.part(part, words, false);
+                self.part(part, words);
             }
         }
     }
@@ -191,12 +194,12 @@ impl<'a> Reader<'a> {
     }
 
     /// Reads `text`, which is the first of `words` or a part of it.
-    fn part(&mut self, text: &'a str, words: &'a [Word], is_defined: bool) {
+    fn part(&mut self, text: &'a str, words: &'a [Word]) {
         let is_plain = !words[0].quoted;
         self.at = match self.at {
             At::Command => {
                 let grammar = is_plain.then(|| self.grammar(text)).flatten();
-                grammar.unwrap_or_else(|| self.command(text, words, is_defined))
+                grammar.unwrap_or_else(|| self.command(text, words))
             }
             At::Case if is_plain && text == "in" => At::Pattern,
             At::Pattern if is_plain && text == "esac" => self.ends_case(),
@@ -235,14 +238,10 @@ impl<'a> Reader<'a> {
 
     /// Where the reader stands after `text`, the first of `words` or a part of it, where a
     /// command begins: past its program, or before it still.
-    fn command(&mut self, text: &'a str, words: &'a [Word], is_defined: bool) -> At {
-        let redirection = text.trim_start_matches(|c: char| c.is_ascii_digit() || c == '&');
-        if redirection.starts_with(['<', '>']) {
-            self.is_operand = (redirection.trim_start_matches(['<', '>', '&', '-'])).is_empty();
-            return At::Command;
-        }
-        if is_defined {
-            self.functions.push(text);
+    fn command(&mut self, text: &'a str, words: &'a [Word]) -> At {
+        if let Some((_, target)) = redirection(text) {
+            // What `>&` and `<>` name can follow as a word of its own.
+            self.is_operand = target.trim_start_matches(['&', '>']).is_empty();
             return At::Command;
         }
         // An option before the program is of a word such as `time`.
@@ -336,6 +335,8 @@ mod tests {
             ("A=$(date) B=2 make all", &["date", "make"]),
             ("2>/dev/null ls a; > out cat b", &["ls", "cat"]),
             ("> $(mktemp) cat b", &["mktemp", "cat"]),
+            ("2>&1 ls a; 2>&- cat b; <&- wc c", &["ls", "cat", "wc"]),
+            (">& out ls a; <> b cat", &["ls", "cat"]),
         ]);
     }
 
