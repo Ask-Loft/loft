@@ -59065,6 +59065,9 @@ links:
         name: "once every event was posted the page server is told of none before the next beat, so that a session that ends first leaves nothing told"
         body: 2b946c469a8bf44b07256c723d1dd42656adb6a91306f0e223c3761b82b52ca5
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "a last post that fails as the session ends takes nothing back"
+        body: a863fbf5b377dc3f6846309fc1202f153708701c6fca0d7f19b4dd8aeed76904
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
         name: "a beat that told of events while they were posted is followed at once by one that tells of none"
         body: 90a926c0687416abce38935fe5574a096e2837a3421415f5eb2f6724434a3614
   - node: 01a2cc24-0eb0-77cd-81d7-155aa9444e57
@@ -59072,13 +59075,16 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
         name: "a beat that the session's end overtakes tells the page server nothing"
-        body: 153ee1657c9234c08d6388812047bd2bdecf3a19a28c957ef2417fd26307a888
+        body: 60e329ecfa0cda262d4b027586b9b37e318934e2b984ddb9b2547410a872b174
   - node: 01a2cbbf-eee4-7593-ba52-9ad64815b4aa
     reviewed: 8d0f577cf8142d2efa5f6d36c6f4cb2b8e902aaa26cb0b0b6e00ce727a92e283
     tests:
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
         name: "events that wait as the session goes on under a new id after /clear are told under that id, and once under the old one, as ended, as none"
         body: 182100685c9d2bd0823a44df8d7f1cdb81f97291b0ec537b0ad86d601f52915d
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "what was told under an id that has ended is taken back again by each beat alone until the page server takes it, and by no post"
+        body: 2108bb73de92fe19c6fa925901d1f3fc9d29a716d71786233c8eb766646e82fd
       - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
         name: "what waits as the session goes on under a new id after /clear is left to that id alone"
         body: 50cd1e22c9ed63ccf50234e212c9906fef93559d3a7e1dc1ac04e1779fcb38bf
@@ -59118,6 +59124,9 @@ links:
   - node: 01a2cc24-0eb0-77cd-81d7-155c6fcee57d
     reviewed: 7140cb24758f097fe3c17c636958fb3e0dcaab4e3c774d7b531b99a34a5d593a
     tests:
+      - file: "plugins/claude/loft/tests/events/yard-unposted.test.ts"
+        name: "where a post outlasts /clear, what was told under the old id is taken back by the next beat, as of an id that has ended"
+        body: cd8c9192be3f01072bff6800eabcb3a69c2a87d30af54c54d6f18a0a1591dbcd
       - file: "crates/loft-cli/tests/yard/serve/events/unposted.rs"
         name: "a_beat_that_does_not_say_plainly_whether_its_session_has_ended_is_refused"
         body: 63956265295837bd8f86c651e7d06fa6b6aa90cdccc46e62b8197c1ebb96a0ff

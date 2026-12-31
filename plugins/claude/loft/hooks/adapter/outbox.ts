@@ -266,37 +266,37 @@ function identify(box: Outbox, sent: Event[]) {
 }
 
 /**
- * Tells the page server of none for each session it was last told events of: for `session`, the one the
- * mod goes by, once none is left, and in any case for one it went by before, as after `/clear`, which
- * has ended, and so is not to be heard by it.
+ * Tells the page server of none under the id `session`, where it was last told events under it. An id
+ * that `hasEnded`, since the session goes by another, as after `/clear`, is not to be heard by that.
  */
-export async function takeBack($: EngineInterface, box: Outbox, session: string): Promise<void> {
-  const { toldAs } = box.unposted
-  for (const [each, none] of [...toldAs]) {
-    const hasEnded = each !== session
-    if (!hasEnded && box.unposted.left !== undefined) continue
-    const answer = await answerOf($, box, '/api/heard', hasEnded ? { ...none, ended: true } : none)
-    if (answer !== undefined) toldAs.delete(each)
-  }
+export async function takeBack($: EngineInterface, box: Outbox, session: string, hasEnded: boolean): Promise<void> {
+  const none = box.unposted.toldAs.get(session)
+  if (none === undefined) return
+  const answer = await answerOf($, box, '/api/heard', hasEnded ? { ...none, ended: true } : none)
+  if (answer !== undefined) box.unposted.toldAs.delete(session)
 }
 
 /**
  * Posts every kept event in order; those the page server does not take stay kept, and are told of
  * once they have waited for long (`note`). What was told is taken back as soon as none is left, since
- * the session can end before its next beat. One flush runs at a time: asked for while one does, it is
- * that one, which may end before an event kept meanwhile is posted.
+ * the session can end before its next beat; what was told under an id it went by before is left to
+ * that beat. One flush runs at a time: asked for while one does, it is that one, which may end before
+ * an event kept meanwhile is posted.
  */
 export function flush($: EngineInterface, box: Outbox): Promise<void> {
   box.posting ??= (async () => {
+    let tally: Tally
     try {
       await resume($, box)
       await postKept($, box)
-      await note($, box.unposted, unrecorded(box), box.queue.length > 0)
+      tally = unrecorded(box)
+      await note($, box.unposted, tally, box.queue.length > 0)
     } finally {
       box.posting = undefined
     }
-    const { left, session } = box.unposted
-    if (left === undefined && session !== undefined) void takeBack($, box, session)
+    if (tally.events > 0 || box.unposted.toldAs.size === 0) return
+    // The id as it is now: the session can go on under another while a post is under way.
+    void $.session.id().then(session => takeBack($, box, session, false)).catch(() => {})
   })()
   return box.posting
 }

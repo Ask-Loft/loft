@@ -141,7 +141,10 @@ async function hear($: EngineInterface, box: Outbox, server: Server, session: st
   if (left) toldAs.set(session, none)
   else toldAs.delete(session)
   learn(server, answer)
-  await takeBack($, box, session)
+  for (const each of [...toldAs.keys()]) {
+    const hasEnded = each !== session
+    if (hasEnded || box.unposted.left === undefined) await takeBack($, box, each, hasEnded)
+  }
   return true
 }
 

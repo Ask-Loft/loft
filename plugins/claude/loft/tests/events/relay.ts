@@ -9,7 +9,8 @@ type Answer = 'taken' | 'undelivered' | 'lost' | 'unrunnable'
 
 const SCHEMA = 'loft-yard-claude-hook/3'
 export const refused = (errors: object[]) => ({ exitCode: 1, stderr: '', stdout: JSON.stringify({ schema: SCHEMA, outcome: 'error', errors }) })
-const UNDELIVERED = { kind: 'claude-hook', message: 'The verified Yard server did not accept the post.', sites: [] }
+const POSTED = { exitCode: 0, stderr: '', stdout: JSON.stringify({ schema: SCHEMA, outcome: 'posted', answer: {}, errors: [] }) }
+const UNDELIVERED ={ kind: 'claude-hook', message: 'The verified Yard server did not accept the post.', sites: [] }
 
 /** What Claude Code rejects a mod's run with where its guard refuses the command's text. */
 export const GUARDED = 'loft: $.process.run: a Claude Code settings file is not for plugins outside policy to write; read settings with $.settings.read'
@@ -27,7 +28,18 @@ export function relaying(answers: Answer[] = [], guards: ReadonlySet<string> = n
   /** The batches given to the relay, in order, those Claude Code refused to run it with included. */
   const runs: Observation[][] = []
   const taken: Observation[] = []
-  const world = { now: 0, isRunnable: true, session: 's1', toasts: [] as string[] }
+  /** Each beat the page server took through the relay. */
+  const beats: Record<string, unknown>[] = []
+  const world = {
+    now: 0,
+    isRunnable: true,
+    /** Whether the page server takes a beat. */
+    isHearing: true,
+    /** What each batch waits on before the relay takes it. */
+    taking: Promise.resolve(),
+    session: 's1',
+    toasts: [] as string[],
+  }
   const $ = {
     session: { cwd: async () => '/work', id: async () => world.session },
     clock: { now: async () => world.now },
@@ -38,7 +50,13 @@ export function relaying(answers: Answer[] = [], guards: ReadonlySet<string> = n
       delete: async (key: string) => void stored.delete(key),
     },
     process: {
-      run: async (_argv: string[], init: { stdin: string; timeoutMs: number }) => {
+      run: async (argv: string[], init: { stdin: string; timeoutMs: number }) => {
+        if (argv.includes('/api/heard')) {
+          if (!world.isHearing) return refused([UNDELIVERED])
+          beats.push(JSON.parse(init.stdin) as Record<string, unknown>)
+          return POSTED
+        }
+        await world.taking
         const { observations } = JSON.parse(init.stdin) as { observations: Observation[] }
         runs.push(observations)
         if (observations.some(observation => guards.has(String(observation.turn)))) throw new Error(GUARDED)
@@ -58,14 +76,14 @@ export function relaying(answers: Answer[] = [], guards: ReadonlySet<string> = n
           throw new Error(`loft: $.process.run(loft) aborted: still running after ${init.timeoutMs}ms`)
         }
         taken.push(...observations)
-        return { exitCode: 0, stderr: '', stdout: JSON.stringify({ schema: SCHEMA, outcome: 'posted', answer: {}, errors: [] }) }
+        return POSTED
       },
     },
   } as unknown as Parameters<typeof flush>[0]
   const common = { session: 's1', dir: '/work', at: '2026-01-01T10:00:07Z' }
   const good = (turn: string, kind = 'turn.start') => keep(box, { ...common, kind, turn })
   const bad = () => keep(box, { ...common, kind: 'subagent.start', agent: { id: 'a1', type: '' } })
-  return { $, box, runs, taken, good, bad, world, stored }
+  return { $, box, runs, taken, beats, good, bad, world, stored }
 }
 
 export const turns = (observations: readonly Record<string, unknown>[]) => observations.map(observation => observation.turn)

@@ -222,12 +222,93 @@ test('a beat that told of events while they were posted is followed at once by o
   expect(w.state.beats.map(beat => 'unposted' in beat)).toEqual([true, false])
 })
 
+/** A beat of `session` to a page server that runs. */
+const beatOf = ({ $, box }: ReturnType<typeof relaying>, session: string) => beat($, box.relay!, { ...serverOf(), hasServed: true }, box, session, '/work')
+
+/** Lets what the mod does without being waited on come to its end. */
+async function settled() {
+  for (let n = 0; n < 100; n++) await Promise.resolve()
+}
+
+/** Ends the session of `session`, whose clock then tells nothing. */
+const ended = ({ $ }: ReturnType<typeof relaying>) => Object.assign($.clock, { now: () => Promise.reject(new Error('the session has ended')) })
+
+/** A session whose last beat told of an event no page server took. */
+async function toldOf() {
+  const session = relaying()
+  session.world.isRunnable = false
+  session.good('t1')
+  await flush(session.$, session.box)
+  await trying(session, MINUTE)
+  await beatOf(session, 's1')
+  expect(session.beats.splice(0)).toMatchObject([{ session: 's1', unposted: { events: 1 } }])
+  return session
+}
+
 test("a beat that the session's end overtakes tells the page server nothing", async () => {
-  const { $, box, runs } = relaying()
-  // The clock tells nothing once the session has ended.
-  Object.assign($.clock, { now: async () => Promise.reject(new Error('the session has ended')) })
-  await beat($, box.relay!, serverOf(), box, 's1', '/work')
-  expect(runs).toEqual([])
+  const session = await toldOf()
+  ended(session)
+  await beatOf(session, 's1')
+  expect(session.beats).toEqual([])
+})
+
+test('a last post that fails as the session ends takes nothing back', async () => {
+  const session = await toldOf()
+  const { $, box, beats, good, world } = session
+  // The event is posted, and the page server hears nothing of it.
+  Object.assign(world, { isRunnable: true, isHearing: false })
+  await flush($, box)
+  await settled()
+  Object.assign(world, { isRunnable: false, isHearing: true })
+  ended(session)
+  good('t2')
+  await flush($, box)
+  await settled()
+  expect(beats).toEqual([])
+})
+
+test('where a post outlasts /clear, what was told under the old id is taken back by the next beat, as of an id that has ended', async () => {
+  const session = await toldOf()
+  const { $, box, beats, world } = session
+  const taking = deferred<void>()
+  Object.assign(world, { isRunnable: true, taking: taking.promise })
+  const posting = flush($, box)
+  await settled()
+  world.session = 's2'
+  taking.resolve()
+  await posting
+  await settled()
+  expect(beats).toEqual([])
+  await beatOf(session, 's2')
+  const host = 'claude-code'
+  expect(beats).toEqual([{ session: 's2', host }, { session: 's1', host, ended: true }])
+})
+
+test('what was told under an id that has ended is taken back again by each beat alone until the page server takes it, and by no post', async () => {
+  const session = await toldOf()
+  const { $, box, beats, good, world } = session
+  world.session = 's2'
+  // The page server takes a beat of the session, and none of the id that has ended.
+  const run = $.process.run
+  const tried: string[] = []
+  Object.assign($.process, {
+    run: (argv: string[], init: { stdin: string }) => {
+      const isOld = argv.includes('/api/heard') && init.stdin.includes('"s1"')
+      if (isOld) tried.push(init.stdin)
+      return isOld ? Promise.reject(new Error('refused')) : run(argv, init as never)
+    },
+  })
+  world.isRunnable = true
+  for (const turn of ['t2', 't3', 't4']) {
+    good(turn)
+    await flush($, box)
+    await settled()
+  }
+  expect(tried).toHaveLength(0)
+  await beatOf(session, 's2')
+  await beatOf(session, 's2')
+  expect(tried).toHaveLength(2)
+  expect(beats).toHaveLength(2)
 })
 
 test('events that wait as the session goes on under a new id after /clear are told under that id, and once under the old one, as ended, as none', async ($, on) => {
