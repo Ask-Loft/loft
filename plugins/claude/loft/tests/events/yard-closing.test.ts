@@ -64,6 +64,11 @@ test('a shell command that another program runs loft by, or that a control word 
     'env --unset LOFT_YARD_HOME --chdir ../shelf loft yard close --session s1',
     'nice --adjustment 5 loft yard close --session s1',
     'time -f %e --output times.txt loft yard close --session s1',
+    // Short options written as one word: the last takes the next word, or one takes the rest of its own.
+    'timeout -vk 5 60 loft yard close --session s1',
+    'env -iu LOFT_YARD_HOME loft yard close --session s1',
+    'timeout -vk5 -sKILL 60 loft yard close --session s1',
+    'nice -n5 loft yard close --session s1',
     'command -p loft yard close --session s1',
     'L=/opt/loft/bin/loft; command $L yard close --session s1',
     'if git diff --quiet; then loft yard close --session s1; fi',

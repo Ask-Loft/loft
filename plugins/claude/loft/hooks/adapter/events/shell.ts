@@ -155,6 +155,16 @@ const WRAPPERS = new Map<string, Wrapper>([
   ['timeout', TIMEOUT],
 ])
 
+/**
+ * Whether the next word is the value of `option`, given a program's options that take one. Of short
+ * options written as one word, the first that takes a value takes the rest of the word, if there is any.
+ */
+function takesNext(option: string, valued: string[]): boolean {
+  if (option.startsWith('--')) return valued.includes(option)
+  const letters = [...option]
+  return letters.findIndex((letter, place) => place > 0 && valued.includes(`-${letter}`)) === letters.length - 1
+}
+
 /** The command that `words` run in the end: past the shell's control words, its assignments and the programs that run another. */
 export function commandWithin(words: Word[]): Word[] {
   let at = assignments(words)
@@ -166,7 +176,7 @@ export function commandWithin(words: Word[]): Word[] {
     while (wrapper !== undefined && words[at]?.text.startsWith('-')) {
       const option = words[at]!.text
       if (wrapper.idle?.test(option)) return []
-      at += wrapper.valued?.includes(option) ? 2 : 1
+      at += takesNext(option, wrapper.valued ?? []) ? 2 : 1
     }
     at += wrapper?.own ?? 0
     at += assignments(words.slice(at))
