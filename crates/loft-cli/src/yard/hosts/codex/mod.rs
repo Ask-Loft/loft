@@ -25,6 +25,7 @@ use serde_json::{Value, json};
 use crate::finish::Finished;
 use crate::out::format::Output;
 use crate::stop::Stop;
+use crate::yard::Report;
 use crate::yard::failure::Failure;
 use crate::yard::session::adapter_state::{STATE, held_in};
 use crate::yard::session::guard::Judged;
@@ -53,6 +54,16 @@ pub enum Action {
     Watch(Input),
 }
 
+impl Action {
+    /// How the command reports an error.
+    pub fn report(&self) -> Report<'_> {
+        match self {
+            Self::Hook(input) => ("loft-yard-codex-hook/2", &input.output),
+            Self::Watch(input) => ("loft-yard-codex-watch/1", &input.output),
+        }
+    }
+}
+
 #[derive(Args)]
 pub struct Input {
     /// The native hook object, or - for standard input.
@@ -69,9 +80,10 @@ pub struct Input {
 }
 
 pub fn run(action: Action) -> Finished {
-    let (input, watching, schema) = match action {
-        Action::Hook(input) => (input, false, "loft-yard-codex-hook/2"),
-        Action::Watch(input) => (input, true, "loft-yard-codex-watch/1"),
+    let schema = action.report().0;
+    let (input, watching) = match action {
+        Action::Hook(input) => (input, false),
+        Action::Watch(input) => (input, true),
     };
     let result = delivery::app_server::endpoint(
         input.app_server_socket.as_deref(),

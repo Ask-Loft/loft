@@ -96,7 +96,7 @@ pub fn record(
         if clock.elapsed().saturating_sub(began) >= WAIT {
             return Err(lock_timeout(home));
         }
-        clock.wait(STEP);
+        clock.wait_for_lock(&page::server_lock(home), STEP);
     }
 }
 

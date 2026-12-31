@@ -28,7 +28,7 @@ use crate::yard::{input, now, page, working_tree};
 use super::discovery;
 use document::Run;
 
-const SCHEMA: &str = "loft-yard-usage/1";
+pub const SCHEMA: &str = "loft-yard-usage/1";
 const OUTCOME: &str = "recorded";
 const RESTART: &str = "restart it with this `loft` (`loft yard serve`)";
 

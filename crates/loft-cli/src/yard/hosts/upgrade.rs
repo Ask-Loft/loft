@@ -27,7 +27,7 @@ use crate::yard::branch::{Branch, Unapplied};
 use crate::yard::failure::Failure;
 use totals::Classifying;
 
-const SCHEMA: &str = "loft-yard-upgrade/1";
+pub const SCHEMA: &str = "loft-yard-upgrade/1";
 const OUTCOME: &str = "upgraded";
 /// Some Yard Log was left for a newer `loft`, or did not read.
 const LEFT: &str = "left some";

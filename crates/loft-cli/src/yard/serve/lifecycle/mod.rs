@@ -28,13 +28,16 @@ use std::time::Duration;
 use yardlog::Agent;
 use yardlog_store::home::{Home, HomeFile};
 
+pub const START_SCHEMA: &str = "loft-yard-start/1";
+pub const STOP_SCHEMA: &str = "loft-yard-stop/1";
+
 #[derive(Args)]
 pub struct StartArgs {
     /// Port to use when no server is running.
     #[arg(long, default_value_t = DEFAULT_PORT)]
     port: u16,
     #[command(flatten)]
-    output: Output,
+    pub(in crate::yard) output: Output,
 }
 
 pub(super) struct Budget(pub(super) Duration);
@@ -49,12 +52,24 @@ impl Budget {
     }
 
     fn wait(&self, running: Option<&page::Running>) -> Result<(), Failure> {
+        clock().wait(self.pause(running)?);
+        Ok(())
+    }
+
+    /// Waits before the next try for the page server's lock, which `running` or another server
+    /// that starts or ends still holds.
+    fn wait_for_server(&self, home: &Home, running: Option<&page::Running>) -> Result<(), Failure> {
+        clock().wait_for_lock(&page::server_lock(home), self.pause(running)?);
+        Ok(())
+    }
+
+    /// How long to wait before the next try, refused once the time is up.
+    fn pause(&self, running: Option<&page::Running>) -> Result<Duration, Failure> {
         let left = self.left();
         if left.is_zero() {
             return Err(did_not_stop(running));
         }
-        clock().wait(AGAIN.min(left));
-        Ok(())
+        Ok(AGAIN.min(left))
     }
 
     fn acquire(&self, home: &Home) -> Result<Locked, Failure> {
@@ -62,15 +77,10 @@ impl Budget {
     }
 
     fn acquire_named(&self, home: &Home, name: &str) -> Result<Locked, Failure> {
-        let path = home.dir().join(name);
-        loop {
-            if let Some(lock) = lock::try_lock(&path)? {
-                return Ok(lock);
-            }
-            self.wait(None).map_err(|_|Failure::one("stop",
-                format!("Yard timed out waiting for {name}. Check the process manually and run `loft yard doctor`.")
-            ))?;
-        }
+        let locked = lock::lock_until(&home.dir().join(name), clock(), self.0, AGAIN)?;
+        locked.ok_or_else(|| Failure::one("stop",
+            format!("Yard timed out waiting for {name}. Check the process manually and run `loft yard doctor`.")
+        ))
     }
 }
 
@@ -135,7 +145,7 @@ fn ensure(port: u16, explicit: bool, budget: &Budget) -> Result<Option<Value>, F
 
 pub fn start_command(args: &StartArgs) -> Finished {
     end(
-        "loft-yard-start/1",
+        START_SCHEMA,
         args.output.json(),
         ensure(args.port, true, &Budget::new()).and_then(|fields| {
             fields.map(|fields| ("running", fields)).ok_or_else(|| {
@@ -158,7 +168,7 @@ pub fn start_command(args: &StartArgs) -> Finished {
 
 pub fn stop_command(output: &Output) -> Finished {
     end(
-        "loft-yard-stop/1",
+        STOP_SCHEMA,
         output.json(),
         stop().map(|()| ("stopped", json!({}))),
         |_, _| "Yard stopped. Live streams closed. Run `loft yard start` to resume.".into(),
@@ -194,7 +204,7 @@ fn stop() -> Result<(), Failure> {
             }
             Err(_) => {}
         }
-        budget.wait(asked.as_ref())?;
+        budget.wait_for_server(&home, asked.as_ref())?;
     }
 }
 

@@ -108,17 +108,11 @@ pub enum YardAction {
     Serve(serve::ServeArgs),
 }
 
-/// The caller a command names, by the host and the session it gives, and how the command reports an
-/// error.
-struct NamedCaller<'a> {
-    host: &'a str,
-    session: &'a str,
-    schema: &'static str,
-    output: &'a Output,
-}
-
 /// The host and the session, where a command names one, of the agent that runs it.
 type By<'a> = (&'a str, Option<&'a String>);
+
+/// How a command reports: the schema of its document, and the output its caller asks for.
+type Report<'a> = (&'static str, &'a Output);
 
 /// The host and the session `writer` names.
 fn by(writer: &args::Writer) -> By<'_> {
@@ -128,31 +122,19 @@ fn by(writer: &args::Writer) -> By<'_> {
 impl YardAction {
     /// The caller the command names; none where it names none, or takes none. The host and the
     /// session `loft yard usage` reads are of a run that no hook saw, and are no caller of it.
-    fn caller(&self) -> Option<NamedCaller<'_>> {
-        let ((host, session), schema, output) = match self {
-            Self::Read(args) => {
-                let agent = (&*args.agent.host, args.agent.session.as_ref());
-                (agent, read::SCHEMA, &args.output)
-            }
-            Self::Protocol(args) => {
-                let main = (&*args.host, args.session.as_ref());
-                (main, protocol::SCHEMA, &args.output)
-            }
-            Self::Serve(args) => {
-                let main = (&*args.host, args.session.as_ref());
-                (main, serve::SCHEMA, &args.output)
-            }
-            Self::Continue(args) => {
-                let main = (&*args.host, Some(&args.session));
-                (main, continuation::SCHEMA, &args.output)
-            }
-            Self::Write(args) => (by(&args.writer), write::SCHEMA, &args.output),
-            Self::Withdraw(args) => (by(&args.writer), withdraw::SCHEMA, &args.output),
-            Self::Task(args) => (by(&args.writer), task::SCHEMA, &args.output),
-            Self::Wait(args) => (by(&args.writer), wait::SCHEMA, &args.output),
-            Self::Close(args) => (by(&args.writer), close::SCHEMA, &args.output),
-            Self::Published(args) => (by(&args.writer), published::SCHEMA, &args.output),
-            Self::Answer(args) => (by(&args.writer), answer::SCHEMA, &args.output),
+    fn caller(&self) -> Option<(&str, &str)> {
+        let (host, session) = match self {
+            Self::Read(args) => (&*args.agent.host, args.agent.session.as_ref()),
+            Self::Protocol(args) => (&*args.host, args.session.as_ref()),
+            Self::Serve(args) => (&*args.host, args.session.as_ref()),
+            Self::Continue(args) => (&*args.host, Some(&args.session)),
+            Self::Write(args) => by(&args.writer),
+            Self::Withdraw(args) => by(&args.writer),
+            Self::Task(args) => by(&args.writer),
+            Self::Wait(args) => by(&args.writer),
+            Self::Close(args) => by(&args.writer),
+            Self::Published(args) => by(&args.writer),
+            Self::Answer(args) => by(&args.writer),
             Self::Assembly { action } => action.caller()?,
             Self::Claude { .. }
             | Self::Codex { .. }
@@ -165,22 +147,72 @@ impl YardAction {
             | Self::Start(_)
             | Self::Stop(_) => return None,
         };
-        Some(NamedCaller {
-            host,
-            session: session?,
-            schema,
-            output,
-        })
+        Some((host, session?))
+    }
+
+    /// How the command reports an error found before it runs.
+    fn report(&self) -> Report<'_> {
+        match self {
+            Self::Claude { action } => action.report(),
+            Self::Codex { action } => action.report(),
+            Self::Hook(args) => (hosts::provider_hook::SCHEMA, &args.output),
+            Self::Read(args) => (read::SCHEMA, &args.output),
+            Self::Write(args) => (write::SCHEMA, &args.output),
+            Self::Withdraw(args) => (withdraw::SCHEMA, &args.output),
+            Self::Task(args) => (task::SCHEMA, &args.output),
+            Self::Usage(args) => (serve::usage::SCHEMA, &args.output),
+            Self::Wait(args) => (wait::SCHEMA, &args.output),
+            Self::Close(args) => (close::SCHEMA, &args.output),
+            Self::Published(args) => (published::SCHEMA, &args.output),
+            Self::Answer(args) => (answer::SCHEMA, &args.output),
+            Self::Assembly { action } => action.report(),
+            Self::Continue(args) => (continuation::SCHEMA, &args.output),
+            Self::Protocol(args) => (protocol::SCHEMA, &args.output),
+            Self::Upgrade(args) => (upgrade::SCHEMA, &args.output),
+            Self::Consultation(args) => (consultation::SCHEMA, &args.output),
+            Self::Page(args) => (serve::page_command::SCHEMA, &args.output),
+            Self::Doctor(args) => (hosts::doctor::SCHEMA, &args.output),
+            Self::Start(args) => (serve::START_SCHEMA, &args.output),
+            Self::Stop(output) => (serve::STOP_SCHEMA, output),
+            Self::Serve(args) => (serve::SCHEMA, &args.output),
+        }
+    }
+
+    /// The kind of the error with which the command refuses a clock that gives no time; none for a
+    /// command that neither reads the time nor waits for a while.
+    fn clock_error(&self) -> Option<&'static str> {
+        match self {
+            Self::Claude { .. } => Some("claude-hook"),
+            Self::Codex { .. } => Some("codex-hook"),
+            Self::Hook(_) => Some("yard-hook"),
+            Self::Assembly { action } => action.reads_time().then_some("clock"),
+            // As it reports a page server that cannot start, which it may start and wait for.
+            Self::Page(_) => Some("port"),
+            Self::Consultation(_) | Self::Continue(_) => None,
+            _ => Some("clock"),
+        }
+    }
+
+    /// Whether the command may run: not on a clock that gives no time, nor for a caller its host
+    /// does not know.
+    fn admitted(&self) -> Result<(), Failure> {
+        if let Some(kind) = self.clock_error() {
+            let checked = clock().check();
+            checked.map_err(|error| Failure::one(kind, error.to_string()))?;
+        }
+        match self.caller() {
+            Some((host, session)) => hosts::admit(host, session),
+            None => Ok(()),
+        }
     }
 }
 
-/// Runs a `loft yard` command in `root`. A caller its host does not know is refused here, before
-/// any command reads or changes a thing for it.
+/// Runs a `loft yard` command in `root`. A caller its host does not know, and a clock that gives
+/// no time, are refused here, before any command reads, changes or waits for a thing.
 pub fn run(root: &Path, action: YardAction) -> Finished {
-    if let Some(caller) = action.caller()
-        && let Err(refused) = hosts::admit(caller.host, caller.session)
-    {
-        return refused.finish(caller.schema, caller.output.json());
+    if let Err(refused) = action.admitted() {
+        let (schema, output) = action.report();
+        return refused.finish(schema, output.json());
     }
     match action {
         YardAction::Claude { action } => claude::run(action),

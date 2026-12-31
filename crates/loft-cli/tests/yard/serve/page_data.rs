@@ -4,8 +4,7 @@
 //! held to the read schema. And what it says of its own files as a page connects.
 
 use std::fs;
-use std::io::{BufRead as _, BufReader, Write as _};
-use std::net::TcpStream;
+use std::io::BufRead as _;
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -35,13 +34,7 @@ fn served(yard: &Yard) -> Served {
 
 /// What `served`'s stream says of the page server as a page connects.
 fn hello(served: &Served) -> Value {
-    let mut stream = TcpStream::connect(("127.0.0.1", served.port)).unwrap();
-    let host = format!("host: 127.0.0.1:{}", served.port);
-    let request = format!("GET /api/stream HTTP/1.1\r\n{host}\r\n\r\n");
-    stream.write_all(request.as_bytes()).unwrap();
-    let limit = Some(Duration::from_secs(5));
-    stream.set_read_timeout(limit).unwrap();
-    let mut reader = BufReader::new(stream);
+    let mut reader = served.stream(Duration::from_secs(5));
     assert!(stream_until(&mut reader, "hello"));
     let mut data = String::new();
     reader.read_line(&mut data).unwrap();

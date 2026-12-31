@@ -25,7 +25,7 @@ use crate::yard::page::briefing::clipped;
 use crate::yard::session::session_files;
 use crate::yard::working_tree::{Follows, target};
 
-const SCHEMA: &str = "loft-yard-consultation/1";
+pub const SCHEMA: &str = "loft-yard-consultation/1";
 const OUTCOME: &str = "reported";
 
 pub fn run(root: &Path, args: &ConsultationArgs) -> Finished {

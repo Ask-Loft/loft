@@ -97,6 +97,12 @@ impl YardStore {
         self.place.lease_as(submission, holder)
     }
 
+    /// The file of the lease on `submission`, as [`Place::lease_path`] gives it.
+    #[must_use]
+    pub fn lease_path(&self, submission: SubmissionKey) -> PathBuf {
+        self.place.lease_path(submission)
+    }
+
     /// Who holds the lease on `submission`, as its holder recorded it, as
     /// [`Place::lease_holder`] reads it.
     ///

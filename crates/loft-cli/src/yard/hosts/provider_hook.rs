@@ -21,7 +21,7 @@ use crate::out::format::Output;
 use crate::stop::Stop;
 use crate::yard::args::Beyond;
 
-const SCHEMA: &str = "loft-yard-hook/2";
+pub const SCHEMA: &str = "loft-yard-hook/2";
 
 /// A host whose native hooks the command takes.
 #[derive(Clone, Copy, ValueEnum)]
@@ -54,7 +54,7 @@ pub struct HookArgs {
     #[command(flatten)]
     beyond: Beyond,
     #[command(flatten)]
-    output: Output,
+    pub(in crate::yard) output: Output,
 }
 
 pub fn run(args: &HookArgs) -> Finished {

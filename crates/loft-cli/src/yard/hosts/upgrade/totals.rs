@@ -155,8 +155,7 @@ fn settle(
     }
     // Held until the last file is written, so that no page server starts meanwhile.
     let quiet = page::quiet(&home);
-    let lock = || home.dir().join(page::SERVER_LOCK);
-    let server = match quiet.map_err(|error| Unsettled::at(lock(), &error))? {
+    let server = match quiet.map_err(|error| Unsettled::at(page::server_lock(&home), &error))? {
         Ok(locked) => locked,
         Err(running) => return Ok(Err(running.map(|server| server.port))),
     };

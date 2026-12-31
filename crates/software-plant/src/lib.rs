@@ -19,6 +19,7 @@ mod install;
 pub mod real_git;
 pub mod releases;
 pub mod remote;
+mod shared_time;
 pub mod toolchain;
 
 pub use analyzer::{AnalyzerScenario, InstalledAnalyzer};
@@ -29,4 +30,5 @@ pub use git::GitScenario;
 pub use install::{Installed, browser_executable, git_executable, toolchain_executable};
 pub use releases::ReleaseFeed;
 pub use remote::{Remote, RemoteScenario};
+pub use shared_time::{SharedTime, Waiting};
 pub use toolchain::{InstalledToolchain, ToolchainScenario};

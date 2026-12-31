@@ -230,6 +230,15 @@ fn an_epoch_that_is_not_a_whole_number_of_seconds_refuses_naming_it() {
 }
 
 #[test]
+fn a_loft_clock_that_gives_no_time_refuses_naming_it() {
+    let scratch = Scratch::with_reading_list();
+    let git = GitScenario::clean_on("main");
+    let mut command = scratch.command(Some(&git), &Clock::system());
+    let run = command.arg("publish").env("LOFT_CLOCK", "soon").output();
+    refuses(&scratch, &run.unwrap(), "LOFT_CLOCK is \"soon\"");
+}
+
+#[test]
 fn a_validation_error_refuses_listing_the_errors() {
     let scratch = Scratch::with_reading_list();
     let decisions = scratch.0.join("spec/decisions");

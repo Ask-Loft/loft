@@ -37,6 +37,18 @@ requirements:
         name: "A change names each branch whose Yard Log it changed, and whether only its sessions' files changed, so that a page reads again only what it shows of them."
       - key: 01a2798c-cc89-73d5-9a4f-a332ee21e054
         name: "A session that starts or stops on the machine reaches open pages within 6 seconds, with no change to any Yard Log."
+  - key: 01a2b328-c24d-752d-82b2-7f4a57a216dc
+    statement:
+      form: event_driven
+      when: "a page asks for the stream of changes"
+      system: "the page server"
+      shall: "greet the page once it has looked at the files of the Yard Logs it serves."
+    body: "An open page reads what it shows as it is greeted. A change made after that is one that the page server finds in its next look, and so tells the page of."
+    criteria:
+      - key: 01a2b328-c24d-752d-82b2-7f4b092e2dba
+        name: "The page server sends `hello` only after its first look at the files."
+      - key: 01a2b328-c24d-752d-82b2-7f4cedf04c12
+        name: "The page server answers every other request while its first look goes on."
   - key: 01a16920-ad17-71b2-ad0b-ba327948808a
     statement:
       form: ubiquitous

@@ -93,7 +93,7 @@ fn transition(home: &Home, args: &ServeArgs, budget: &Budget) -> Result<Started,
             }
             Err(_) => {}
         }
-        if let Err(timeout) = budget.wait(previous.as_ref()) {
+        if let Err(timeout) = budget.wait_for_server(home, previous.as_ref()) {
             if let Some(ours) = request {
                 home.remove_stop_request(&ours)?;
             }

@@ -266,17 +266,19 @@ fn a_session_that_tries_all_through_a_pending_wait_never_takes_its_submission_up
 
 #[test]
 fn a_session_that_found_the_sender_stopped_asks_again_once_it_holds_the_lease() {
-    let (yard, submission) = sent_then(600);
+    let (mut yard, submission) = sent_then(600);
+    let time = yard.share_time(EPOCH + 600);
     let lease = holder(&yard, &submission).with_extension("lease");
     std::fs::create_dir_all(lease.parent().unwrap()).unwrap();
     // The end of the sender's wait: the lease is held, by no name any more.
     let ending = loft_ports::lock::lock(&lease).unwrap();
     let taking = ["wait", "--session", "s2", "--submission", &submission];
     let taking = yard.spawn(&[&taking[..], &["--timeout", "0"]].concat());
-    std::thread::sleep(std::time::Duration::from_millis(700));
+    time.until_waits_for(taking.id(), &lease);
     heard(&yard, "s1", "2026-01-01T00:10:00Z");
     drop(ending);
-    let output = taking.wait_with_output().unwrap();
+    time.advance_to_next_end();
+    let output = time.output_of(taking);
     let refused = document("wait", &output);
     assert_eq!(output.status.code(), Some(1), "{refused}");
     assert_eq!(refused["errors"][0]["kind"], "heard", "{refused}");

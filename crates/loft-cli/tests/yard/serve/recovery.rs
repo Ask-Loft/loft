@@ -252,20 +252,9 @@ fn a_wrong_listener_receives_only_bounded_probes_and_never_private_data() {
 
 #[test]
 fn an_open_stream_announces_a_deliberate_stop_before_closing() {
-    use std::io::{BufReader, Write};
     let yard = Yard::new();
     let served = Served::start(&yard, &[]);
-    let mut stream = std::net::TcpStream::connect(("127.0.0.1", served.port)).unwrap();
-    stream
-        .set_read_timeout(Some(std::time::Duration::from_secs(2)))
-        .unwrap();
-    write!(
-        stream,
-        "GET /api/stream HTTP/1.1\r\nhost: 127.0.0.1:{}\r\n\r\n",
-        served.port
-    )
-    .unwrap();
-    let mut reader = BufReader::new(stream);
+    let mut reader = served.stream(std::time::Duration::from_secs(2));
     assert!(super::logs::stream_until(&mut reader, "hello"));
     assert!(yard.run(&["stop"]).status.success());
     assert!(super::logs::stream_until(&mut reader, "stopped"));
@@ -412,20 +401,9 @@ fn two_independent_homes_keep_separate_ports_and_stop_state() {
 
 #[test]
 fn a_failed_join_and_a_wildcard_leave_the_original_stream_open() {
-    use std::io::{BufReader, Write};
     let yard = Yard::new();
     let served = Served::start(&yard, &[]);
-    let mut stream = std::net::TcpStream::connect(("127.0.0.1", served.port)).unwrap();
-    stream
-        .set_read_timeout(Some(std::time::Duration::from_secs(3)))
-        .unwrap();
-    write!(
-        stream,
-        "GET /api/stream HTTP/1.1\r\nhost: 127.0.0.1:{}\r\n\r\n",
-        served.port
-    )
-    .unwrap();
-    let mut reader = BufReader::new(stream);
+    let mut reader = served.stream(std::time::Duration::from_secs(3));
     assert!(super::logs::stream_until(&mut reader, "hello"));
     let named = yard.home_file("server.json");
     assert_eq!(

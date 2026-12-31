@@ -25801,8 +25801,8 @@ links:
         name: "the_git_simulator_sets_only_the_search_path_and_its_scenario"
         body: 6fff79e7899660917674828cdd2107c0a3fa0877e6c581e561c6a9701ab3810a
       - file: "crates/software-plant/tests/reach.rs"
-        name: "the_clock_simulator_sets_only_its_epoch_and_whether_time_passes"
-        body: f1515ff01644b5a45fff1f850c11e0351c2e71540e62c79ddc28cdda124cdbd9
+        name: "the_clock_simulator_sets_only_its_epoch_and_loft_clock"
+        body: 141ba98ac3065461c3a306bf52a9f666061501657fd2c3112a6b6f6d1d449b6e
       - file: "crates/software-plant/tests/reach.rs"
         name: "the_toolchain_simulator_sets_only_the_search_path_and_its_scenario"
         body: 3e6d4bc37b51cec526ba8315bec87cbe067980c9326ff7d86472a386de36b8e5
@@ -26482,14 +26482,17 @@ links:
         name: "a_run_outside_any_scenario_leaves_the_epoch_unset"
         body: 508465d9a6d892ba7562ef849bd5ea42b8ba28e1d1e3bd919e5267120fc485bc
   - node: 01a16539-ae6e-7215-9bc9-bd9cb17380f3
-    reviewed: 66540cde65fe59e84bcfa95b132a784657db30cbfc742ff029ad666fd03c1911
+    reviewed: 8d795b977d28d667a2d416a7efa7396896a6538111b0e258caf431729a3e369c
     tests:
       - file: "crates/software-plant/tests/clock.rs"
-        name: "a_scenario_whose_time_passes_sets_loft_clock_and_any_other_leaves_it_unset"
-        body: 31a1d48784d423e6e8e60cb3cb2c72e4b1b0b91037a5b5495f26b29660ed1a54
+        name: "a_scenario_whose_time_passes_sets_loft_clock_and_one_neither_passing_nor_shared_leaves_it_unset"
+        body: bf7808d70e2ada208e6c37c263b2fe167aa62f007608e4678065a9643a4d8317
       - file: "crates/software-plant/tests/reach.rs"
-        name: "the_clock_simulator_sets_only_its_epoch_and_whether_time_passes"
-        body: f1515ff01644b5a45fff1f850c11e0351c2e71540e62c79ddc28cdda124cdbd9
+        name: "the_clock_simulator_sets_only_its_epoch_and_loft_clock"
+        body: 141ba98ac3065461c3a306bf52a9f666061501657fd2c3112a6b6f6d1d449b6e
+      - file: "crates/loft-ports/tests/clock.rs"
+        name: "the_simulator_sets_the_variable_and_the_value_that_the_port_reads"
+        body: 772a69940bcc8fa639e904e04dec4e620be7f13c0a830754be6a3d301ae32304
   - node: 01a16539-ae6e-7215-9bc9-bd9de8167ede
     reviewed: 3641fb2590bf2b7551c184a5b102b3d5121df22a825b5255d45ff03538f488ca
     tests:
@@ -26508,12 +26511,174 @@ links:
       - file: "crates/loft-ports/tests/clock.rs"
         name: "where_time_passes_the_time_moves_only_as_the_clock_waits"
         body: 6edd2f8ece167b046a0fb0766bb17b7257b251231b429fdac215b8f876e86981
+      - file: "crates/loft-ports/tests/clock.rs"
+        name: "a_clock_whose_time_passes_is_switched_off_and_keeps_its_time_where_it_is_switched_on_again"
+        body: 3204869d5775decc21df88f8020b22dbfacb0f9c1ea3edad5e8a46ff4201d0f2
   - node: 01a16539-ae6e-7215-9bc9-bd9ffa02ebaf
     reviewed: c78223e866c418c860ecf42e8e7e96763aa7726cb8958ccc1cf1fe12dd10ffec
     tests:
       - file: "crates/loft-ports/tests/clock.rs"
         name: "a_wait_moves_the_time_on_by_at_least_its_length_on_the_real_clock_as_on_the_simulator"
-        body: 85f0a5c0f4ff6c8653fb1be3781787b168ffc1f769261744a6302e46cb47152c
+        body: 7cb4b893a0c324458bbe6cfb77f851f431247bd6e139553f2f2f3623af311f56
+      - file: "crates/loft-ports/tests/clock.rs"
+        name: "a_clock_of_another_make_waits_for_a_lock_as_it_waits"
+        body: 68dfc7c24a631f608905da04c28c6b0eb4898760ef4b878065c8b84341dc956a
+  - node: 01a2b2b3-4ff5-754c-8735-d9917252e8c8
+    reviewed: 0669056ecc92d1f00016eaa0b9f358e19e8889f871ff1073ecb7864bddfec434
+    tests:
+      - file: "crates/software-plant/tests/clock.rs"
+        name: "a_scenario_whose_time_is_shared_sets_loft_clock_to_its_directory_and_no_epoch"
+        body: 2f2bef6cf2c5337926a5d66a12904532f6ad9062ad29f7b1d8a8d47f1aec308a
+  - node: 01a2b2b3-4ff5-754c-8735-d992bd441877
+    reviewed: 6cbdb13332281d46703d5ac874202b60e0e49282dbfc74a3dc4322eabd08d5d0
+    tests:
+      - file: "crates/software-plant/tests/clock.rs"
+        name: "a_scenario_whose_time_is_shared_sets_loft_clock_to_its_directory_and_no_epoch"
+        body: 2f2bef6cf2c5337926a5d66a12904532f6ad9062ad29f7b1d8a8d47f1aec308a
+  - node: 01a2b2b3-4ff5-754c-8735-d9937351e5ab
+    reviewed: ca141732617f32d8bb08562d9adf0d2372f684894bdd2a7683ecc80aaa149fdf
+    tests:
+      - file: "crates/loft-ports/tests/shared_time.rs"
+        name: "two_runs_under_way_at_once_read_the_one_time_which_stands_still_until_the_test_moves_it"
+        body: 8072056e8ad278c949bbdc4760190d34521a18a0dfed487224e50155266023fb
+  - node: 01a2b2b3-4ff5-754c-8735-d994096e3197
+    reviewed: b07f7a08dd0b6ea4db94d85f1c6ec5e1fae467c7eb87e4fccb45dfb79fa45f7e
+    tests:
+      - file: "crates/loft-ports/tests/shared_time.rs"
+        name: "two_runs_under_way_at_once_read_the_one_time_which_stands_still_until_the_test_moves_it"
+        body: 8072056e8ad278c949bbdc4760190d34521a18a0dfed487224e50155266023fb
+  - node: 01a2b2b3-4ff5-754c-8735-d9959da89712
+    reviewed: f9d2d74f5c38d0650b5779a5209ebfba683f7c6edf730b19bd819d528e508973
+    tests:
+      - file: "crates/loft-ports/tests/shared_time.rs"
+        name: "two_runs_under_way_at_once_read_the_one_time_which_stands_still_until_the_test_moves_it"
+        body: 8072056e8ad278c949bbdc4760190d34521a18a0dfed487224e50155266023fb
+  - node: 01a2b2b3-4ff5-754c-8735-d9978cc5993a
+    reviewed: 42021b6cb179b4bf2e8ce52ad33413098eed2605e4403330b34010dfdaa71260
+    tests:
+      - file: "crates/loft-ports/tests/shared_time.rs"
+        name: "a_wait_goes_on_while_the_time_is_short_of_its_end_and_ends_once_the_time_reaches_it"
+        body: ea9c2489611501deba3fe6cd17770acb67e1953a03477578fe125bb1261f88ee
+  - node: 01a2b2b3-4ff5-754c-8735-d998103178d8
+    reviewed: f31bd5046849cc7834379fb521c8fb568a48fab6a18b82d3bc694b6adc97ebf9
+    tests:
+      - file: "crates/loft-ports/tests/shared_time.rs"
+        name: "a_wait_goes_on_while_the_time_is_short_of_its_end_and_ends_once_the_time_reaches_it"
+        body: ea9c2489611501deba3fe6cd17770acb67e1953a03477578fe125bb1261f88ee
+  - node: 01a2b2b3-4ff5-754c-8735-d9993ea5fcf1
+    reviewed: 8fa84569ac07780f5f14bfc01f47cd8e6f8149f63c7569ff7ca9567975b4853f
+    tests:
+      - file: "crates/loft-ports/tests/shared_time.rs"
+        name: "the_test_moves_the_time_to_the_end_of_the_wait_that_ends_first"
+        body: 656207a6445bd4e02a203fdded08e2c3b6f3aa475956e593ed4dc4ab3b92d5c9
+  - node: 01a2b2b3-4ff5-754c-8735-d99b3b9314c8
+    reviewed: 9fb0a54524ed10ef406ec2f2f5c34815759e1898237781e50f97ca06154eb331
+    tests:
+      - file: "crates/loft-ports/tests/shared_time.rs"
+        name: "the_test_moves_the_time_to_the_end_of_the_wait_that_ends_first"
+        body: 656207a6445bd4e02a203fdded08e2c3b6f3aa475956e593ed4dc4ab3b92d5c9
+  - node: 01a2b2b3-4ff5-754c-8735-d99c1690549a
+    reviewed: cbc06473d82821bf7b4b3f6c82a33457a49b7b3994c06d67ccc7b2225aac023f
+    tests:
+      - file: "crates/loft-ports/tests/shared_time.rs"
+        name: "the_test_learns_which_lock_a_run_waits_for_and_no_longer_once_the_run_has_it"
+        body: d6dbf7581443a8181deb152d44c2196267802bf3093508d925b03aa9486457ae
+  - node: 01a2b2b3-be59-7584-b6f2-5f9ffd3a8ed8
+    reviewed: 33743eef33d46aafd4078fc5b7320a2d79c120535aaf64b929202513704960dd
+    tests:
+      - file: "crates/loft-ports/tests/shared_time.rs"
+        name: "the_test_learns_which_lock_a_run_waits_for_and_no_longer_once_the_run_has_it"
+        body: d6dbf7581443a8181deb152d44c2196267802bf3093508d925b03aa9486457ae
+  - node: 01a2b2b3-4ff5-754c-8735-d99dc1f79552
+    reviewed: 1b67d5238096316c4a32138a8f63c7def9d4f2b0c0a2a54ed495201d98d9af54
+    tests:
+      - file: "crates/loft-ports/tests/shared_time.rs"
+        name: "the_test_learns_which_lock_a_run_waits_for_and_no_longer_once_the_run_has_it"
+        body: d6dbf7581443a8181deb152d44c2196267802bf3093508d925b03aa9486457ae
+  - node: 01a2b2b3-4ff5-754c-8735-d99e7cb0119c
+    reviewed: 5fae1c107007341b6d9e6099a416ff2cc0bc8639321291e8bd0428b08e9b4bc5
+    tests:
+      - file: "crates/loft-ports/tests/shared_time.rs"
+        name: "a_run_that_was_killed_as_it_waited_is_no_longer_told_of"
+        body: 8bc4f4f36c8d0bc2053eb63687a7c38ebe82bb358fe7383a61f08a644aeda5ca
+  - node: 01a2b2b3-4ff5-754c-8735-d9a093c80e1c
+    reviewed: 332c9c0ebe3285b90fb66722fb3eb2deed5a7544ca4bc86d797652fac68f576c
+    tests:
+      - file: "crates/loft-ports/tests/shared_time.rs"
+        name: "a_directory_that_holds_no_time_is_refused_by_the_name_of_loft_clock"
+        body: ee895b8a5f5861f727d85e7144ab80385103eef026b64447e56c30bacbe1e035
+  - node: 01a2b2b3-be5a-76ea-849b-58697685fa8c
+    reviewed: a1cea63cc74367d76a54eb5ae5733ce8c7f3fb1988ec6e0b44901c382f8e4269
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/read.rs"
+        name: "a_command_told_of_a_directory_that_holds_no_time_ends_in_an_error_before_it_reads_or_waits"
+        body: 2bf544d2debd8ca3051d738f1dcf7a46442f5548a253a0cc996a35daba4ebe9e
+      - file: "crates/loft-cli/tests/yard/commands/read.rs"
+        name: "a_page_server_told_of_a_directory_that_holds_no_time_serves_nothing"
+        body: f218140f552e9c309136e78b850701faba6374b6af5e4face9b93e415e7523bc
+      - file: "crates/loft-cli/tests/yard/commands/read.rs"
+        name: "a_command_that_neither_reads_the_time_nor_waits_runs_on_a_clock_that_gives_none"
+        body: a2011a9c5bbc83ba2ad54b459971832727da27109c79b8458d9292ae0466e932
+  - node: 01a2b328-c24a-71ed-8336-653dcc9d7257
+    reviewed: ccac1ab8ac3148887db19f38d0dfb42c9e74159a1f8de6c237c6164a00de41c0
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/read.rs"
+        name: "a_command_told_neither_passing_nor_an_absolute_path_ends_in_an_error_that_gives_the_value"
+        body: eb5a4241bc0973e7f03a2e86f25f20d1a28db625d18fb11c598996c04fd59e31
+      - file: "crates/loft-cli/tests/connect/publish/mod.rs"
+        name: "a_loft_clock_that_gives_no_time_refuses_naming_it"
+        body: c29dff3580f5415650eac5ecb7cf39752ee15b31cb9bbb0bfbd9fe28762a9f4c
+  - node: 01a2b328-c24a-71ed-8336-653e21c67a78
+    reviewed: 27fbd4d3739f031339900df5404549a21970e77c39daeea60eef6b47de146e1b
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/read.rs"
+        name: "a_command_told_neither_passing_nor_an_absolute_path_ends_in_an_error_that_gives_the_value"
+        body: eb5a4241bc0973e7f03a2e86f25f20d1a28db625d18fb11c598996c04fd59e31
+      - file: "crates/loft-cli/tests/yard/commands/read.rs"
+        name: "a_page_command_on_a_clock_that_gives_no_time_is_refused_though_a_page_server_runs"
+        body: ce373571c99608102dc02c03d962b94f49919b75accdaaac96a081ead9a349bd
+  - node: 01a2b328-c24a-71ed-8336-653f0ed86a06
+    reviewed: 1d01c3c1964f13a09f1e5e917cf888b91ae2af4c6ae84e1d2f1cc5bcf25bf371
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/read.rs"
+        name: "a_command_told_nothing_by_an_empty_loft_clock_runs"
+        body: 034a82d4a53a88870bfe291ace5054e4f8cd9123e55cade890cbd5c7a14ba238
+  - node: 01a2b2b3-4ff5-754c-8735-d9a282c42337
+    reviewed: 99f289ab31501f37b5879edd28e907d48d63285bdeac5e86dab22b985bf9ac99
+    tests:
+      - file: "crates/loft-ports/tests/shared_time.rs"
+        name: "a_run_whose_time_goes_waits_out_what_is_left_by_the_system_clock"
+        body: 6b6e39cd94f003d0b33372aa20dd536d9376115458b704bf19dfdf363ef3a947
+  - node: 01a2b2b3-4ff5-754c-8735-d9a34e5d5e83
+    reviewed: 9e35fa1502ee46f6c99a63149b62f6be9330d1dd691277298ea7709dd7752bde
+    tests:
+      - file: "crates/loft-ports/tests/shared_time.rs"
+        name: "a_run_whose_time_goes_waits_out_what_is_left_by_the_system_clock"
+        body: 6b6e39cd94f003d0b33372aa20dd536d9376115458b704bf19dfdf363ef3a947
+  - node: 01a2b358-9dfd-77ec-a2ee-865694282a9a
+    reviewed: 652e4a42164a9d5821b3e01799cf181c85c8fc426c26fccdf76725458e9687c5
+    tests:
+      - file: "crates/software-plant/tests/clock.rs"
+        name: "a_shared_time_refuses_a_directory_that_is_there_and_leaves_what_it_holds"
+        body: 041da514c9af5e6f415e5cbec4c736e852e9d3c99c00d49978c238c18dba7b70
+  - node: 01a2b358-9dfd-77ec-a2ee-86579468205b
+    reviewed: e7f73bd0062faf6662f4d929080c7bc518d107d4064b0fd8bfefd435f6cc5dbe
+    tests:
+      - file: "crates/software-plant/tests/clock.rs"
+        name: "a_shared_time_is_never_one_that_no_run_could_read"
+        body: 7ea48ef2a59440a97f1de1fc80ea6710694dda53d91530f34ca1d0edf0131cf9
+  - node: 01a2b358-9dfd-77ec-a2ee-86583872117c
+    reviewed: a4d718a2a815e0dbebc9c58fd7960b531945883a341b270f5dd7c4b541f5d542
+    tests:
+      - file: "crates/software-plant/tests/clock.rs"
+        name: "a_scenario_whose_time_is_shared_refuses_to_pass_as_a_run_waits"
+        body: 49358c005f1c0844c9577b1ffa44e0acfdec4503b8bc7e66388d72f2fb13275c
+  - node: 01a2b358-9dfd-77ec-a2ee-865a373c0cf4
+    reviewed: 25ae781009f1c3b2fd04930891d376407ce9f3e904be52d6487c781875751fdd
+    tests:
+      - file: "crates/loft-ports/tests/shared_time.rs"
+        name: "a_time_that_does_not_parse_leaves_a_run_at_the_time_it_last_read"
+        body: 744eb0d75d446f47cdc80c0e6e960afe197fe3356eb96572f0d745f295191682
   - node: 01a13a90-3557-734a-9b7f-e5674386be99
     reviewed: df66380e5f2fa89d43b5d38666bfde901cc4b863eb0f302b981701f97a89c886
     tests:
@@ -34982,13 +35147,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "a_wait_whose_conversation_ends_is_refused_at_once_and_leaves_its_submission_to_others"
-        body: 40a0611435a76f4c6ca2528d7eaafc076ee55a5a5cc106619913e6a057c506c9
+        body: 4a555ff73d249f93330e8c5f39db8027e1a5f8a550acf9259387f13b0c7a3f64
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "a_wait_whose_conversation_ends_before_it_has_the_lease_takes_nothing_up"
         body: 53a57cb949d140f67fbc0aa20d063c2c261349b4f9acae0d7d9154d915dc24d9
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "a_heartbeat_held_up_until_the_conversation_ended_is_not_sent"
-        body: 30c0ccdb743551ea343222457abea1ee4e48c60a6ac416006d5262d911f16a69
+        body: 76256ae9086ed9b10e287daf556b2e2de17414a97929f3e1de8375f557fce1fe
   - node: 01a29bdf-b00f-7116-9aac-a0f449e758e7
     reviewed: 821380e1b712618a2a55778ccc9213277aaaa049677f673094c864963a0cbd60
     tests:
@@ -35366,7 +35531,7 @@ links:
         body: f07ead1b66b5e98c293059b738d68de4003aaed74c9fc71264829f6e6fbdde1a
       - file: "crates/loft-cli/tests/yard/grok_build/startup.rs"
         name: "a_restart_by_another_agent_ends_the_main_agent_s_trust_though_its_state_is_held"
-        body: f81eac7279531ca8767b5c2462d6fa3ad0e15848793db33ca072095b811d9c6b
+        body: 45644863b6240e262ad9c32222aa9f7c93c67fdffae13b5bf05b94ae883842ea
       - file: "crates/loft-cli/tests/yard/grok_build/startup.rs"
         name: "a_restart_that_cannot_end_the_main_agent_s_trust_fails_and_says_so"
         body: 411142d6160ef94a809e1d2a4535fc9014383d787abe1db828806ad31915b75d
@@ -42956,7 +43121,7 @@ links:
         body: c57de77d98368a5ed75ecf2b71a49d54ceb9b8155f58c2894e7e24c04e7ff866
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "a_wait_whose_conversation_ends_is_refused_at_once_and_leaves_its_submission_to_others"
-        body: 40a0611435a76f4c6ca2528d7eaafc076ee55a5a5cc106619913e6a057c506c9
+        body: 4a555ff73d249f93330e8c5f39db8027e1a5f8a550acf9259387f13b0c7a3f64
   - node: 01a1647c-e680-7753-bf17-f170c3220eb0
     reviewed: 1121f01a95e7be76a945aa2c0f29f45311d9b6422bcdbcb0e5a3a0333f610524
     tests:
@@ -42986,7 +43151,7 @@ links:
         body: 37a4429bf34860b14da0966559ebc42f84923bdca4b06f08f6c1e39d70e3aeac
       - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
         name: "a_session_that_found_the_sender_stopped_asks_again_once_it_holds_the_lease"
-        body: 67e32da2d38b3f8a01a0e6448980b2bc21ba2d864e4af98861fdb4ef8f35e31a
+        body: e5ad1d76391ba44e4ba6035e075667372798b4c448aae99838dbf41e7c79b6a2
       - file: "crates/loft-cli/tests/yard/grok_build/answers.rs"
         name: "a_submission_stays_its_client_s_own_for_60_seconds_after_it_was_last_heard"
         body: 4b4e16893d8d33eebd6151cd28c0e716193e1a76677a962035d489a20a2b0bb1
@@ -43010,10 +43175,10 @@ links:
         body: f2984ea7e42bec0b8421dcd91432d3f0c5e4d636eb8b1d440eb6572db9e17cd8
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "a_wait_whose_conversation_ends_is_refused_at_once_and_leaves_its_submission_to_others"
-        body: 40a0611435a76f4c6ca2528d7eaafc076ee55a5a5cc106619913e6a057c506c9
+        body: 4a555ff73d249f93330e8c5f39db8027e1a5f8a550acf9259387f13b0c7a3f64
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "a_heartbeat_held_up_until_the_conversation_ended_is_not_sent"
-        body: 30c0ccdb743551ea343222457abea1ee4e48c60a6ac416006d5262d911f16a69
+        body: 76256ae9086ed9b10e287daf556b2e2de17414a97929f3e1de8375f557fce1fe
   - node: 01a2975c-ccae-7180-a631-42e4e6fbe649
     reviewed: 29e39ea409ad1cf73c2cab17262cffd7d56bc08f21da28b74c7bc375a933710e
     tests:
@@ -43031,16 +43196,19 @@ links:
         body: b089d6379cd0a2ca4ef7501db37e68f44f5afe476cd3090d72a10711bced255b
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "a_heartbeat_that_cannot_be_saved_leaves_the_wait_of_a_caller_pending_and_refuses_any_other"
-        body: 59450b488fa42d18252fa91578042ff3086f340792a7ba84a0707da31f8dfef4
+        body: 4421334685e7a4f2a3ed319b2188c01fc68ffa0849fb43e7e6efa4d4ffc91f48
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
+        name: "a_heartbeat_that_has_the_lock_only_once_its_time_is_up_is_not_sent"
+        body: deb67984f03765b531abefa0e99fb35cb3d4f19055c0436dd7d981584c712367
   - node: 01a29cbb-4255-72de-b9c4-ea47fe600de6
     reviewed: 512918451822e215acfee7ff3244d3b7a99f98f86e950fd3af6559aaaefad841
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "a_heartbeat_that_cannot_be_saved_leaves_the_wait_of_a_caller_pending_and_refuses_any_other"
-        body: 59450b488fa42d18252fa91578042ff3086f340792a7ba84a0707da31f8dfef4
+        body: 4421334685e7a4f2a3ed319b2188c01fc68ffa0849fb43e7e6efa4d4ffc91f48
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "a_heartbeat_held_up_until_the_conversation_ended_is_not_sent"
-        body: 30c0ccdb743551ea343222457abea1ee4e48c60a6ac416006d5262d911f16a69
+        body: 76256ae9086ed9b10e287daf556b2e2de17414a97929f3e1de8375f557fce1fe
   - node: 01a1647c-e680-7753-bf17-f17296e2f008
     reviewed: e353df661c19027bec47c6ca9ee6a767f698a7c1d926bf0c6f38363be9582221
     tests:
@@ -44036,7 +44204,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "a_failed_join_and_a_wildcard_leave_the_original_stream_open"
-        body: d0613470f77a6f67b76bb2ef17859a0fd2e753f25b5bd07605fb73bb8dd64e48
+        body: 3324c57e91c76d7fcf369781b926cc3f7fee23790e465c9f0040450b909bd597
   - node: 01a2870a-8e00-701d-89ee-98e933a97a38
     reviewed: c9b782dbce7741faf91222658e4a9777c85168ea8962927a9e41c0100333cb34
     tests:
@@ -47975,22 +48143,22 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/serve/logs.rs"
         name: "a_change_written_by_a_loft_yard_command_reaches_open_pages_within_two_seconds"
-        body: 2a863f572b46f8af6d67bad933fbfb6098ba84f19cb5e27290bf360dd3405d43
+        body: 984c8eaa7af96211264c63f73ba74d78f0a72777293350d14ce95639a8f3cd61
   - node: 01a1646f-546d-7042-befd-eb542652e8d9
     reviewed: 3d3f297d93ecddd3925973fc06e50b680d54828f73a8af324440ecb4c9ed6452
     tests:
       - file: "crates/loft-cli/tests/yard/serve/logs.rs"
         name: "a_change_that_git_makes_reaches_open_pages"
-        body: c1686f774b9b3f51c9e9e8383809d36e27f5064beb0e525cf27d0172d6de30c4
+        body: 3f9cc32466b694d7f632df47dbf2ce9cdfaf929844c6bf27f6552d98f84a1964
       - file: "crates/loft-cli/tests/yard/serve/logs.rs"
         name: "a_checkout_that_rewrites_the_tree_s_head_reaches_open_pages"
-        body: 2719b59f2c671f18be53c3995cc22762ac4787088164323d3a2e20a8b1729a3f
+        body: fbe4d386a0b6b8ca071633531ff135067c969f80db52d74b0ebd120f37ec918a
   - node: 01a16651-7f23-700e-b716-8dbcc1ebd2be
     reviewed: 7e9b27fd10e522f5ec8d3d380cb5f45e876a4ca89f39d5279e630c85799fa0d5
     tests:
       - file: "crates/loft-cli/tests/yard/serve/logs.rs"
         name: "a_change_names_the_branch_whose_yard_log_changed_so_a_page_reads_only_that"
-        body: 47f156971fa58a27a7407658c0a963da32b8a848d4a58cd8cde9a6fcb14071bb
+        body: b28e5a30b318fd4af87a86369ad4ca71686302d6589d8c909081ccfd17753617
       - file: "crates/loft-cli/yard-page-tests/unit/shell/change.test.js"
         name: "only the sessions of the Yard Log shown changing loads it and not the listing"
         body: 6f4e1c6c26c4b35c30afdfa5f673aa78339152eed90291c01c1f16a5c55c09e5
@@ -48003,6 +48171,18 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/trees/running.rs"
         name: "a_session_that_starts_reaches_open_pages_within_six_seconds_with_no_change_to_a_yard_log"
         body: 779a27db230f28223817c07c831c55fc6bb9a595f6740f27d159471b9046264e
+  - node: 01a2b328-c24d-752d-82b2-7f4b092e2dba
+    reviewed: ceb79312438c92e34706db13b68a5c1f839cefa9c2258f577a6a463125127c5b
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/trees/mod.rs"
+        name: "a_page_is_greeted_once_the_page_server_knows_the_files_and_others_are_answered_before"
+        body: 2b17052e6ab4a4ebaf6fc698b050366d8503a5357c55aa73e3ed0b20eb3b0b9c
+  - node: 01a2b328-c24d-752d-82b2-7f4cedf04c12
+    reviewed: 5b238725ed0475b64df3431d9863980a5ec7ba32dac3b69353db7d72ff8e66dc
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/trees/mod.rs"
+        name: "a_page_is_greeted_once_the_page_server_knows_the_files_and_others_are_answered_before"
+        body: 2b17052e6ab4a4ebaf6fc698b050366d8503a5357c55aa73e3ed0b20eb3b0b9c
   - node: 01a16920-ad17-71b2-ad0b-ba33eaff36a2
     reviewed: 932d7cfd01cc22c65eb6b7bbee1a9dd2f8cb67e73a9fc02822959b40933f0887
     tests:
@@ -49118,7 +49298,7 @@ links:
         body: b0428dbd09b5dfe4c8212790d84deceaceb074ddc0f950733bd9cfb749cbf026
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "a_failed_join_and_a_wildcard_leave_the_original_stream_open"
-        body: d0613470f77a6f67b76bb2ef17859a0fd2e753f25b5bd07605fb73bb8dd64e48
+        body: 3324c57e91c76d7fcf369781b926cc3f7fee23790e465c9f0040450b909bd597
   - node: 01a1eeea-3ba6-7330-8a73-2ebf11eba3c7
     reviewed: 87e91d7f601c28dcf3101f117acba18c53151173cdad9843c180100edfd7de36
     tests:
@@ -61118,13 +61298,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "an_open_stream_announces_a_deliberate_stop_before_closing"
-        body: 96a9e9add66a81442e051ac9afb6ef08c9316f4bbd9f332580d79b34f83a92c3
+        body: ed2d7974045ee4f6c6d169792a691bef91480464662ab19f271afa897fddc5b3
   - node: 01a286f5-dddc-7592-a3bb-7e0f12375691
     reviewed: 1b14fd94471633124ced96e26a3e8d6e2c31f994ca1c25f50891ee6716c5f9a5
     tests:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "an_open_stream_announces_a_deliberate_stop_before_closing"
-        body: 96a9e9add66a81442e051ac9afb6ef08c9316f4bbd9f332580d79b34f83a92c3
+        body: ed2d7974045ee4f6c6d169792a691bef91480464662ab19f271afa897fddc5b3
       - file: "crates/loft-cli/yard-page-tests/browser/connection.spec.js"
         name: "a deliberate stop stays visible across disconnection until the server returns"
         body: 72d7fc3ba33d7256aa57a9a76633528e46dfbf521cae634344d2a2f7848bd0ec
@@ -61136,7 +61316,7 @@ links:
         body: 9614a53cb6dfa852e406448b6f28ee1f16ef82fc406ebeea5844ad623eee28c1
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "an_open_stream_announces_a_deliberate_stop_before_closing"
-        body: 96a9e9add66a81442e051ac9afb6ef08c9316f4bbd9f332580d79b34f83a92c3
+        body: ed2d7974045ee4f6c6d169792a691bef91480464662ab19f271afa897fddc5b3
   - node: 01a286de-a1e3-7298-b17a-ce0f82a731f0
     reviewed: 56ee3ff4c2ba6c96e3327df06da81c16d48d1e814b4994c96fa1dcdb5b0faa1f
     tests:

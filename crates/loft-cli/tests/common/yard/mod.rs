@@ -15,7 +15,7 @@ use std::process::Command;
 use std::process::{Child, Output, Stdio};
 
 use serde_json::{Map, Value, json};
-use software_plant::{Clock, GitScenario};
+use software_plant::{Clock, GitScenario, SharedTime};
 
 use crate::common::base::based_on_now;
 use crate::common::yard::on_head as on;
@@ -104,6 +104,14 @@ impl Yard {
     /// can change what the base already holds.
     pub fn rebased(&mut self) {
         self.git = spec_based_on_now(&self.scratch);
+    }
+
+    /// Has every later command share one time, which starts at `epoch` and which the test moves
+    /// through the result. It lasts as long as the result does.
+    pub fn share_time(&mut self, epoch: u64) -> SharedTime {
+        let time = SharedTime::starting(&self.scratch.home().join("shared-time"), epoch);
+        self.clock = time.clock();
+        time
     }
 
     /// Runs `loft` itself, not `loft yard`, with `args`, printing JSON.

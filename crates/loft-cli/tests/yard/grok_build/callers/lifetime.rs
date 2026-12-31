@@ -5,9 +5,9 @@ use std::fs;
 use std::process::Child;
 use std::time::Duration;
 
-use loft_ports::lock;
+use loft_ports::lock::{self, Locked};
 use serde_json::{Value, json};
-use software_plant::Clock;
+use software_plant::{Clock, SharedTime};
 
 use super::super::activity::{all, log};
 use super::super::native::{Client, Tool, merged};
@@ -227,16 +227,37 @@ fn spawn_wait(yard: &Yard, submission: &str, extra: &[&str]) -> Child {
     yard.spawn(&[&wait[..], extra].concat())
 }
 
-/// A wait of `s2` with a heartbeat and `extra` arguments, once it has the lease, on the submission of a question of its own, with the
-/// submission; its beat would tell that it was heard 30 seconds after the conversation's start.
-fn waits(yard: &mut Yard, extra: &[&str]) -> (Child, String) {
+/// A wait of `s2` with a heartbeat and `extra` arguments, once it has the lease, on the submission of
+/// a question of its own, with the submission.
+fn waits(yard: &Yard, extra: &[&str]) -> (Child, String) {
     let ask = ASK.replace("shape", "asks");
     let sent = yard.write("s2", &ask, &["--host", WINDOW, "--send"]);
     let submission = sent["submission"].as_str().unwrap().to_owned();
-    yard.clock = Clock::fixed(EPOCH + 30);
     let wait = spawn_wait(yard, &submission, &[&["--heartbeat"], extra].concat());
     until_leased(yard, &submission);
     (wait, submission)
+}
+
+/// A wait of `s2` that ended pending after a second and whose beat, which would tell that `s2` was
+/// heard, waits for the lock of the Yard home.
+struct HeldUp {
+    wait: Child,
+    time: SharedTime,
+    home: Locked,
+}
+
+/// Has a wait of `s2` in `yard` come to its beat while the test holds the lock of the Yard home, 30
+/// seconds after the conversation's start.
+fn held_up(yard: &mut Yard) -> HeldUp {
+    let time = yard.share_time(EPOCH + 30);
+    let (wait, _) = waits(yard, &["--timeout", "1"]);
+    // Moved any sooner, the time would pass before the run begins the wait that it is to end.
+    time.until_waits(wait.id());
+    let path = yard.scratch.home().join(".yard/lock");
+    let home = lock::lock(&path).unwrap();
+    time.advance(Duration::from_secs(1));
+    time.until_waits_for(wait.id(), &path);
+    HeldUp { wait, time, home }
 }
 
 #[test]
@@ -250,7 +271,8 @@ fn a_wait_whose_conversation_ends_is_refused_at_once_and_leaves_its_submission_t
     };
     for at in 0..2 {
         let mut yard = begun(CLIENT);
-        let (mut wait, submission) = waits(&mut yard, &[]);
+        yard.clock = Clock::fixed(EPOCH + 30);
+        let (mut wait, submission) = waits(&yard, &[]);
         let heard = yard.home_file("sessions.json");
         // A turn's end is no end of the wait.
         reply(&yard, &CLIENT.stop(&yard, "s2", "turn-one"));
@@ -291,38 +313,50 @@ fn a_wait_whose_conversation_ends_before_it_has_the_lease_takes_nothing_up() {
 #[test]
 fn a_heartbeat_held_up_until_the_conversation_ended_is_not_sent() {
     let mut yard = begun(CLIENT);
-    let (wait, _) = waits(&mut yard, &["--timeout", "1"]);
     let heard = yard.home_file("sessions.json");
-    // The beat waits for the lock of the Yard home, which another command holds.
-    let home = lock::lock(&yard.scratch.home().join(".yard/lock")).unwrap();
-    std::thread::sleep(Duration::from_millis(2000));
+    let HeldUp { wait, time, home } = held_up(&mut yard);
     fs::write(
         state_path(&yard, WINDOW, "s2").with_file_name("revoked"),
         "ended",
     )
     .unwrap();
     drop(home);
-    assert_refused(&["wait"], &wait.wait_with_output().unwrap());
+    time.advance_to_next_end();
+    assert_refused(&["wait"], &time.output_of(wait));
+    assert_eq!(yard.home_file("sessions.json"), heard);
+}
+
+#[test]
+fn a_heartbeat_that_has_the_lock_only_once_its_time_is_up_is_not_sent() {
+    let mut yard = begun(CLIENT);
+    let heard = yard.home_file("sessions.json");
+    let HeldUp { wait, time, home } = held_up(&mut yard);
+    drop(home);
+    time.advance(Duration::from_secs(5));
+    let waited = document("wait", &time.output_of(wait));
+    assert_eq!(waited["outcome"], "pending", "{waited}");
     assert_eq!(yard.home_file("sessions.json"), heard);
 }
 
 #[test]
 fn a_heartbeat_that_cannot_be_saved_leaves_the_wait_of_a_caller_pending_and_refuses_any_other() {
     let [mut caller, mut other] = [begun(CLIENT), begun(CLIENT)];
-    let [(pending, _), (refused, _)] =
-        [&mut caller, &mut other].map(|yard| waits(yard, &["--timeout", "1"]));
-    let yards = [&caller, &other];
-    let heard = yards.map(|yard| yard.home_file("sessions.json"));
-    // Another command holds the lock of each Yard home for as long as the wait tries for it.
-    let held = yards.map(|yard| lock::lock(&yard.scratch.home().join(".yard/lock")).unwrap());
-    std::thread::sleep(Duration::from_millis(2000));
+    let heard = [&caller, &other].map(|yard| yard.home_file("sessions.json"));
+    let [pending, refused] = [&mut caller, &mut other].map(held_up);
     let mark = state_path(&other, WINDOW, "s2").with_file_name("revoked");
     fs::write(mark, "ended").unwrap();
-    let pending = document("wait", &pending.wait_with_output().unwrap());
+    // The lock of each Yard home stays held for as long as the beat tries for it.
+    let [pending, refused] = [pending, refused].map(|held| {
+        held.time.advance(Duration::from_secs(5));
+        let output = held.time.output_of(held.wait);
+        drop(held.home);
+        output
+    });
+    let pending = document("wait", &pending);
     assert_eq!(pending["outcome"], "pending", "{pending}");
-    assert_refused(&["wait"], &refused.wait_with_output().unwrap());
-    drop(held);
-    assert_eq!(yards.map(|yard| yard.home_file("sessions.json")), heard);
+    assert_refused(&["wait"], &refused);
+    let since = [&caller, &other].map(|yard| yard.home_file("sessions.json"));
+    assert_eq!(since, heard);
 }
 
 #[test]

@@ -87,7 +87,7 @@ fn serves(yard: &Yard) -> Served {
     let served = Served::start_with(
         yard,
         free_port(),
-        &[(software_plant::clock::PASSING_ENV, "")],
+        &[(software_plant::clock::CLOCK_ENV, "")],
         &[],
     );
     context(yard, &CLI.start(yard, "s2"));

@@ -1,7 +1,7 @@
 key: 01a12ff0-f5e5-7095-8fa8-24dbf02d347a
 slug: clock-simulator
 name: "Clock simulator"
-body: "Sets the time that the binary under test reads, through `SOURCE_DATE_EPOCH`, so that a test can name the publish time exactly. Where a scenario lets time pass, it also sets `LOFT_CLOCK=passing`, and the run's time then moves only as the run waits through the clock port: a wait returns at once and adds its length to the time, so a run that waits minutes ends in milliseconds."
+body: "Sets the time that the binary under test reads, through `SOURCE_DATE_EPOCH`, so that a test can name the publish time exactly. Where a scenario lets time pass, it also sets `LOFT_CLOCK=passing`, and the run's time then moves only as the run waits through the clock port: a wait returns at once and adds its length to the time, so a run that waits minutes ends in milliseconds. Each such run has a time of its own, which suits a test of one run. Where a test has several runs that wait for one another, a scenario gives them one time that they share and that the test alone moves, and tells the test which of them wait, so that the test needs neither a sleep nor the machine's time to know that a run has begun to wait."
 tags:
   - plant-simulator
 realizes:
@@ -28,10 +28,119 @@ requirements:
       shall: "let time pass within a run only as the run waits through the clock port, where its scenario says so."
     criteria:
       - key: 01a16539-ae6e-7215-9bc9-bd9cb17380f3
-        name: "A scenario whose time passes sets `LOFT_CLOCK=passing` on each run, and any other scenario leaves `LOFT_CLOCK` unset."
+        name: "A scenario whose time passes sets `LOFT_CLOCK=passing` on each run, and a scenario whose time neither passes nor is shared leaves `LOFT_CLOCK` unset."
       - key: 01a16539-ae6e-7215-9bc9-bd9de8167ede
         name: "In a run whose time passes, a wait through the clock port returns at once and moves the time the run reads on by the length of the wait."
       - key: 01a16539-ae6e-7215-9bc9-bd9e4488b97b
         name: "In a run whose time passes, the time the run reads moves only as it waits."
       - key: 01a16539-ae6e-7215-9bc9-bd9ffa02ebaf
         name: "A wait through the clock port moves the time the run reads on by at least its length on the real clock as on the simulator."
+  - key: 01a2b2b3-4ff5-754c-8735-d9908c6d1f44
+    statement:
+      form: optional
+      where: "the runs of a scenario share its time"
+      system: "the clock simulator"
+      shall: "give every run the one time, which the test alone moves."
+    criteria:
+      - key: 01a2b2b3-4ff5-754c-8735-d9917252e8c8
+        name: "The scenario sets `LOFT_CLOCK` on each run to the absolute path of the directory that holds its time."
+      - key: 01a2b2b3-4ff5-754c-8735-d992bd441877
+        name: "The scenario leaves `SOURCE_DATE_EPOCH` unset on each run."
+      - key: 01a2b2b3-4ff5-754c-8735-d9937351e5ab
+        name: "Two runs under way at once read the same time."
+      - key: 01a2b2b3-4ff5-754c-8735-d994096e3197
+        name: "The time that a run reads moves on by the length by which the test moves it."
+      - key: 01a2b2b3-4ff5-754c-8735-d9959da89712
+        name: "The time that a run reads stands still until the test moves it, however long the run waits."
+  - key: 01a2b2b3-4ff5-754c-8735-d996a1131c81
+    statement:
+      form: event_driven
+      when: "a run whose time is shared waits through the clock port"
+      system: "the clock simulator"
+      shall: "hold the run until the test has moved the time to the end of the wait."
+    criteria:
+      - key: 01a2b2b3-4ff5-754c-8735-d9978cc5993a
+        name: "A wait goes on while the time is short of its end."
+      - key: 01a2b2b3-4ff5-754c-8735-d998103178d8
+        name: "A wait ends once the time reaches its end."
+      - key: 01a2b2b3-4ff5-754c-8735-d9993ea5fcf1
+        name: "The test can move the time to the end of the wait that ends first."
+  - key: 01a2b2b3-4ff5-754c-8735-d99a86b62c7a
+    statement:
+      form: state_driven
+      while: "a run whose time is shared waits"
+      system: "the clock simulator"
+      shall: "tell the test that the run waits."
+    body: "A test that holds a lock learns here that a run has come to it, where it otherwise sleeps for a while and hopes that the run has."
+    criteria:
+      - key: 01a2b2b3-4ff5-754c-8735-d99b3b9314c8
+        name: "The test learns the process of each run that waits through the clock port."
+      - key: 01a2b2b3-4ff5-754c-8735-d99c1690549a
+        name: "The test learns the path of a lock that another process holds and that a run tries for again and again."
+      - key: 01a2b2b3-be59-7584-b6f2-5f9ffd3a8ed8
+        name: "The test learns the path of a lock that another process holds and for which the operating system keeps a run waiting."
+      - key: 01a2b2b3-4ff5-754c-8735-d99dc1f79552
+        name: "A run whose wait has ended is no longer told of as waiting."
+      - key: 01a2b2b3-4ff5-754c-8735-d99e7cb0119c
+        name: "A run whose process has ended is no longer told of as waiting."
+  - key: 01a2b2b3-4ff5-754c-8735-d99fe427a346
+    statement:
+      form: unwanted
+      if: "`LOFT_CLOCK` names a directory that holds no time as a run first reads the time"
+      system: "the clock port"
+      shall: "refuse to give the time."
+    body: "A run that fell back to the system clock here would pass a test that believes it holds the time."
+    criteria:
+      - key: 01a2b2b3-4ff5-754c-8735-d9a093c80e1c
+        name: "The error of the clock port names `LOFT_CLOCK`."
+      - key: 01a2b2b3-be5a-76ea-849b-58697685fa8c
+        name: "A `loft yard` command so run that reads the time or waits for a while exits 1 with that error."
+  - key: 01a2b328-c24a-71ed-8336-653c68974535
+    statement:
+      form: unwanted
+      if: "`LOFT_CLOCK` is set to anything but `passing` or an absolute path"
+      system: "the clock port"
+      shall: "refuse to give the time."
+    body: "A relative path or a misspelled `passing` would otherwise leave the run on the system clock without a word."
+    criteria:
+      - key: 01a2b328-c24a-71ed-8336-653dcc9d7257
+        name: "The error of the clock port gives `LOFT_CLOCK` with its value."
+      - key: 01a2b328-c24a-71ed-8336-653e21c67a78
+        name: "A `loft yard` command so run that reads the time or waits for a while exits 1 with that error, as it does where the directory holds no time."
+      - key: 01a2b328-c24a-71ed-8336-653f0ed86a06
+        name: "An empty `LOFT_CLOCK` counts as unset."
+  - key: 01a2b2b3-4ff5-754c-8735-d9a1b85c3a53
+    statement:
+      form: unwanted
+      if: "the directory that holds the shared time goes while a run is under way"
+      system: "the run"
+      shall: "go on by the system clock."
+    body: "A test that ends removes the directory. A page server that it left behind then neither waits without end nor runs without a pause."
+    criteria:
+      - key: 01a2b2b3-4ff5-754c-8735-d9a282c42337
+        name: "A wait under way as the directory goes lasts no longer than its own length on the system clock."
+      - key: 01a2b2b3-4ff5-754c-8735-d9a34e5d5e83
+        name: "A later wait lasts its own length on the system clock."
+  - key: 01a2b358-9dfd-77ec-a2ee-865551348378
+    statement:
+      form: unwanted
+      if: "a test asks for a shared time that the clock simulator cannot keep"
+      system: "the clock simulator"
+      shall: "refuse the shared time."
+    body: "The simulator removes the directory of a shared time with all it holds as the test ends, so it takes only one that it makes."
+    criteria:
+      - key: 01a2b358-9dfd-77ec-a2ee-865694282a9a
+        name: "A shared time in a directory that is there already is refused, and the directory keeps what it holds."
+      - key: 01a2b358-9dfd-77ec-a2ee-86579468205b
+        name: "A shared time too far ahead for a run to read is refused."
+      - key: 01a2b358-9dfd-77ec-a2ee-86583872117c
+        name: "A scenario whose time is shared refuses to let its time pass as a run waits."
+  - key: 01a2b358-9dfd-77ec-a2ee-865944298c9c
+    statement:
+      form: unwanted
+      if: "the file of the shared time holds no time while a run is under way"
+      system: "the run"
+      shall: "keep to the time that it last read."
+    criteria:
+      - key: 01a2b358-9dfd-77ec-a2ee-865a373c0cf4
+        name: "The run reads that time until the file holds a time again."

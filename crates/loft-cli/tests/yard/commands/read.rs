@@ -4,8 +4,9 @@
 
 use serde_json::json;
 
+use crate::common::served::{Served, first_document, free_port};
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, document};
+use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, document, send};
 
 const NOTES: &str = r#"[
   {"id": "build", "kind": "stage", "title": "Build it", "status": "planned"},
@@ -375,4 +376,112 @@ fn every_version_of_a_loft_block_gives_its_report_by_its_size_without_reports() 
         assert!(slim["body"].get("report").is_none(), "{slim}");
         assert_eq!(slim["body"]["reportBytes"], bytes(&full["body"]["report"]));
     }
+}
+
+/// Asserts that `loft yard <args>`, whose document has the schema `schema`, ends with the error
+/// of a clock that gives no time, which holds `named`, where `LOFT_CLOCK` is `clock`.
+fn refused_on(yard: &Yard, clock: &str, schema: &str, args: &[&str], named: &str) {
+    let output = yard.run_with_under(args, "{}", &[("LOFT_CLOCK", clock)]);
+    let error = document(schema, &output);
+    assert_eq!(output.status.code(), Some(1), "{args:?}: {error}");
+    assert_eq!(error["outcome"], "error", "{args:?}: {error}");
+    let message = error["errors"][0]["message"].as_str().unwrap();
+    assert!(message.contains("LOFT_CLOCK"), "{args:?}: {message}");
+    assert!(message.contains(named), "{args:?}: {message}");
+}
+
+#[test]
+fn a_command_told_of_a_directory_that_holds_no_time_ends_in_an_error_before_it_reads_or_waits() {
+    let yard = Yard::new();
+    send(&yard, "s1");
+    let dir = yard.scratch.home().join("no-time");
+    let dir = dir.to_str().unwrap();
+    for (schema, args) in [
+        ("answer", &["answer", "--session", "s1"][..]),
+        ("claude-hook", &["claude", "hook"]),
+        ("codex-hook", &["codex", "hook"]),
+        ("codex-watch", &["codex", "watch"]),
+        ("hook", &["hook", "--provider", "grok-build"]),
+    ] {
+        refused_on(&yard, dir, schema, args, "no-time");
+    }
+}
+
+#[test]
+fn a_page_server_told_of_a_directory_that_holds_no_time_serves_nothing() {
+    let yard = Yard::new();
+    let dir = yard.scratch.home().join("no-time");
+    let port = free_port().to_string();
+    let variables = [("LOFT_CLOCK", dir.to_str().unwrap())];
+    let mut child = yard.spawn_with(&["serve", "--port", &port], &variables);
+    // A page server that serves goes on until it is killed.
+    let said = first_document(&mut child);
+    let _ = child.kill();
+    let _ = child.wait();
+    assert_eq!(said["outcome"], "error", "{said}");
+    assert_eq!(said["errors"][0]["kind"], "clock", "{said}");
+}
+
+#[test]
+fn a_command_that_neither_reads_the_time_nor_waits_runs_on_a_clock_that_gives_none() {
+    let yard = Yard::new();
+    send(&yard, "s1");
+    for (schema, args, outcome) in [
+        (
+            "assembly-brief",
+            &["assembly", "brief", "--session", "s1"][..],
+            "none",
+        ),
+        (
+            "assembly-check",
+            &["assembly", "check", "--base", "main"],
+            "passed",
+        ),
+        ("consultation", &["consultation"], "reported"),
+        (
+            "continue",
+            &["continue", "--session", "s2", "--from", "s1"],
+            "recorded",
+        ),
+    ] {
+        let output = yard.run_under(args, &[("LOFT_CLOCK", "shared-time")]);
+        assert_eq!(document(schema, &output)["outcome"], outcome, "{args:?}");
+    }
+}
+
+#[test]
+fn a_page_command_on_a_clock_that_gives_no_time_is_refused_though_a_page_server_runs() {
+    let yard = Yard::new();
+    send(&yard, "s1");
+    let served = Served::start(&yard, &[]);
+    let port = served.port.to_string();
+    let args = ["page", "--port", &port];
+    let output = yard.run_under(&args, &[("LOFT_CLOCK", "shared-time")]);
+    let error = document("page", &output);
+    assert_eq!(output.status.code(), Some(1), "{error}");
+    let message = error["errors"][0]["message"].as_str().unwrap();
+    assert!(message.contains("LOFT_CLOCK"), "{message}");
+}
+
+#[test]
+fn a_command_told_neither_passing_nor_an_absolute_path_ends_in_an_error_that_gives_the_value() {
+    let yard = Yard::new();
+    send(&yard, "s1");
+    for value in ["shared-time", "./shared-time", "Passing", "passing ", "1"] {
+        refused_on(
+            &yard,
+            value,
+            "answer",
+            &["answer", "--session", "s1"],
+            value,
+        );
+    }
+}
+
+#[test]
+fn a_command_told_nothing_by_an_empty_loft_clock_runs() {
+    let yard = Yard::new();
+    send(&yard, "s1");
+    let output = yard.run_under(&["read", "--session", "s1"], &[("LOFT_CLOCK", "")]);
+    assert_eq!(document("read", &output)["outcome"], "read");
 }

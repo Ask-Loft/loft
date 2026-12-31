@@ -13,10 +13,22 @@ page lists each simulator, what a test scripts with it and where its harness lie
   is the simulator. Any call the simulator does not answer exits 2 naming the call, so Loft
   cannot come to depend on git behavior nobody modeled.
 - **the clock**: the clock port tells the time and waits. `software_plant::Clock` sets
-  `SOURCE_DATE_EPOCH`, which `loft publish` reads as its publish time and the command event as
-  its hour, fixed or stepping between runs. `Clock::…().passing()` also sets `LOFT_CLOCK=passing`,
-  under which a wait returns at once and moves the run's time on by its length, so a run that
-  waits minutes ends in milliseconds; every other scenario clears it.
+  `SOURCE_DATE_EPOCH`, fixed or stepping between runs, which `loft publish` reads as its publish
+  time and a `loft yard` command as the time of what it records. The command event reads its hour
+  from the system clock alone. A fixed or stepping run still waits in real time.
+  `Clock::…().passing()` also sets `LOFT_CLOCK=passing`, under which a wait returns at once and
+  moves the run's time on by its length, so a run that waits minutes ends in milliseconds. Each
+  such run has a time of its own, so a test in which one run waits for another, or for the test,
+  uses `software_plant::SharedTime` instead: a new directory, which `LOFT_CLOCK` then names, that
+  holds one time for all its runs. That time stands still until the test moves it, and a run that
+  waits tells the test so, with the lock it waits for. The test then neither sleeps nor guesses:
+  it holds a lock, returns from `until_waits_for` once the run has come to it, changes what the
+  case is about, lets the lock go and moves the time on with `advance` or `advance_to_next_end`.
+  Move the time only once the run waits, as `until_waits` tells: a run that is about to wait
+  counts its wait from the time it then reads, and a move just before that is lost on it. In a
+  command-line test, `Yard::share_time` puts every later command on such a time. A scenario whose
+  time neither passes nor is shared clears `LOFT_CLOCK`, and a `loft yard` command that reads the
+  time or waits refuses any other value.
 - **the telemetry collector**: `software_plant::Collector` serves the collector's wire contract
   on a loopback port (accepting, failing with a status, silent, or a refused port) and records
   the requests and the events it accepted. A busy machine can hold a run past the network client's
