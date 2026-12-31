@@ -242,6 +242,11 @@ fn each_number_is_listed_with_the_units_of_a_target_that_agree_with_it() {
         }
     }
     assert_eq!(table.rows.len(), Unit::NAMES.len() + 1);
+    // The units above are those the table lists, so one it leaves out shows only here.
+    for measure in Unit::ALL.iter().filter(|unit| **unit != Unit::Count) {
+        let end = format!("_{}", measure.as_str());
+        assert_eq!(row(&end), measure.target_units(), "{end}");
+    }
 }
 
 /// What the row of `field` in the field table of `record` lists as code.

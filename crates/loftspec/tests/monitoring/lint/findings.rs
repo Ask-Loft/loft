@@ -5,7 +5,7 @@
 use loftspec::base::content::attributes::{BandKind, QualityAggregation};
 use loftspec::base::monitoring::ReadingName;
 use loftspec::codec::{self, Files, read_sited};
-use loftspec::inspect::check::{Change, check, check_against, linted, validated};
+use loftspec::inspect::check::{Change, Checked, check, check_against, linted};
 use loftspec::inspect::lint::{Finding, LintConfig, RuleId};
 use loftspec::model::document::{Companions, Document};
 
@@ -308,26 +308,50 @@ fn each_side_of_a_comparison_judges_its_declaration_by_its_own_document() {
 #[test]
 fn a_document_held_in_memory_is_linted_with_the_bytes_of_its_declaration() {
     let text = applies_with(LATENCY, NOWHERE);
-    let (document, sites) = read_sited(&tree(&text)).unwrap();
+    let files = tree(&text);
+    let (document, sites) = read_sited(&files).unwrap();
     let beside = |monitoring| Companions {
         lint: None,
         monitoring,
     };
     let found = linted(&document, &sites, beside(Some(text.as_bytes()))).unwrap();
     assert_eq!(of_the_rules(&found).len(), 1);
+    assert_eq!(found, check(&files).findings());
     let found = linted(&document, &sites, beside(None)).unwrap();
     assert_eq!(of_the_rules(&found), Vec::<&Finding>::new());
 }
 
 #[test]
-fn a_tree_whose_bindings_raise_findings_is_valid_and_is_published() {
+fn a_tree_whose_bindings_raise_findings_is_checked_without_an_error_and_is_published() {
     let files = tree(&format!("{APPLIES}{FAULTS}"));
-    let raised: Vec<RuleId> = of_the_rules(check(&files).findings())
+    let checked = check(&files);
+    let raised: Vec<RuleId> = of_the_rules(checked.findings())
         .iter()
         .map(|finding| finding.rule)
         .collect();
     assert_eq!(raised, RULES);
-    let (document, sites) = read_sited(&files).unwrap();
-    assert_eq!(validated(&document, &sites), []);
+    assert!(!checked.has_errors(), "{checked:#?}");
     published(&files);
+}
+
+#[test]
+fn a_declaration_at_fault_leaves_the_errors_and_the_other_findings_of_its_tree_as_they_are() {
+    // The Product lists one tag twice, which the validator refuses.
+    let mut document = document();
+    let tags = &mut document.products[0].details.tags;
+    tags.push(tags[0].clone());
+    let without = codec::write(&document);
+    let read = |files: &Files| match check(files) {
+        Checked::Read {
+            invalid, findings, ..
+        } => (invalid, findings),
+        Checked::Unread(errors) => panic!("the tree reads: {errors:#?}"),
+    };
+    let (invalid, others) = read(&without);
+    assert!(!invalid.is_empty() && !others.is_empty());
+    let at_fault = declared(&without, Some(&format!("{APPLIES}{FAULTS}")));
+    let (beside, mut found) = read(&at_fault);
+    assert_eq!(of_the_rules(&found).len(), RULES.len());
+    found.retain(|finding| !RULES.contains(&finding.rule));
+    assert_eq!((beside, found), (invalid, others));
 }

@@ -98,6 +98,21 @@ fn a_reading_that_the_quality_attribute_lacks_is_reported_once_at_the_other_one(
 }
 
 #[test]
+fn a_missing_reading_is_reported_at_the_first_binding_that_has_the_other_one() {
+    let marked = bound(&[
+        ["first", "8", "^p95", "6h"],
+        ["second", "8", "^maximum", "6h"],
+    ]);
+    let refused = "The aggregation `each` under a band of the kind `between` takes the reading \
+                   `maximum` or `minimum`, not `p95`.";
+    let expected = [
+        (RuleId::V2017, refused),
+        (RuleId::V2019, &*missing("minimum")),
+    ];
+    reported(&between(), &marked, &expected);
+}
+
+#[test]
 fn a_quality_attribute_with_both_readings_over_one_window_raises_no_finding() {
     let both = bound(&[
         ["first", "8", "maximum", "6h"],

@@ -2,9 +2,13 @@
 //! the binding's own event kind where it is a measure's or a dimension's, and once more than one
 //! event source is declared, the binding names those it reads.
 
+use loftspec::base::content::attributes::QualityAggregation;
+use loftspec::base::monitoring::ReadingName;
 use loftspec::inspect::lint::{RuleId, Severity};
 
-use super::{APPLIES, TWO_SOURCES, applies_with, document, reported};
+use super::{
+    APPLIES, TWO_SOURCES, applies_with, at_most, document, latency, reading, reported, target,
+};
 use crate::common::check::lint::severity;
 use crate::common::merge::with;
 
@@ -43,6 +47,16 @@ fn a_measure_that_the_event_kind_does_not_declare_is_reported_at_the_name() {
         &[("measure: duration_ms", "measure: ^durration_ms")],
         &["The event kind `http_request` declares no measure `durration_ms`."],
     );
+}
+
+#[test]
+fn a_measure_that_a_share_is_counted_over_is_reported_as_one_whose_values_are_combined() {
+    let percent = latency(|attribute| {
+        target(attribute, QualityAggregation::Mean, at_most("2"), "%");
+    });
+    let marked = reading(ReadingName::ShareOver, "^load_ms");
+    let message = "The event kind `http_request` declares no measure `load_ms`.";
+    reported(&percent, &marked, &[(RuleId::V2016, message)]);
 }
 
 #[test]

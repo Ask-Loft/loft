@@ -43,6 +43,9 @@ fn a_value_with_another_character_for_x_is_reported_at_the_value() {
     looks_like("5\u{d7}\u{d7}", "5xx", "5\\u{d7}\\u{d7}");
     looks_like("5\u{425}\u{425}", "5xx", "5\\u{425}\\u{425}");
     looks_like("40\u{445}", "40x", "40\\u{445}");
+    // The list of look-alikes is closed, and the Greek chi is not on it.
+    is_left("5\u{3a7}\u{3a7}");
+    is_left("5\u{3c7}\u{3c7}");
 }
 
 #[test]

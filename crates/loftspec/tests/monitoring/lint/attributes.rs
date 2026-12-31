@@ -10,6 +10,7 @@ use loftspec::model::tree::QualityAttribute;
 use super::{APPLIES, LATENCY, applies_with, document, found, latency, reported};
 use crate::common::check::lint::severity;
 use crate::common::copies::{self, HANDLE, copy_at, requiring};
+use crate::common::merge::with;
 
 /// Asserts that a `page_latency` naming the Quality Attribute `key`, by its last digits, raises
 /// over `document` one finding, at the key, that says `message`.
@@ -92,6 +93,18 @@ fn a_quality_attribute_that_takes_none_for_two_reasons_raises_one_finding_that_g
         },
         "its `verificationFate` is `sampled`, not `monitored`, and its aggregation is `single`",
     );
+}
+
+#[test]
+fn a_binding_to_a_quality_attribute_that_is_not_monitored_is_judged_by_its_target_all_the_same() {
+    let proved = latency(|attribute| attribute.verification_fate = Some(VerificationFate::Proved));
+    let named = "qualityAttribute: ^00000000-0000-7000-8000-000000000008";
+    let edits = [(LATENCY, named), ("reading: p95", "reading: ^mean")];
+    let refused = "The Quality Attribute takes no monitoring binding: its `verificationFate` is \
+                   `proved`, not `monitored`.";
+    let reading = "The aggregation `p95` takes the reading `p95`, not `mean`.";
+    let expected = [(RuleId::V2015, refused), (RuleId::V2017, reading)];
+    reported(&proved, &with(APPLIES, &edits), &expected);
 }
 
 #[test]
