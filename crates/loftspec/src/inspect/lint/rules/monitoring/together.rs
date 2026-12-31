@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use super::Judged;
+use super::{Judged, taken};
 use crate::base::monitoring::ReadingName;
 use crate::ids::QualityAttributeId;
 use crate::inspect::lint::{Raw, RuleId};
@@ -46,8 +46,7 @@ fn windows(bindings: &[&Judged<'_>]) -> impl Iterator<Item = Raw> {
 /// has, at the first that has the other one.
 fn missing(bindings: &[&Judged<'_>]) -> Option<Raw> {
     use ReadingName::{Maximum, Minimum};
-    let target = bindings[0].target()?;
-    let taken = ReadingName::taken_by(target.aggregation, target.band.kind());
+    let taken = taken(bindings[0].target()?);
     if !(taken.contains(&Maximum) && taken.contains(&Minimum)) {
         return None;
     }

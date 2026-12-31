@@ -1,9 +1,9 @@
 //! What a monitoring binding has to agree on with the target of its Quality Attribute: the
 //! reading, which the target's aggregation takes (`V2-017`), and the unit (`V2-018`).
 
-use super::Judged;
+use super::{Judged, taken};
 use crate::base::content::attributes::{QualityAggregation, QualityTarget};
-use crate::base::monitoring::{PERCENT, Reading, ReadingName, Unit};
+use crate::base::monitoring::{PERCENT, Reading, Unit};
 use crate::inspect::lint::{Raw, RuleId};
 
 /// The faults of the binding against the target that its number is held against, where there is
@@ -17,14 +17,16 @@ pub(super) fn check(judged: &Judged<'_>, out: &mut Vec<Raw>) {
 
 /// `V2-017`: the aggregation of `target` does not take the binding's reading.
 fn reading(judged: &Judged<'_>, target: &QualityTarget) -> Option<Raw> {
-    let band = target.band.kind();
-    let taken = ReadingName::taken_by(target.aggregation, band);
+    let taken = taken(target);
     let reading = judged.binding.reading.name();
     if taken.contains(&reading) {
         return None;
     }
     let under = if target.aggregation == QualityAggregation::Each {
-        format!(" under a band of the kind `{}`", band.as_str())
+        format!(
+            " under a band of the kind `{}`",
+            target.band.kind().as_str()
+        )
     } else {
         String::new()
     };

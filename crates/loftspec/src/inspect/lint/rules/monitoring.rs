@@ -10,8 +10,8 @@ mod names;
 mod patterns;
 mod together;
 
-use crate::base::content::attributes::{QualityAggregation, QualityTarget, VerificationFate};
-use crate::base::monitoring::{Choice, Declaration, MonitoringBinding, Reading};
+use crate::base::content::attributes::{QualityTarget, VerificationFate};
+use crate::base::monitoring::{Choice, Declaration, MonitoringBinding, Reading, ReadingName};
 use crate::base::yaml::{Location, Position};
 use crate::codec::{BindingPlaces, ChoicePlaces, Site, SitedBinding, SitedDeclaration};
 use crate::identity::Key;
@@ -59,10 +59,10 @@ impl<'a> Judged<'a> {
     }
 
     /// The target that the binding's number is held against: none where the document holds no such
-    /// Quality Attribute, or one aggregated as `single`, which no reading gives.
+    /// Quality Attribute, or one whose aggregation no reading gives.
     fn target(&self) -> Option<&QualityTarget> {
         let target = &self.attribute?.target;
-        (target.aggregation != QualityAggregation::Single).then_some(target)
+        (!taken(target).is_empty()).then_some(target)
     }
 
     /// Each entry of the binding's `reads`, then of its `counts`.
@@ -99,6 +99,11 @@ impl Entry<'_> {
     }
 }
 
+/// The readings that the aggregation of `target` takes in its band, which are none for `single`.
+fn taken(target: &QualityTarget) -> &'static [ReadingName] {
+    ReadingName::taken_by(target.aggregation, target.band.kind())
+}
+
 pub(super) fn check(context: &Context<'_>, declaration: &SitedDeclaration, out: &mut Vec<Raw>) {
     let bindings = declaration.bindings();
     let bindings: Vec<Judged<'_>> = bindings.map(|sited| Judged::of(sited, context)).collect();
@@ -129,8 +134,9 @@ fn refusal(attribute: &QualityAttribute) -> Option<String> {
         let fate = fate.map_or("left out".to_owned(), |fate| format!("`{}`", fate.as_str()));
         reasons.push(format!("its `verificationFate` is {fate}, not `monitored`"));
     }
-    if attribute.target.aggregation == QualityAggregation::Single {
-        reasons.push("its aggregation is `single`".to_owned());
+    if taken(&attribute.target).is_empty() {
+        let aggregation = attribute.target.aggregation.as_str();
+        reasons.push(format!("its aggregation is `{aggregation}`"));
     }
     (!reasons.is_empty()).then(|| {
         let reasons = reasons.join(", and ");
